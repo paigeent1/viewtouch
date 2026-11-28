@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-28 15:38 ET — Bob (Claude) — Scanner keys: a focus watchdog gives the register page the keyboard back
+- **What:** Tablet app: changed. Server: changed (same QML). Main.qml: a 2-second watchdog (focusWatch; runs while not editing pages and nothing covers the page): if the keyboard focus is not on the page, not on a box someone is typing in (visible and switched on), not on a button or list on the page (unused keys still reach the scan catcher), and not inside an open pop-up, the page takes it back (pageView.forceActiveFocus) and ~/.vt-run.log gets 'Keyboard focus: the page took it back from <what>'. Covers focus left on a hidden or switched-off box, a read-only box, or something outside the page, which the 2026-11-13 fix (cover closes, focus on nothing) didn't.
+- **Why:** Owner 2026-11-28 3:36 PM: 'bhdan lost the scanner for a sale and had to be restarted. explore'. BHDAN's scanner is the Symbol in keyboard mode, so its keys only ring when the page has the keyboard focus; same symptom as 2026-11-13.
+- **Files:** `modern/ui/qml/Main.qml`
+- **Next person must know:** If it happens again, grep 'Keyboard focus' ~/.vt-run.log on BHDAN: the line names what had the focus. If no such line and scans still don't ring, look at USB instead (journalctl -k for a disconnect; vt-touch-guard's log, since a controller restart drops the scanner too).
+
 ### 2026-11-28 11:24 ET — Bob (Claude) — Receive retail: Tab (and Enter) go through just what receiving needs typed
 - **What:** Tablet app: changed. Server: changed (same QML). Receive retail's Tab order: the scan box -> the quantity of the line just scanned (or the first) -> its vendor item # only when it has none -> its price -> the next item's quantity -> ... -> after the last line's price, back to the scan box for the next scan. Enter does the same as Tab; Shift+Tab goes back one step; the field's value comes up selected so typing replaces it. Unit, per-unit, OTP and allowance are skipped (still touchable). Because each change sends the lines again (rows made anew), the field to go to is kept (pendingFocus, for 2 s) and focused again when the lines come back; the list scrolls to show it.
 - **Why:** Owner 2026-11-28 11:22 AM: 'update retail receiving to use tab to advance through fields that need updating on receiving, i.e. quan, vendor item if blank, price, then next item.'

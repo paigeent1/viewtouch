@@ -137,6 +137,45 @@ ApplicationWindow {
     onPageCoveredChanged: if (!pageCovered && !editing) Qt.callLater(() => pageView.forceActiveFocus())
     onActiveFocusItemChanged: if (!activeFocusItem && !editing && !pageCovered)
                                   Qt.callLater(() => { if (!root.activeFocusItem) pageView.forceActiveFocus() })
+    // Focus left somewhere else the scanner can't reach (BHDAN 2026-11-28: the scanner stopped for a sale
+    // until ViewTouch restarted): on a button, a list, a hidden or switched-off box, or something outside the
+    // page with nothing covering it. Checked every 2 s: unless a box being typed in has it (visible, switched
+    // on) or the page (or something on it) has it, the page takes the keyboard back. The log says what had it.
+    function underPage(item) {
+        for (let it = item; it; it = it.parent)
+            if (it === pageView) return true
+        return false
+    }
+    function underOverlay(item) {
+        const o = root.Overlay.overlay
+        for (let it = item; it; it = it.parent)
+            if (it === o) return true
+        return false
+    }
+    function reallyShown(item) {
+        for (let it = item; it; it = it.parent)
+            if (!it.visible || !it.enabled) return false
+        return true
+    }
+    Timer {
+        id: focusWatch
+        interval: 2000
+        repeat: true
+        running: !root.editing && !root.pageCovered
+        onTriggered: {
+            const f = root.activeFocusItem
+            if (f === pageView) return
+            if (root.typingIn && root.reallyShown(root.typingIn)) return   // someone typing in a box
+            const isText = f && (!!(f as TextInput) || !!(f as TextEdit))
+            if (f && root.underPage(f) && root.reallyShown(f) && !isText)
+                return   // a button or list on the page: keys it doesn't use still reach the page's scan catcher
+            if (f && root.underOverlay(f) && root.reallyShown(f))
+                return   // an open pop-up (a dialog, a picker): its own keys
+
+            console.info("Keyboard focus: the page took it back from", f ? (f.objectName || String(f)) : "nothing")
+            pageView.forceActiveFocus()
+        }
+    }
 
     // Something over the whole screen (see the page's `enabled`).
     readonly property bool pageCovered: selfOrder.visible || root.controller.asleep || cardWait.visible
