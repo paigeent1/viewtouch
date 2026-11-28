@@ -146,7 +146,7 @@ inline QVariantList storeSections(const QVariantList &fields)
         {"startPages", PosService::tr("Start pages"),
          {"floorPlan", "startPage.server", "startPage.bartender", "startPage.cashier", "startPage.host", "startPage.manager"}},
         {"cash", PosService::tr("Cash"), {"cashMode", "terminalsHaveDrawer", "checkoutNeedsClosedChecks", "blindDrawerCount", "cashDenominations",
-          "expenseCategories"}},
+          "expenseCategories", "bankBeforeSales", "openingTill", "openingChange"}},
         {"service", PosService::tr("Responsible service"),
          {"serviceOn", "serviceCaution", "serviceStop", "serviceWindowHours", "serviceSubtract", "servicePerHour", "serviceReasons"}},
         {"bar", PosService::tr("Bar menu"), {"barMixerGroup", "barNotesGroup", "barMixerMinAbv", "barMixerCategories"}},

@@ -131,6 +131,9 @@ QVariantList PosService::adminRecords(const QString &panel)
              {u"terminalsHaveDrawer"_s, s_->settings.terminalsHaveDrawer},
              {u"checkoutNeedsClosedChecks"_s, s_->settings.checkoutNeedsClosedChecks},
              {u"blindDrawerCount"_s, s_->settings.blindDrawerCount},
+             {u"bankBeforeSales"_s, s_->settings.bankBeforeSales},
+             {u"openingTill"_s, double(s_->settings.openingTillCents) / 100.0},
+             {u"openingChange"_s, double(s_->settings.openingChangeCents) / 100.0},
              {u"cashDenominations"_s, [&] {
                   QStringList l;
                   for (std::int64_t c : s_->settings.cashDenominations)

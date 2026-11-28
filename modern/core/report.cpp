@@ -1532,6 +1532,16 @@ Report drawerReport(const std::vector<DrawerSession> &drawers, const std::vector
             const Money diff = d.overShort();
             r.total({diff.cents() < 0 ? "Short" : diff.cents() > 0 ? "Over" : "Balanced", ctx.money(diff)});
         }
+        // The change fund under the drawer: counted on its own, not part of the drawer's cash.
+        if (d.changeFund.cents() > 0) {
+            r.line({"Change fund (under the drawer)", ctx.money(d.changeFund)});
+            if (!d.open()) {
+                r.line({"Change fund counted", ctx.money(d.changeCounted)});
+                const Money cdiff = d.changeCounted - d.changeFund;
+                r.total({cdiff.cents() < 0 ? "Change fund short" : cdiff.cents() > 0 ? "Change fund over" : "Change fund balanced",
+                         ctx.money(cdiff)});
+            }
+        }
     }
     return r;
 }

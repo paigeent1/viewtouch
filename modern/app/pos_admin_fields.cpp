@@ -751,6 +751,14 @@ QVariantList PosService::adminFields(const QString &panel)
             field(u"blindDrawerCount"_s, tr("Count drawers blind"), u"bool"_s,
                   tr("Whoever counts a drawer or bank doesn't see what should be in it until it's counted, nor "
                      "whether it came out over or short. Managers still see it. Can be set per employee.")),
+            field(u"bankBeforeSales"_s, tr("Bank the drawer before the first sale"), u"bool"_s,
+                  tr("Signing in at a terminal with a cash drawer that isn't open brings up Open the store: count "
+                     "the till and the change fund, then Start the day. Nothing rings there until then (a manager "
+                     "can skip it until the next sign-out; it's noted in Store Check). Tablets wait for the register.")),
+            field(u"openingTill"_s, tr("Till (in the drawer)"), u"money"_s,
+                  tr("The starting cash in the drawer, filled in on Open the store, e.g. 100.00.")),
+            field(u"openingChange"_s, tr("Change fund (under the drawer)"), u"money"_s,
+                  tr("Kept under the drawer, e.g. 200.00. Counted on its own line when the drawer is counted. 0 = none.")),
             with(with(asRows(field(u"cashDenominations"_s, tr("Bills and coins"), u"text"_s,
                                    tr("Counting a drawer: how many of each. Largest first.")),
                              tr("+ Add a bill or coin"), {column(tr("Worth"), "money", 140)},

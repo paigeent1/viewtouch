@@ -56,7 +56,9 @@ struct DrawerSession {
     std::string employeeId;    // server bank mode: whose bank it is
     std::int64_t openedAt = 0;
     std::string openedBy;
-    Money startingCash;
+    Money startingCash;        // the till: cash in the drawer when it opened
+    Money changeFund;          // the change fund kept under the drawer (counted on its own)
+    Money changeCounted;       // the change fund when the drawer was counted
     std::int64_t closedAt = 0;
     std::string closedBy;
     Money expected;   // starting cash + net cash sales + movements, fixed when counted

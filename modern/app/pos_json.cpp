@@ -885,6 +885,7 @@ QJsonObject toJson(const DrawerSession &d)
             {u"employeeId"_s, qs(d.employeeId)},
             {u"openedAt"_s, qint64(d.openedAt)},
             {u"openedBy"_s, qs(d.openedBy)}, {u"startingCash"_s, qint64(d.startingCash.cents())},
+            {u"changeFund"_s, qint64(d.changeFund.cents())}, {u"changeCounted"_s, qint64(d.changeCounted.cents())},
             {u"closedAt"_s, qint64(d.closedAt)}, {u"closedBy"_s, qs(d.closedBy)},
             {u"expected"_s, qint64(d.expected.cents())}, {u"counted"_s, qint64(d.counted.cents())},
             {u"movements"_s, movements}, {u"nextMovementId"_s, qint64(d.nextMovementId)},
@@ -905,6 +906,8 @@ DrawerSession drawerFromJson(const QJsonObject &o)
     d.openedAt = i64(o.value(u"openedAt"));
     d.openedBy = ss(o.value(u"openedBy").toString());
     d.startingCash = money(o.value(u"startingCash"));
+    d.changeFund = money(o.value(u"changeFund"));
+    d.changeCounted = money(o.value(u"changeCounted"));
     d.closedAt = i64(o.value(u"closedAt"));
     d.closedBy = ss(o.value(u"closedBy").toString());
     d.expected = money(o.value(u"expected"));
@@ -1409,6 +1412,8 @@ QJsonObject toJson(const PosSettings &s)
         {u"serverId"_s, qs(s.serverId)},
         {u"checkoutNeedsClosedChecks"_s, s.checkoutNeedsClosedChecks},
         {u"blindDrawerCount"_s, s.blindDrawerCount},
+        {u"bankBeforeSales"_s, s.bankBeforeSales}, {u"openingTillCents"_s, qint64(s.openingTillCents)},
+        {u"openingChangeCents"_s, qint64(s.openingChangeCents)},
         {u"askReasons"_s, s.askReasons}, {u"stockCountShowsExpected"_s, s.stockCountShowsExpected},
         {u"targetFoodCostPercent"_s, s.targetFoodCostPercent},
         {u"problemsSeen"_s, qint64(s.problemsSeen)}, {u"labelPrinter"_s, qs(s.labelPrinter)},
@@ -1736,6 +1741,9 @@ PosSettings settingsFromJson(const QJsonObject &o)
     s.serverId = ss(o.value(u"serverId").toString());
     s.checkoutNeedsClosedChecks = o.value(u"checkoutNeedsClosedChecks").toBool(true);
     s.blindDrawerCount = o.value(u"blindDrawerCount").toBool();
+    s.bankBeforeSales = o.value(u"bankBeforeSales").toBool();
+    s.openingTillCents = std::clamp<qint64>(o.value(u"openingTillCents").toInteger(0), 0, 10'000'000);
+    s.openingChangeCents = std::clamp<qint64>(o.value(u"openingChangeCents").toInteger(0), 0, 10'000'000);
     s.askReasons = o.value(u"askReasons").toBool(true);
     s.stockCountShowsExpected = o.value(u"stockCountShowsExpected").toBool();
     s.targetFoodCostPercent = std::clamp(o.value(u"targetFoodCostPercent").toInt(30), 5, 90);

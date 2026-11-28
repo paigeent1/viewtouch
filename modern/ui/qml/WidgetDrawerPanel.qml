@@ -21,13 +21,15 @@ Item {
 
     // Count Drawer / Check Out / a manager's Count: the total typed on the
     // keypad, else counted bill by bill.
-    function count(id, name) {
-        if (pos.entry !== "")
+    // A drawer with a change fund under it is always counted on the count sheet (its last line is the
+    // change fund, counted on its own).
+    function count(id, name, changeFundCents) {
+        if (pos.entry !== "" && !(changeFundCents > 0))
             id === 0 ? pos.countDrawer() : pos.countDrawerById(id)
         else if (id === 0 && (d.countBlocked ?? "") !== "")
             pos.countDrawer()   // says why not
         else
-            counter.start(id, name, d.denominations ?? [], bank && id === 0)
+            counter.start(id, name, d.denominations ?? [], bank && id === 0, changeFundCents ?? 0)
     }
     DrawerCount {
         id: counter
@@ -75,7 +77,8 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: false
             spacing: w.unit * 0.2
-            Line { name: qsTr("Starting cash"); value: w.d.startingCash ?? "" }
+            Line { name: (w.d.changeFundCents ?? 0) > 0 ? qsTr("Till (starting cash)") : qsTr("Starting cash"); value: w.d.startingCash ?? "" }
+            Line { visible: (w.d.changeFundCents ?? 0) > 0; name: qsTr("Change fund (under the drawer)"); value: w.d.changeFund ?? ""; tint: "#b8c0cc" }
             Line { visible: !(w.d.blind ?? false); name: qsTr("Cash sales"); value: w.d.cashSales ?? "" }
             Repeater {
                 model: w.d.movements ?? []
@@ -102,6 +105,13 @@ Item {
                 }
             }
             Line { visible: !w.d.open; name: qsTr("Counted"); value: w.d.counted ?? "" }
+            Line {
+                visible: !w.d.open && (w.d.changeFundCents ?? 0) > 0 && !(w.d.hideResult ?? false)
+                name: (w.d.changeOverShortCents ?? 0) < 0 ? qsTr("Change fund short")
+                     : (w.d.changeOverShortCents ?? 0) > 0 ? qsTr("Change fund over") : qsTr("Change fund counted")
+                value: (w.d.changeOverShortCents ?? 0) === 0 ? (w.d.changeCounted ?? "") : (w.d.changeOverShort ?? "")
+                tint: (w.d.changeOverShortCents ?? 0) === 0 ? "#7ee2a8" : "#ff9a9e"
+            }
             Line {
                 visible: !w.d.open && !(w.d.hideResult ?? false)
                 name: (w.d.overShortCents ?? 0) < 0 ? qsTr("Short") : (w.d.overShortCents ?? 0) > 0 ? qsTr("Over") : qsTr("Balanced")
@@ -147,7 +157,7 @@ Item {
                     Layout.fillHeight: true
                     text: qsTr("Count")
                     fontScale: 0.4
-                    onClicked: w.count(other.modelData.id, other.modelData.name)
+                    onClicked: w.count(other.modelData.id, other.modelData.name, other.modelData.changeFundCents ?? 0)
                 }
             }
         }
@@ -197,7 +207,7 @@ Item {
                              : w.d.open ? qsTr("Count Drawer") : qsTr("Start Drawer")
                 accent: true
                 fontScale: 0.34
-                onClicked: w.d.open ? w.count(0, w.d.name ?? "") : w.pos.openDrawerSession()
+                onClicked: w.d.open ? w.count(0, w.d.name ?? "", w.d.changeFundCents ?? 0) : w.pos.openDrawerSession()
             }
             WidgetKey {
                 visible: !w.bank && w.zone.keyShown("noSale")   // server banks: no drawer to open

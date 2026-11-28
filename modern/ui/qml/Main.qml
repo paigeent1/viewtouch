@@ -179,7 +179,7 @@ ApplicationWindow {
 
     // Something over the whole screen (see the page's `enabled`).
     readonly property bool pageCovered: selfOrder.visible || root.controller.asleep || cardWait.visible
-                                        || receiptSheet.visible || setupLoader.active || jobChooser.visible || cashTipsPrompt.visible
+                                        || receiptSheet.visible || setupLoader.active || jobChooser.visible || cashTipsPrompt.visible || openingSheet.visible
                                         || approvalPad.visible || allergySheet.visible || couponSheet.visible || holdSheet.visible
                                         || TouchGuard.sheetOpen || reasonSheet.visible || handoffSheet.visible
                                         || itemReturnSheet.visible || floorPlanChooser.visible || quickLabelSheet.visible
@@ -1644,6 +1644,16 @@ ApplicationWindow {
         anchors.fill: parent
         z: 59
         pos: root.controller.pos as PosService
+    }
+
+    // Open the store: bank this terminal's drawer before the first sale (or wait for the register).
+    OpeningSheet {
+        id: openingSheet
+        objectName: "openingSheet"
+        anchors.fill: parent
+        z: 57
+        pos: root.controller.pos as PosService
+        controller: root.controller
     }
 
     CashTipsPrompt {

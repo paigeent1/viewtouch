@@ -1342,7 +1342,14 @@ public:
     bool countDrawerById(qint64 drawerId);
     // Counted bill by bill: how many of each of the store's bills and coins
     // (PosSettings::cashDenominations, in that order); drawerId 0: mine.
-    bool countDrawerPieces(qint64 drawerId, const QVariantList &counts);
+    // changeCents: the change fund counted under the drawer (-1: not counted; needed when it has one).
+    bool countDrawerPieces(qint64 drawerId, const QVariantList &counts, qint64 changeCents = -1);
+    // Open the store (PosSettings::bankBeforeSales): start this terminal's drawer with the till and
+    // the change fund (typed like 100.00), or, a manager, go on without a bank until signing out.
+    bool startDay(const QString &till, const QString &change);
+    bool skipOpening();
+    // What Open the store shows here: {ask: "bank" | "wait" | "", till, change, ...}.
+    QVariantMap openingInfo() const;
     // This person counts drawers blind (not seeing what should be there).
     bool blindCount() const;
     bool endOfDay();
@@ -1728,6 +1735,7 @@ public:
     QVariantMap checklistsNow() const;
     QStringList popularItemsNow() const;
     QVariantMap drawerInfo() const override;
+    QVariantMap drawerState() const;   // drawerInfo without Open the store
     QVariantMap dayInfo() const override;
     QVariantList days() const override;
     int adminRevision() const override { return s_->adminRevision; }
@@ -2491,6 +2499,8 @@ private:
     const core::DrawerSession *latestMyDrawer() const;
     // Server banks: my open bank, started at `start` if I have none.
     core::DrawerSession *ensureMyBank(Money start = {});
+    // This terminal's drawer, opened now (it must have none open).
+    core::DrawerSession &startTerminalDrawer(Money till, Money change);
     bool closeDrawer(core::DrawerSession &d);   // counted = keypad entry
     Money expectedNow(const core::DrawerSession &d) const;
     void connectShared();
@@ -2709,6 +2719,8 @@ private:
     QString pin_;
     QString entry_;
     std::vector<std::pair<std::int64_t, int>> countedPieces_;   // countDrawerPieces -> closeDrawer
+    qint64 changeCount_ = -1;                                    // countDrawerPieces -> closeDrawer
+    std::string skippedOpening_;   // who went on without a bank here (until they sign out)
     QString text_;
     QString pendingTable_;
 };

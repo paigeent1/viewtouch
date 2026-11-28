@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <set>
 #include <QDateTime>
+#include <QDebug>
 #include <QThreadPool>
 #include <QPointer>
 #include <QLocale>
@@ -765,23 +766,108 @@ bool PosService::openDrawerSession()
     const std::string terminal = terminal_.toStdString();
     if (const DrawerSession *open = s_->openDrawerFor(terminal))
         return fail(tr("%1 is already open.").arg(qs(open->name)));
+    const DrawerSession &d = startTerminalDrawer(Money::fromCents(entry_.toLongLong()), {});
+    entry_.clear();
+    emit entryChanged();
+    emit notice(tr("%1 opened with %2").arg(qs(d.name), format(d.startingCash)));
+    return true;
+}
+
+DrawerSession &PosService::startTerminalDrawer(Money till, Money change)
+{
     DrawerSession d;
     d.id = ++s_->lastDrawerId;
     d.name = ss(tr("%1 drawer").arg(terminal_));
-    d.terminal = terminal;
+    d.terminal = terminal_.toStdString();
     d.openedAt = now();
-    d.openedBy = user()->name;
-    d.startingCash = Money::fromCents(entry_.toLongLong());
+    d.openedBy = user() ? user()->name : std::string();
+    d.startingCash = till;
+    d.changeFund = change;
     s_->drawers.push_back(d);
-    entry_.clear();
-    emit entryChanged();
+    DrawerSession &added = s_->drawers.back();
     if (s_->sink)
-        s_->sink->saveDrawer(d);
+        s_->sink->saveDrawer(added);
     if (s_->printer)
         openCashDrawer();
-    emit notice(tr("%1 opened with %2").arg(qs(d.name), format(d.startingCash)));
     emit s_->drawerChanged();
     emit s_->dayChanged();
+    return added;
+}
+
+// --- Open the store (PosSettings::bankBeforeSales, owner 2026-11-28) -------------------
+
+QVariantMap PosService::openingInfo() const
+{
+    const auto amount = [&](std::int64_t cents) {
+        return cents % 100 ? QString::number(double(cents) / 100.0, 'f', 2) : QString::number(cents / 100);
+    };
+    QVariantMap out{{u"ask"_s, QString()}};
+    if (!s_->settings.bankBeforeSales || !user() || trainingOn_ || selfOrder_ || serverBank())
+        return out;
+    if (!skippedOpening_.empty() && skippedOpening_ == user()->id)
+        return out;
+    const bool anyRegisterOpen = std::ranges::any_of(s_->drawers, [](const DrawerSession &d) {
+        return d.open() && d.employeeId.empty();
+    });
+    if (terminalHasDrawer()) {
+        if (s_->openDrawerFor(terminal_.toStdString()))
+            return out;
+        // Filled in from Store Settings; with none set, the last till this terminal started with.
+        std::int64_t till = s_->settings.openingTillCents;
+        if (till == 0)
+            if (const DrawerSession *last = latestMyDrawer())
+                till = last->startingCash.cents();
+        out[u"ask"_s] = u"bank"_s;
+        out[u"name"_s] = tr("%1 drawer").arg(terminal_);
+        out[u"till"_s] = amount(till);
+        out[u"change"_s] = amount(s_->settings.openingChangeCents);
+    } else {
+        // A tablet or another screen without a drawer: it waits for a register (one with a drawer).
+        bool registers = false;
+        for (const TerminalConfig &t : s_->settings.terminals)
+            registers = registers || s_->settings.hasDrawer(t.name);
+        if (!registers || anyRegisterOpen)
+            return out;
+        out[u"ask"_s] = u"wait"_s;
+    }
+    out[u"manager"_s] = can(QString::fromLatin1(perm::Manager));
+    out[u"who"_s] = userName();
+    return out;
+}
+
+bool PosService::startDay(const QString &till, const QString &change)
+{
+    if (!require(perm::Settle, tr("Opening the store")))
+        return false;
+    if (serverBank())
+        return fail(tr("Your bank starts with your first cash sale."));
+    if (!terminalHasDrawer())
+        return fail(tr("%1 has no cash drawer: the register's drawer is started at the register.").arg(terminal_));
+    if (const DrawerSession *open = s_->openDrawerFor(terminal_.toStdString()))
+        return fail(tr("%1 is already open.").arg(qs(open->name)));
+    const QString symbol = qs(s_->settings.currencySymbol);
+    const qint64 tillCents = till.trimmed().isEmpty() ? 0 : priceCents(till, symbol);
+    const qint64 changeCents = change.trimmed().isEmpty() ? 0 : priceCents(change, symbol);
+    if (tillCents < 0 || tillCents > 10'000'000 || changeCents < 0 || changeCents > 10'000'000)
+        return fail(tr("Type the till and the change fund like 100.00 (0 for none)."));
+    const DrawerSession &d = startTerminalDrawer(Money::fromCents(tillCents), Money::fromCents(changeCents));
+    skippedOpening_.clear();
+    emit notice(changeCents ? tr("%1 opened: till %2, change fund %3").arg(qs(d.name), format(d.startingCash), format(d.changeFund))
+                            : tr("%1 opened with %2").arg(qs(d.name), format(d.startingCash)));
+    return true;
+}
+
+bool PosService::skipOpening()
+{
+    if (!require(perm::Manager, tr("Opening without a bank")))
+        return false;
+    skippedOpening_ = user()->id;
+    const std::string what = terminalHasDrawer() ? ss(tr("Opened without a bank by %1").arg(userName()))
+                                                 : ss(tr("Rang sales before the register was banked: %1").arg(userName()));
+    qInfo().noquote() << "Open the store:" << terminal_ << qs(what);
+    s_->noteProblem("opening", terminal_.toStdString(), what);
+    emit s_->drawerChanged();   // this screen's Open the store goes away
+    emit notice(tr("Not banked: Open the store comes back after you sign out."));
     return true;
 }
 
@@ -803,8 +889,9 @@ bool PosService::countDrawer()
     return closeDrawer(*open);
 }
 
-bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts)
+bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, qint64 changeCents)
 {
+    changeCount_ = changeCents >= 0 && changeCents <= 10'000'000 ? changeCents : -1;
     // How many of each bill and coin, in the order of the store's list.
     std::vector<std::pair<std::int64_t, int>> pieces;
     std::int64_t total = 0;
@@ -821,6 +908,7 @@ bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts)
     entry_ = QString::number(total);
     countedPieces_ = pieces;
     const bool done = drawerId == 0 ? countDrawer() : countDrawerById(drawerId);
+    changeCount_ = -1;
     if (!done) {
         countedPieces_.clear();
         entry_.clear();
@@ -853,7 +941,11 @@ bool PosService::closeDrawer(DrawerSession &d)
     if (entry_.isEmpty())
         return fail(d.employeeId.empty() ? tr("Count the cash, enter the amount, then Count Drawer.")
                                          : tr("Count the cash, enter the amount, then Check Out."));
-    d.counted = Money::fromCents(entry_.toLongLong());
+    // The change fund under the drawer: counted on its own (Count Drawer's last line).
+    if (d.changeFund.cents() > 0 && changeCount_ < 0)
+        return fail(tr("Count the change fund under the drawer too (it started with %1).").arg(format(d.changeFund)));
+    if (d.changeFund.cents() > 0)
+        d.changeCounted = Money::fromCents(changeCount_);
     d.countedPieces = std::exchange(countedPieces_, {});
     d.blind = blindCount();
     d.expected = expectedCash(d, s_->closedToday, s_->settings.tax);
@@ -1014,6 +1106,13 @@ TipShare PosService::tipShareFor(const std::string &employeeId) const
 
 QVariantMap PosService::drawerInfo() const
 {
+    QVariantMap out = drawerState();
+    out.insert(u"opening"_s, openingInfo());
+    return out;
+}
+
+QVariantMap PosService::drawerState() const
+{
     const QString mode = serverBank() ? u"serverBank"_s : u"drawer"_s;   // this person's
     const DrawerSession *latest = latestMyDrawer();
     // Managers see everyone else's open drawers and banks, to count them.
@@ -1022,6 +1121,7 @@ QVariantMap PosService::drawerInfo() const
         for (const DrawerSession &o : s_->drawers) {
             if (o.open() && &o != latest)
                 others.append(QVariantMap{{u"id"_s, qint64(o.id)}, {u"name"_s, qs(o.name)},
+                                          {u"changeFundCents"_s, qint64(o.changeFund.cents())},
                                           {u"openedBy"_s, qs(o.openedBy)}, {u"expected"_s, format(expectedNow(o))}});
         }
     }
@@ -1072,6 +1172,10 @@ QVariantMap PosService::drawerInfo() const
         {u"mode"_s, mode}, {u"others"_s, others}, {u"hasDrawer"_s, terminalHasDrawer()},
         {u"openedBy"_s, qs(d.openedBy)}, {u"opened"_s, clockText(d.openedAt)},
         {u"startingCash"_s, format(d.startingCash)}, {u"cashSales"_s, blind ? QString() : format(cash)},
+        {u"changeFund"_s, format(d.changeFund)}, {u"changeFundCents"_s, qint64(d.changeFund.cents())},
+        {u"changeCounted"_s, format(d.changeCounted)},
+        {u"changeOverShortCents"_s, d.open() ? qint64(0) : qint64((d.changeCounted - d.changeFund).cents())},
+        {u"changeOverShort"_s, d.open() ? QString() : format(d.changeCounted - d.changeFund)},
         {u"movements"_s, movements},
         {u"expected"_s, blind ? QString() : format(expected)}, {u"counted"_s, format(d.counted)},
         {u"closedBy"_s, qs(d.closedBy)}, {u"overShort"_s, blind ? QString() : format(d.overShort())},

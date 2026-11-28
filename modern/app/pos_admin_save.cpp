@@ -419,6 +419,14 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             s_->settings.checkoutNeedsClosedChecks = record.value(u"checkoutNeedsClosedChecks"_s).toBool();
         if (record.contains(u"blindDrawerCount"_s))
             s_->settings.blindDrawerCount = record.value(u"blindDrawerCount"_s).toBool();
+        if (record.contains(u"bankBeforeSales"_s))
+            s_->settings.bankBeforeSales = record.value(u"bankBeforeSales"_s).toBool();
+        if (record.contains(u"openingTill"_s))
+            s_->settings.openingTillCents =
+                std::clamp<std::int64_t>(std::llround(record.value(u"openingTill"_s).toDouble() * 100), 0, 10'000'000);
+        if (record.contains(u"openingChange"_s))
+            s_->settings.openingChangeCents =
+                std::clamp<std::int64_t>(std::llround(record.value(u"openingChange"_s).toDouble() * 100), 0, 10'000'000);
         if (record.contains(u"cashDenominations"_s)) {
             std::vector<std::int64_t> pieces;
             for (const QString &part : record.value(u"cashDenominations"_s).toString().split(u',', Qt::SkipEmptyParts)) {

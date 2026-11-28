@@ -366,6 +366,15 @@ struct PosSettings {
     // until it is counted (managers see it, unless set per employee). And
     // the bills and coins it is counted in, in cents, largest first.
     bool blindDrawerCount = false;
+    // Opening (owner 2026-11-28): a terminal with a cash drawer is banked before its first sale.
+    // Signing in there with no drawer open brings up Open the store: the till (cash in the drawer)
+    // and the change fund (kept under the drawer), filled in from these, then Start the day. A
+    // manager may skip it (logged as opened without a bank) until the next sign-out. Tablets and
+    // other screens without a drawer wait until a register's drawer is open. The change fund is
+    // counted on its own line when the drawer is counted; the till is the drawer's starting cash.
+    bool bankBeforeSales = false;
+    std::int64_t openingTillCents = 0;
+    std::int64_t openingChangeCents = 0;
     // Voids of sent items and discounts / comps made on a screen ask why,
     // from these lists (unless set per employee); an empty list asks nothing.
     bool askReasons = true;

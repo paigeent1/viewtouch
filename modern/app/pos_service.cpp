@@ -949,6 +949,7 @@ bool PosService::loginWithPin(const QString &pin)
             emit notice(tr("Welcome back, %1: %2 is open again").arg(nameOf(*e), qs(s_->open.at(id).label)));
     }
     emit sessionChanged();
+    emit drawerChanged();   // Open the store looks again (this person)
     emit loggedInChanged(true);
     if (!hasCheck())
         emit notice(tr("Welcome, %1").arg(nameOf(*e)));
@@ -977,12 +978,14 @@ void PosService::logout()
     pin_.clear();
     jobChoice_.clear();
     trainingOn_ = false;
+    skippedOpening_.clear();   // Open the store comes back for the next one (owner 2026-11-28)
     approval_.clear();
     approved_.reset();
     clearEntry();
     qualifier_ = Qualifier::None;
     emit qualifierChanged();
     emit sessionChanged();
+    emit drawerChanged();
     emit loggedInChanged(false);
 }
 

@@ -14,15 +14,27 @@ Rectangle {
     property bool bank: false
     property var counts: []
     property int row: 0
+    // The change fund under the drawer (owner 2026-11-28): counted on its own, as the last line,
+    // typed as an amount like 200.00. 0: none.
+    property int changeFundCents: 0
+    property string changeTyped: ""
+    readonly property bool hasChange: changeFundCents > 0
+    readonly property int changeRow: denominations.length
+    readonly property int rowCount: denominations.length + (hasChange ? 1 : 0)
 
-    function start(id, name, pieces, isBank) {
+    function start(id, name, pieces, isBank, changeCents) {
         drawerId = id
         title = name
         bank = isBank
         denominations = pieces
         counts = pieces.map(() => "")
+        changeFundCents = changeCents ?? 0
+        changeTyped = ""
         row = 0
         visible = true
+    }
+    function changeCents() {
+        return Math.round((parseFloat(changeTyped || "0") || 0) * 100)
     }
     function cents() {
         let total = 0
@@ -34,6 +46,14 @@ Rectangle {
         return (pos ? pos.currencySymbol : "$") + (c / 100).toFixed(2)
     }
     function key(k) {
+        if (k === "next") { row = (row + 1) % Math.max(1, rowCount); return }
+        if (hasChange && row === changeRow) {
+            if (k === "⌫") changeTyped = changeTyped.slice(0, -1)
+            else if (k === "." && changeTyped.includes(".")) return
+            else if (changeTyped.includes(".") && changeTyped.split(".")[1].length >= 2) return
+            else if (changeTyped.length < 8) changeTyped += k
+            return
+        }
         const c = counts.slice()
         if (k === "⌫") c[row] = c[row].slice(0, -1)
         else if (k === "next") { row = (row + 1) % denominations.length; return }
@@ -41,7 +61,11 @@ Rectangle {
         counts = c
     }
     function done() {
-        pos.countDrawerPieces(drawerId, counts.map(n => parseInt(n || "0") || 0))
+        if (hasChange && changeTyped === "") {   // the change fund is counted too
+            row = changeRow
+            return
+        }
+        pos.countDrawerPieces(drawerId, counts.map(n => parseInt(n || "0") || 0), hasChange ? changeCents() : -1)
         visible = false
     }
 
@@ -79,7 +103,8 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
-                text: qsTr("Touch a row, type how many, then Next.")
+                text: sheet.hasChange ? qsTr("Touch a row, type how many, then Next. Last: the change fund under the drawer, counted on its own (type what's there, like 200.00).")
+                                      : qsTr("Touch a row, type how many, then Next.")
                 color: "#8a94a6"
                 font.pixelSize: 15
                 wrapMode: Text.WordWrap
@@ -146,6 +171,37 @@ Rectangle {
                                 TapHandler { onTapped: sheet.row = line.index }
                             }
                         }
+                        // The change fund under the drawer: an amount, counted on its own.
+                        Rectangle {
+                            objectName: "countChangeFund"
+                            visible: sheet.hasChange
+                            readonly property bool current: sheet.row === sheet.changeRow
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 52
+                            radius: 8
+                            color: current ? "#2f6fd6" : "#14171c"
+                            border.color: current ? "#9cc0ff" : "#f5b940"
+                            onCurrentChanged: if (current) list.contentY = Math.max(0, list.contentHeight - list.height)
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 14
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: qsTr("Change fund (under the drawer)")
+                                    color: "white"
+                                    font.pixelSize: 18
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    text: (sheet.pos ? sheet.pos.currencySymbol : "$") + (sheet.changeTyped || (parent.parent.current ? "_" : "?"))
+                                    color: "white"
+                                    font.pixelSize: 22
+                                }
+                            }
+                            TapHandler { onTapped: sheet.row = sheet.changeRow }
+                        }
                     }
                 }
 
@@ -159,7 +215,9 @@ Rectangle {
                     rowSpacing: 6
                     columnSpacing: 6
                     Repeater {
-                        model: ["7", "8", "9", "4", "5", "6", "1", "2", "3", "⌫", "0", "next"]
+                        model: sheet.hasChange && sheet.row === sheet.changeRow
+                               ? ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫", "next"]
+                               : ["7", "8", "9", "4", "5", "6", "1", "2", "3", "⌫", "0", "next"]
                         delegate: WidgetKey {
                             required property string modelData
                             objectName: "countKey-" + modelData
@@ -179,7 +237,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
-                    text: qsTr("Counted")
+                    text: sheet.hasChange ? qsTr("Counted in the drawer") : qsTr("Counted")
                     color: "white"
                     font.pixelSize: 22
                 }

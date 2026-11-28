@@ -586,10 +586,16 @@ public:
     Q_INVOKABLE void countDrawer() { invoke(QStringLiteral("countDrawer")); }
     Q_INVOKABLE void countDrawerById(qint64 drawerId) { invoke(QStringLiteral("countDrawerById"), {drawerId}); }
     // How many of each bill and coin (drawer.denominations, in order); 0: mine.
-    Q_INVOKABLE void countDrawerPieces(qint64 drawerId, const QVariantList &counts)
+    Q_INVOKABLE void countDrawerPieces(qint64 drawerId, const QVariantList &counts, qint64 changeCents = -1)
     {
-        invoke(QStringLiteral("countDrawerPieces"), {drawerId, QVariant(counts)});
+        invoke(QStringLiteral("countDrawerPieces"), {drawerId, QVariant(counts), changeCents});
     }
+    // Open the store: start this terminal's drawer with the till and change fund (e.g. "100.00").
+    Q_INVOKABLE void startDay(const QString &till, const QString &change)
+    {
+        invoke(QStringLiteral("startDay"), {till, change});
+    }
+    Q_INVOKABLE void skipOpening() { invoke(QStringLiteral("skipOpening")); }
     Q_INVOKABLE void endOfDay() { invoke(QStringLiteral("endOfDay")); }
     Q_INVOKABLE void saveExceptionTickets() { invoke(QStringLiteral("saveExceptionTickets")); }
     Q_INVOKABLE void xReport() { invoke(QStringLiteral("xReport")); }
