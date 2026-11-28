@@ -946,6 +946,7 @@ bool PosService::closeDrawer(DrawerSession &d)
         return fail(tr("Count the change fund under the drawer too (it started with %1).").arg(format(d.changeFund)));
     if (d.changeFund.cents() > 0)
         d.changeCounted = Money::fromCents(changeCount_);
+    d.counted = Money::fromCents(entry_.toLongLong());
     d.countedPieces = std::exchange(countedPieces_, {});
     d.blind = blindCount();
     d.expected = expectedCash(d, s_->closedToday, s_->settings.tax);

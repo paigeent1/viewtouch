@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-28 17:13 ET — Bob (Claude) — Drawer count: put back the counted amount (698 dropped it)
+- **What:** Server: changed. closeDrawer sets d.counted from the entry again: the change-fund check added in 698 replaced that line, so every count recorded $0.00 (8 drawer tests failed in CI).
+- **Why:** Build 698's checks: Cash needs an open drawer, Counting by bills and coins, Server banks, Deposit report, End of day... all counted $0.00.
+- **Files:** `modern/app/pos_day.cpp`
+
 ### 2026-11-28 16:46 ET — Bob (Claude) — Open the store: bank the drawer (till + change fund) before the first sale
 - **What:** Tablet app: changed. Server: changed. Store Settings > Cash: Bank the drawer before the first sale (bankBeforeSales, off by default), Till (openingTillCents) and Change fund under the drawer (openingChangeCents). New OpeningSheet.qml (Main.qml, in pageCovered): signed in at a terminal with a drawer and none open -> Open the store with the till and change fund filled in, keypad, Start the day (PosService::startDay, perm Settle, opens the drawer: startingCash = till, DrawerSession::changeFund = change); a manager's Not now (skipOpening: noteProblem 'opening' in Store Check + run log) lasts until sign-out; Sign out. A terminal without a drawer (tablet) shows Waiting for the register while settings.terminals has a drawer terminal and no terminal drawer is open. drawerInfo().opening = openingInfo(). Count: a drawer with a change fund is always counted on DrawerCount, whose last line is the change fund (amount); countDrawerPieces(id, counts, changeCents); closeDrawer refuses without it; DrawerSession::changeCounted; drawer panel and drawer report show the change fund and its over/short. openDrawerSession now shares startTerminalDrawer. tests/test_opening.cpp.
 - **Why:** Owner 2026-11-28 4:32 PM: 'vt should not be able to ring a sale at beginning of day without a drawer banked'; then: a popup at opening, manager skip logged 'opened without a bank' and back after auto logout, BH bank is $100 in the till and $200 change under the drawer, HCA a different change amount, store settings for till and change, every terminal with a drawer, change fund counted separately, both stores.
