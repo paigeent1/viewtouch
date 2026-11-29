@@ -759,6 +759,9 @@ QVariantList PosService::adminFields(const QString &panel)
                   tr("The starting cash in the drawer, filled in on Open the store, e.g. 100.00.")),
             field(u"openingChange"_s, tr("Change fund (under the drawer)"), u"money"_s,
                   tr("Kept under the drawer, e.g. 200.00. Counted on its own line when the drawer is counted. 0 = none.")),
+            field(u"askCardTerminalTotal"_s, tr("Ask for the card terminal's total at Close drawer"), u"bool"_s,
+                  tr("While cards are run on a separate card terminal: Close drawer asks for its total (from its "
+                     "batch report), and the count slip shows it beside the cards rung in ViewTouch, over or short.")),
             with(with(asRows(field(u"cashDenominations"_s, tr("Bills and coins"), u"text"_s,
                                    tr("Counting a drawer: how many of each. Largest first.")),
                              tr("+ Add a bill or coin"), {column(tr("Worth"), "money", 140)},

@@ -77,6 +77,15 @@ struct DrawerSession {
     // with the till: when it opened, and when it was counted. Part of startingCash / counted.
     Money tillOther;
     Money countedOther;
+    // The stand-alone card terminal's total for the day so far (its batch, owner 2026-11-29), typed when
+    // the drawer was counted (askCardTerminalTotal); the cards (with tips, less card refunds) rung in
+    // ViewTouch today; and the cards' over/short at the day's previous count, so this count's own share
+    // nets with the cash's (a card rung as cash, or cash as card, shows on both and cancels).
+    bool cardTerminalEntered = false;
+    Money cardTerminal;
+    Money cardsRung;
+    Money cardDiffBefore;
+    Money cardDiffShift() const { return cardTerminal - cardsRung - cardDiffBefore; }
     bool blind = false;
     std::vector<CashMovement> movements;
     std::int64_t nextMovementId = 1;

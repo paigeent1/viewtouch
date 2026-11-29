@@ -1606,6 +1606,21 @@ Report drawerReport(const std::vector<DrawerSession> &drawers, const std::vector
                          ctx.money(cdiff)});
             }
         }
+        // The stand-alone card terminal's total, typed at Close drawer, beside the cards rung here.
+        if (d.cardTerminalEntered) {
+            r.line({"Card terminal (day so far)", ctx.money(d.cardTerminal)});
+            r.line({"Cards rung today (with tips)", ctx.money(d.cardsRung)});
+            const Money day = d.cardTerminal - d.cardsRung;
+            r.line({day.cents() < 0 ? "Cards short today" : day.cents() > 0 ? "Cards over today" : "Cards balanced today",
+                    ctx.money(day)});
+            const Money shift = d.cardDiffShift();
+            if (d.cardDiffBefore.cents() != 0)
+                r.line({"Cards since the last count", ctx.money(shift)});
+            // A card rung as cash (or cash as card) shows on both and cancels here.
+            const Money net = d.overShort() + shift;
+            r.total({net.cents() < 0 ? "Cash + cards short" : net.cents() > 0 ? "Cash + cards over" : "Cash + cards balanced",
+                     ctx.money(net)});
+        }
     }
     return r;
 }

@@ -421,6 +421,8 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             s_->settings.blindDrawerCount = record.value(u"blindDrawerCount"_s).toBool();
         if (record.contains(u"bankBeforeSales"_s))
             s_->settings.bankBeforeSales = record.value(u"bankBeforeSales"_s).toBool();
+        if (record.contains(u"askCardTerminalTotal"_s))
+            s_->settings.askCardTerminalTotal = record.value(u"askCardTerminalTotal"_s).toBool();
         if (record.contains(u"openingTill"_s))
             s_->settings.openingTillCents =
                 std::clamp<std::int64_t>(std::llround(record.value(u"openingTill"_s).toDouble() * 100), 0, 10'000'000);

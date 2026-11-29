@@ -373,6 +373,10 @@ struct PosSettings {
     // other screens without a drawer wait until a register's drawer is open. The change fund is
     // counted on its own line when the drawer is counted; the till is the drawer's starting cash.
     bool bankBeforeSales = false;
+    // Until card payments run through ViewTouch (owner 2026-11-29): Close drawer asks for the card
+    // terminal's total (its batch report), and the slip shows it against the cards rung since the
+    // drawer opened.
+    bool askCardTerminalTotal = false;
     std::int64_t openingTillCents = 0;
     std::int64_t openingChangeCents = 0;
     // Voids of sent items and discounts / comps made on a screen ask why,

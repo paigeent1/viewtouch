@@ -24,12 +24,12 @@ Item {
     // A drawer with a change fund under it is always counted on the count sheet (its last line is the
     // change fund, counted on its own).
     function count(id, name, changeFundCents) {
-        if (pos.entry !== "" && !(changeFundCents > 0))
+        if (pos.entry !== "" && !(changeFundCents > 0) && !(d.askCardTotal ?? false))
             id === 0 ? pos.countDrawer() : pos.countDrawerById(id)
         else if (id === 0 && (d.countBlocked ?? "") !== "")
             pos.countDrawer()   // says why not
         else
-            counter.start(id, name, d.denominations ?? [], bank && id === 0, changeFundCents ?? 0)
+            counter.start(id, name, d.denominations ?? [], bank && id === 0, changeFundCents ?? 0, d.askCardTotal ?? false)
     }
     DrawerCount {
         id: counter

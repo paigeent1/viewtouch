@@ -914,6 +914,8 @@ QJsonObject toJson(const DrawerSession &d)
             {u"tillPieces"_s, piecesJson(d.tillPieces)}, {u"changePieces"_s, piecesJson(d.changePieces)},
             {u"changeCountedPieces"_s, piecesJson(d.changeCountedPieces)},
             {u"tillOther"_s, qint64(d.tillOther.cents())}, {u"countedOther"_s, qint64(d.countedOther.cents())},
+            {u"cardTerminalEntered"_s, d.cardTerminalEntered}, {u"cardTerminal"_s, qint64(d.cardTerminal.cents())},
+            {u"cardsRung"_s, qint64(d.cardsRung.cents())}, {u"cardDiffBefore"_s, qint64(d.cardDiffBefore.cents())},
             {u"blind"_s, d.blind}};
 }
 
@@ -947,6 +949,10 @@ DrawerSession drawerFromJson(const QJsonObject &o)
     d.changeCountedPieces = piecesFrom(o.value(u"changeCountedPieces"));
     d.tillOther = money(o.value(u"tillOther"));
     d.countedOther = money(o.value(u"countedOther"));
+    d.cardTerminalEntered = o.value(u"cardTerminalEntered").toBool();
+    d.cardTerminal = money(o.value(u"cardTerminal"));
+    d.cardsRung = money(o.value(u"cardsRung"));
+    d.cardDiffBefore = money(o.value(u"cardDiffBefore"));
     d.blind = o.value(u"blind").toBool();
     return d;
 }
@@ -1432,7 +1438,7 @@ QJsonObject toJson(const PosSettings &s)
         {u"serverId"_s, qs(s.serverId)},
         {u"checkoutNeedsClosedChecks"_s, s.checkoutNeedsClosedChecks},
         {u"blindDrawerCount"_s, s.blindDrawerCount},
-        {u"bankBeforeSales"_s, s.bankBeforeSales}, {u"openingTillCents"_s, qint64(s.openingTillCents)},
+        {u"bankBeforeSales"_s, s.bankBeforeSales}, {u"askCardTerminalTotal"_s, s.askCardTerminalTotal}, {u"openingTillCents"_s, qint64(s.openingTillCents)},
         {u"openingChangeCents"_s, qint64(s.openingChangeCents)},
         {u"askReasons"_s, s.askReasons}, {u"stockCountShowsExpected"_s, s.stockCountShowsExpected},
         {u"targetFoodCostPercent"_s, s.targetFoodCostPercent},
@@ -1762,6 +1768,7 @@ PosSettings settingsFromJson(const QJsonObject &o)
     s.checkoutNeedsClosedChecks = o.value(u"checkoutNeedsClosedChecks").toBool(true);
     s.blindDrawerCount = o.value(u"blindDrawerCount").toBool();
     s.bankBeforeSales = o.value(u"bankBeforeSales").toBool();
+    s.askCardTerminalTotal = o.value(u"askCardTerminalTotal").toBool();
     s.openingTillCents = std::clamp<qint64>(o.value(u"openingTillCents").toInteger(0), 0, 10'000'000);
     s.openingChangeCents = std::clamp<qint64>(o.value(u"openingChangeCents").toInteger(0), 0, 10'000'000);
     s.askReasons = o.value(u"askReasons").toBool(true);

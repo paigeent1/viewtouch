@@ -941,9 +941,31 @@ void PosService::carryOver(qint64 countedId)
     emit notice(tr("Shift count done: %1 carries on with %2").arg(qs(next.name), format(next.startingCash)));
 }
 
-bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change, qint64 otherCents,
-                                   bool keepGoing)
+Money PosService::cardsRungBetween(std::int64_t from, std::int64_t to) const
 {
+    Money total;
+    for (const Check &c : s_->closedToday) {
+        if (c.training || c.closedAt < from || c.closedAt > to)
+            continue;
+        bool card = false;
+        for (const Payment &p : c.payments)
+            if (p.kind == TenderKind::Card) {
+                total += p.amount;
+                card = true;
+            }
+        if (card)
+            total += c.totals(s_->settings.tax).tips;
+    }
+    for (const Refund &x : s_->refundsToday)
+        if (x.method != "cash" && x.at >= from && x.at <= to)
+            total -= x.amount;
+    return total;
+}
+
+bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change, qint64 otherCents,
+                                   bool keepGoing, qint64 cardCents)
+{
+    countCard_ = cardCents >= 0 && cardCents <= 100'000'000 ? cardCents : -1;
     // A shift count (owner 2026-11-29): the drawer is counted (printed, in the audit) and carries on
     // with what was counted, no new opening count. Only a terminal's drawer (a server's bank checks out).
     qint64 countedId = drawerId;
@@ -975,6 +997,7 @@ bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, 
     changeCount_ = -1;
     changeCountPieces_.clear();
     countOther_ = 0;
+    countCard_ = -1;
     if (done && keepGoing)
         carryOver(countedId);
     if (!done) {
@@ -1018,6 +1041,21 @@ bool PosService::closeDrawer(DrawerSession &d)
     }
     d.counted = Money::fromCents(entry_.toLongLong());
     d.countedOther = Money::fromCents(std::exchange(countOther_, 0));
+    // The card terminal's total (until cards run through ViewTouch), beside what was rung here.
+    if (countCard_ >= 0 && d.employeeId.empty()) {
+        // The terminal's batch is the day so far: so are the cards rung. The day's previous count
+        // with a card total gives the over/short this count starts from.
+        d.cardTerminalEntered = true;
+        d.cardTerminal = Money::fromCents(countCard_);
+        d.cardsRung = cardsRungBetween(s_->day.openedAt, now());
+        d.cardDiffBefore = Money();
+        std::int64_t latest = -1;
+        for (const DrawerSession &o : s_->drawers)
+            if (&o != &d && !o.open() && o.cardTerminalEntered && o.closedAt > latest) {
+                latest = o.closedAt;
+                d.cardDiffBefore = o.cardTerminal - o.cardsRung;
+            }
+    }
     d.countedPieces = std::exchange(countedPieces_, {});
     d.blind = blindCount();
     d.expected = expectedCash(d, s_->closedToday, s_->settings.tax);
@@ -1180,6 +1218,7 @@ QVariantMap PosService::drawerInfo() const
 {
     QVariantMap out = drawerState();
     out.insert(u"opening"_s, openingInfo());
+    out.insert(u"askCardTotal"_s, s_->settings.askCardTerminalTotal && !serverBank());
     return out;
 }
 

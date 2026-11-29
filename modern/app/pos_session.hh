@@ -590,9 +590,9 @@ public:
     // otherCents: Other in the till (a check taken but not rung as its own payment).
     // keepGoing: a shift count (the drawer carries on with what was counted).
     Q_INVOKABLE void countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change = {},
-                                       qint64 otherCents = 0, bool keepGoing = false)
+                                       qint64 otherCents = 0, bool keepGoing = false, qint64 cardCents = -1)
     {
-        invoke(QStringLiteral("countDrawerPieces"), {drawerId, QVariant(counts), change, otherCents, keepGoing});
+        invoke(QStringLiteral("countDrawerPieces"), {drawerId, QVariant(counts), change, otherCents, keepGoing, cardCents});
     }
     // Open the store: start this terminal's drawer, the till and change fund counted bill by bill.
     Q_INVOKABLE void startDay(const QVariantList &till, const QVariantList &change, qint64 otherCents = 0)

@@ -29,18 +29,26 @@ Rectangle {
     // owner 2026-11-29: an amount, part of the drawer's count), then the change fund's bills and coins.
     readonly property int otherRow: n
     readonly property int changeStart: n + 1
-    readonly property int rowCount: n + 1 + (hasChange ? n : 0)
+    // Last (askCardTerminalTotal, owner 2026-11-29): the card terminal's total for the day so far.
+    property bool askCard: false
+    readonly property bool hasCard: askCard && !opening && !bank
+    readonly property int cardRow: n + 1 + (hasChange ? n : 0)
+    readonly property int rowCount: cardRow + (hasCard ? 1 : 0)
+    function amountRow(r) { return r === otherRow || (hasCard && r === cardRow) }
     readonly property var rowsModel: {
         const out = []
         for (let i = 0; i < n; ++i) out.push({ cents: denominations[i].cents, text: denominations[i].text, section: 0, other: false })
         out.push({ cents: 0, text: qsTr("Other"), section: 0, other: true })
         if (hasChange)
             for (let i = 0; i < n; ++i) out.push({ cents: denominations[i].cents, text: denominations[i].text, section: 1, other: false })
+        if (hasCard)
+            out.push({ cents: 0, text: qsTr("Cards"), section: 2, other: true, card: true })
         return out
     }
 
-    function start(id, name, pieces, isBank, changeCents) {
+    function start(id, name, pieces, isBank, changeCents, cardTotal) {
         opening = false
+        askCard = cardTotal ?? false
         drawerId = id
         title = name
         bank = isBank
@@ -70,6 +78,7 @@ Rectangle {
         return out
     }
     function otherCents() { return Math.round((parseFloat(counts[otherRow] || "0") || 0) * 100) }
+    function cardCents() { return Math.round((parseFloat(counts[cardRow] || "0") || 0) * 100) }
     function sectionCents(section) {
         let total = section === 0 ? otherCents() : 0
         for (let i = 0; i < n; ++i)
@@ -88,7 +97,7 @@ Rectangle {
         if (k === "next") { row = (row + 1) % Math.max(1, rowCount); return }
         const c = counts.slice()
         if (k === "⌫") c[row] = c[row].slice(0, -1)
-        else if (row === otherRow) {   // an amount, like 45.50
+        else if (amountRow(row)) {   // an amount, like 45.50
             if (k === "." && c[row].includes(".")) return
             if (c[row].includes(".") && c[row].split(".")[1].length >= 2) return
             if (c[row].length < 8) c[row] += k
@@ -105,7 +114,12 @@ Rectangle {
             row = changeStart
             return
         }
-        pos.countDrawerPieces(drawerId, sectionCounts(0), hasChange ? sectionCounts(1) : undefined, otherCents(), keepGoing === true)
+        if (hasCard && (counts[cardRow] ?? "") === "") {   // and the card terminal's total
+            row = cardRow
+            return
+        }
+        pos.countDrawerPieces(drawerId, sectionCounts(0), hasChange ? sectionCounts(1) : undefined, otherCents(), keepGoing === true,
+                               hasCard ? cardCents() : -1)
         visible = false
     }
 
@@ -181,18 +195,20 @@ Rectangle {
                                 spacing: 4
                                 // A heading over each list: the till (or drawer), then the change fund.
                                 Text {
-                                    visible: sheet.hasChange && (entry.index === 0 || entry.index === sheet.changeStart)
+                                    visible: (sheet.hasChange && (entry.index === 0 || entry.index === sheet.changeStart)) || (sheet.hasCard && entry.index === sheet.cardRow)
                                     Layout.fillWidth: true
                                     Layout.topMargin: entry.index === 0 ? 0 : 10
                                     text: {
                                         const sec = entry.modelData.section
+                                        if (sec === 2)
+                                            return qsTr("Card terminal: its total for the day so far (batch report)")
                                         const label = sec === 0 ? (sheet.opening ? qsTr("Till (in the drawer)") : qsTr("In the drawer"))
                                                                 : qsTr("Change fund (under the drawer)")
                                         const should = sec === 0 ? (sheet.opening ? sheet.tillExpectedCents : 0) : sheet.changeFundCents
                                         return label + ": " + sheet.money(sheet.sectionCents(sec))
                                              + (should > 0 ? "   " + qsTr("(should be %1)").arg(sheet.money(should)) : "")
                                     }
-                                    color: entry.modelData.section === 0 ? "#9cc0ff" : "#f5b940"
+                                    color: entry.modelData.section === 0 ? "#9cc0ff" : entry.modelData.section === 2 ? "#7ee2a8" : "#f5b940"
                                     font.pixelSize: 17
                                     font.bold: true
                                     elide: Text.ElideRight
@@ -203,7 +219,7 @@ Rectangle {
                                 readonly property int index: entry.index
                                 readonly property bool current: sheet.row === index
                                 readonly property int n: parseInt(sheet.counts[index] || "0") || 0
-                                objectName: modelData.other ? "countOther" : (modelData.section === 1 ? "countChange-" : "countRow-") + modelData.cents
+                                objectName: modelData.card ? "countCards" : modelData.other ? "countOther" : (modelData.section === 1 ? "countChange-" : "countRow-") + modelData.cents
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 52
                                 radius: 8
@@ -224,14 +240,15 @@ Rectangle {
                                     Text {
                                         Layout.fillWidth: true
                                         text: line.modelData.other
-                                              ? qsTr("checks, etc.: ") + (sheet.pos ? sheet.pos.currencySymbol : "$") + (sheet.counts[line.index] || (line.current ? "_" : "0"))
+                                              ? (line.modelData.card ? qsTr("total: ") : qsTr("checks, etc.: ")) + (sheet.pos ? sheet.pos.currencySymbol : "$") + (sheet.counts[line.index] || (line.current ? "_" : "0"))
                                               : "× " + (sheet.counts[line.index] || (line.current ? "_" : "0"))
                                         color: "white"
                                         font.pixelSize: 22
                                     }
                                     Text {
-                                        text: line.modelData.other ? sheet.money(sheet.otherCents()) : sheet.money(line.n * line.modelData.cents)
-                                        color: (line.modelData.other ? sheet.otherCents() : line.n) > 0 ? "white" : "#5d6676"
+                                        readonly property int amount: line.modelData.card ? sheet.cardCents() : line.modelData.other ? sheet.otherCents() : line.n * line.modelData.cents
+                                        text: sheet.money(amount)
+                                        color: amount > 0 ? "white" : "#5d6676"
                                         font.pixelSize: 20
                                     }
                                 }
@@ -252,7 +269,7 @@ Rectangle {
                     rowSpacing: 6
                     columnSpacing: 6
                     Repeater {
-                        model: sheet.row === sheet.otherRow
+                        model: sheet.amountRow(sheet.row)
                                ? ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫", "next"]
                                : ["7", "8", "9", "4", "5", "6", "1", "2", "3", "⌫", "0", "next"]
                         delegate: WidgetKey {

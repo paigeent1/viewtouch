@@ -161,3 +161,42 @@ TEST_CASE("Shift count: counted and printed, the drawer carries on with what was
     CHECK_FALSE(counted->open());
     CHECK(counted->counted.cents() == 15000);
 }
+
+TEST_CASE("Card terminal total at a count: cards against the batch, netted with the cash")
+{
+    app::PosData data = test::seedPosData();
+    data.settings.askCardTerminalTotal = true;
+    PosService pos(std::move(data), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    CHECK(pos.drawerInfo().value(u"askCardTotal"_s).toBool());
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+
+    // A soda ($3.19) paid by card on the terminal, rung as cash by mistake.
+    pos.addItem(u"soda"_s);
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+
+    // Shift count: $100 in the drawer (cash $3.19 short), the terminal's batch says $3.19 (cards $3.19 over).
+    REQUIRE(pos.countDrawerPieces(0, {1}, {}, 0, true, 319));
+    const core::DrawerSession *first = nullptr;
+    for (const core::DrawerSession &d : pos.shared()->drawers)
+        if (!d.open())
+            first = &d;
+    REQUIRE(first);
+    CHECK(first->cardTerminalEntered);
+    CHECK(first->cardsRung.cents() == 0);
+    CHECK(first->overShort().cents() == -319);
+    CHECK(first->cardDiffShift().cents() == 319);
+    const app::PosData settings = test::seedPosData();
+    const core::ReportContext ctx{settings.settings, "Today", [](std::int64_t) { return std::string("9:00 AM"); }};
+    const core::Report slip = core::drawerReport({*first}, {}, ctx);
+    CHECK(slip.find("Cash + cards balanced").at(1) == "$0.00");
+
+    // Close drawer later: the batch still says $3.19 for the day; nothing new: this count's share is 0.
+    REQUIRE(pos.countDrawerPieces(0, {1}, {}, 0, false, 319));
+    const core::DrawerSession &last = pos.shared()->drawers.back();
+    CHECK_FALSE(last.open());
+    CHECK(last.cardDiffBefore.cents() == 319);
+    CHECK(last.cardDiffShift().cents() == 0);
+}
