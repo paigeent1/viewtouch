@@ -290,6 +290,8 @@ std::vector<QImage> TicketPrinter::exceptionPictures(const PosSettings &settings
             d = receipt(k, ctx);
         } else if (t.noSale)
             d = noSaleTicket(*t.noSale, t.number, t.drawer, ctx);
+        else if (t.slip)   // a drawer slip: the opening count or the drawer count
+            d = reportTicket(*t.slip, ctx);
         else
             continue;
         // Says what it is above the ticket itself.

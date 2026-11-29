@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-29 14:41 ET — Bob (Claude) — Drawer slips in the End of Day exceptions
+- **What:** Server: changed. PosPrinter::ExceptionTicket gets a slip (a core::Report); exceptionTickets() adds, for each of the day's drawers, the opening count (Open the store, bill by bill) and, once counted, the drawer count, titled 'Drawer opened: <drawer> ($total)' and 'Drawer count: <drawer> (balanced / short $x / over $x)'. TicketPrinter::exceptionPictures draws them like the printed slip (reportTicket), so they land as pictures in the End of Day archive PDF after the checks and No Sales. Tests: test_print, test_opening.
+- **Why:** Owner 2026-11-29 2:39 PM: 'Have drawer counts post to EOD exception report as images.'
+- **Files:** `modern/app/pos_day.cpp`, `modern/app/pos_service.hh`, `modern/print/ticket_printer.cpp`, `modern/tests/test_opening.cpp`, `modern/tests/test_print.cpp`
+
 ### 2026-11-29 14:36 ET — Bob (Claude) — Open the store prints an opening slip
 - **What:** Server: changed. startDay prints core::openingReport on the receipt printer: 'Drawer opened', the drawer, who and when, the till bill by bill with its total, the change fund bill by bill with its total, each against Store Settings' amount (Should be, Short/Over), Total bank, and a Signed line. Test in test_opening.cpp.
 - **Why:** Owner 2026-11-29 2:35 PM: 'I closed the day. Then logged on. Drawer opened. Count drawer prompted and I input numbers. It should print the amounts on a slip.'

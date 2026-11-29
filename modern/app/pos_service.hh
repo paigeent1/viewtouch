@@ -135,6 +135,9 @@ public:
         std::optional<core::CashMovement> noSale;
         int number = 0;      // No Sale #
         std::string drawer;
+        // A drawer slip as printed (owner 2026-11-29: drawer counts in the End of Day exceptions):
+        // the opening count (Open the store) or the drawer count.
+        std::optional<core::Report> slip;
     };
     // End of Day: the day's summary as a PDF (`summary`: the reports in order, then the exception
     // tickets as pictures). Empty: none can be made here. PosService keeps it in the End of Day archive.

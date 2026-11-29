@@ -101,6 +101,16 @@ TEST_CASE("Open the store: the till and change fund, a manager's Not now, then b
     CHECK(last->changeCountedPieces == std::vector<std::pair<std::int64_t, int>>{{100, 100}, {25, 200}, {10, 450}});
     CHECK(pos.drawerInfo().value(u"changeOverShortCents"_s).toLongLong() == -500);
 
+    // End of Day's exception pictures: the opening count and the drawer count, as slips.
+    {
+        const auto tickets = pos.exceptionTickets();
+        const auto has = [&](const std::string &prefix) {
+            return std::ranges::any_of(tickets, [&](const auto &t) { return t.file.rfind(prefix, 0) == 0 && t.slip; });
+        };
+        CHECK(has("opened-"));
+        CHECK(has("count-"));
+    }
+
     // Counted out (a shift change): asked again.
     CHECK(ask(pos) == u"bank"_s);
 }

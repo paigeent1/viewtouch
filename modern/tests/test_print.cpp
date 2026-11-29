@@ -352,6 +352,11 @@ TEST_CASE("Exception tickets are pictures in the End of Day PDF, the store's cop
     std::vector<app::PosPrinter::ExceptionTicket> tickets;
     tickets.push_back({"check-" + std::to_string(c.id), "Check #" + std::to_string(c.id) + ": void", c, std::nullopt, 0, {}});
     tickets.push_back({"nosale-1", "No Sale #1: Make Change", std::nullopt, m, 1, "Drawer 1"});
+    {   // a drawer slip (the opening count, the drawer count) is a picture too
+        std::vector<app::PosPrinter::ExceptionTicket> slips = tickets;
+        slips.push_back({"count-1", "Drawer count: Drawer 1 (balanced)", std::nullopt, std::nullopt, 0, "Drawer 1", r});
+        CHECK(printer.exceptionPictures(seed.settings, slips).size() == 3);
+    }
     const std::vector<QImage> pictures = printer.exceptionPictures(seed.settings, tickets);
     REQUIRE(pictures.size() == 2);   // the check, the No Sale
     CHECK(pictures.front().height() > pictures.front().width());   // a strip of paper

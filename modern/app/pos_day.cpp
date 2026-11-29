@@ -1640,6 +1640,22 @@ std::vector<PosPrinter::ExceptionTicket> PosService::exceptionTickets() const
         std::string title = "No Sale #" + std::to_string(n) + (m->reason.empty() ? "" : ": " + m->reason);
         out.push_back({"nosale-" + std::to_string(n), title, std::nullopt, *m, n, d->name});
     }
+    // The drawer slips (owner 2026-11-29): each opening count, bill by bill, and each drawer count,
+    // as they printed, so the audit sees what was in every drawer and its change fund.
+    for (const DrawerSession &d : s_->drawers) {
+        const std::string key = std::to_string(d.id);
+        if (!d.tillPieces.empty() || !d.changePieces.empty())
+            out.push_back({"opened-" + key, "Drawer opened: " + d.name + " (" + format(d.startingCash + d.changeFund).toStdString() + ")",
+                           std::nullopt, std::nullopt, 0, d.name, openingReport(d, reportContext(tr("Drawer opened")))});
+        if (!d.open()) {
+            const Money diff = d.overShort();
+            std::string title = "Drawer count: " + d.name + " (" +
+                                (diff.cents() == 0 ? std::string("balanced")
+                                                   : (diff.cents() < 0 ? "short " : "over ") + format(diff).toStdString()) + ")";
+            out.push_back({"count-" + key, title, std::nullopt, std::nullopt, 0, d.name,
+                           drawerReport({d}, s_->closedToday, reportContext(tr("Drawer count")))});
+        }
+    }
     return out;
 }
 
