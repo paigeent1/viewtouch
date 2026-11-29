@@ -153,6 +153,9 @@ std::string clockHours(std::int64_t minutes);
 std::string decimalHours(std::int64_t minutes);
 Report timeClockReport(const std::vector<TimePunch> &punches, const std::vector<Employee> &employees,
                        const ReportContext &ctx, const TimeClockOptions &options);
+// Open the store's slip (owner 2026-11-29): the till and the change fund as counted, bill by bill,
+// against what Store Settings says they should be.
+Report openingReport(const DrawerSession &d, const ReportContext &ctx);
 Report drawerReport(const std::vector<DrawerSession> &drawers, const std::vector<Check> &closed,
                     const ReportContext &ctx);
 // Cash paid out of drawers and banks for expenses: by category, then each one.

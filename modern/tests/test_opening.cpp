@@ -2,6 +2,7 @@
 
 #include "pos_fixture.hh"
 #include "qt_catch.hh"
+#include "core/report.hh"
 
 #include <algorithm>
 
@@ -73,6 +74,16 @@ TEST_CASE("Open the store: the till and change fund, a manager's Not now, then b
     CHECK(d->changeFund.cents() == 20000);
     CHECK(d->tillPieces == std::vector<std::pair<std::int64_t, int>>{{2000, 2}, {1000, 4}, {500, 4}});
     CHECK(d->changePieces == std::vector<std::pair<std::int64_t, int>>{{100, 100}, {25, 200}, {10, 500}});
+    {   // the opening slip
+        const app::PosData data = openingData();
+        const core::ReportContext ctx{data.settings, "Today", [](std::int64_t) { return std::string("9:00 AM"); }};
+        const core::Report slip = core::openingReport(*d, ctx);
+        CHECK(slip.title == "Drawer opened");
+        CHECK(slip.find("Till (in the drawer) counted").at(1) == "$100.00");
+        CHECK(slip.find("   200 x $0.25").at(1) == "$50.00");
+        CHECK(slip.find("Total bank").at(1) == "$300.00");
+        CHECK(slip.find("Short").empty());
+    }
     CHECK_FALSE(pos.startDay(kTill, kChange));   // already open
     CHECK(pos.drawerInfo().value(u"changeFundCents"_s).toLongLong() == 20000);
 

@@ -861,6 +861,9 @@ bool PosService::startDay(const QVariantList &till, const QVariantList &change)
     d.changePieces = c->first;
     if (s_->sink)
         s_->sink->saveDrawer(d);
+    // The opening slip: what was counted, bill by bill (owner 2026-11-29).
+    if (s_->printer)
+        s_->printer->printReport(s_->settings, openingReport(d, reportContext(tr("Drawer opened"))), receiptPrinter());
     skippedOpening_.clear();
     emit notice(c->second ? tr("%1 opened: till %2, change fund %3").arg(qs(d.name), format(d.startingCash), format(d.changeFund))
                           : tr("%1 opened with %2").arg(qs(d.name), format(d.startingCash)));

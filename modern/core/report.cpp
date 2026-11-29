@@ -1483,6 +1483,38 @@ Report depositReport(const std::vector<DrawerSession> &drawers, const std::vecto
     return r;
 }
 
+Report openingReport(const DrawerSession &d, const ReportContext &ctx)
+{
+    Report r;
+    r.id = "opening";
+    r.title = "Drawer opened";
+    r.subtitle = ctx.period;
+    r.columns = {"", "Amount"};
+    r.section(d.name);
+    r.line({"Opened by " + d.openedBy, ctx.clock(d.openedAt)});
+    const auto part = [&](const std::string &what, Money counted, std::int64_t shouldCents,
+                          const std::vector<std::pair<std::int64_t, int>> &pieces) {
+        r.line({what, ""});
+        for (const auto &[cents, n] : pieces)
+            r.line({"   " + std::to_string(n) + " x " + ctx.money(Money::fromCents(cents)),
+                    ctx.money(Money::fromCents(cents * n))});
+        r.total({what + " counted", ctx.money(counted)});
+        if (shouldCents > 0) {
+            const Money diff = counted - Money::fromCents(shouldCents);
+            r.line({"Should be", ctx.money(Money::fromCents(shouldCents))});
+            if (diff.cents() != 0)
+                r.line({diff.cents() < 0 ? "Short" : "Over", ctx.money(diff)});
+        }
+    };
+    part("Till (in the drawer)", d.startingCash, ctx.settings.openingTillCents, d.tillPieces);
+    if (d.changeFund.cents() > 0 || !d.changePieces.empty() || ctx.settings.openingChangeCents > 0)
+        part("Change fund (under the drawer)", d.changeFund, ctx.settings.openingChangeCents, d.changePieces);
+    r.total({"Total bank", ctx.money(d.startingCash + d.changeFund)});
+    r.line({"", ""});
+    r.line({"Signed: ____________________", ""});
+    return r;
+}
+
 Report drawerReport(const std::vector<DrawerSession> &drawers, const std::vector<Check> &closed,
                     const ReportContext &ctx)
 {

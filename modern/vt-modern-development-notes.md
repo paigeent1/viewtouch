@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-29 14:36 ET — Bob (Claude) — Open the store prints an opening slip
+- **What:** Server: changed. startDay prints core::openingReport on the receipt printer: 'Drawer opened', the drawer, who and when, the till bill by bill with its total, the change fund bill by bill with its total, each against Store Settings' amount (Should be, Short/Over), Total bank, and a Signed line. Test in test_opening.cpp.
+- **Why:** Owner 2026-11-29 2:35 PM: 'I closed the day. Then logged on. Drawer opened. Count drawer prompted and I input numbers. It should print the amounts on a slip.'
+- **Files:** `modern/app/pos_day.cpp`, `modern/core/report.cpp`, `modern/core/report.hh`, `modern/tests/test_opening.cpp`
+
 ### 2026-11-29 13:30 ET — Bob (Claude) — Open the store counts the till and change fund bill by bill
 - **What:** Tablet app: changed. Server: changed. Open the store is now the bill-by-bill count sheet (DrawerCount in opening mode, inside OpeningSheet): the till's bills and coins, then the change fund's, each list headed with its total and '(should be $X)' from Store Settings; Start the day, Not now (manager), Sign out. startDay(tillCounts, changeCounts) records DrawerSession::tillPieces and changePieces. Counting a drawer with a change fund: the change fund is a second bill-by-bill list (was a typed amount); countDrawerPieces(id, counts, change) takes a list (or cents); DrawerSession::changeCountedPieces. The drawer report prints the till when opened, the change fund, and the change fund counted, each by bills and coins. JSON: tillPieces, changePieces, changeCountedPieces.
 - **Why:** Owner 2026-11-29 1:28 PM (photo of 699's Open the store): 'This should prompt for denomination count. This is part of the audit process so I can see what is in the drawers as far as change to know what needs to be sent to stores.'
