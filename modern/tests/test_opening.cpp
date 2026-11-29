@@ -25,6 +25,10 @@ app::PosData openingData()
     return d;
 }
 
+// How many of each bill and coin, in the order of the seed's list: $100 $50 $20 $10 $5 $1 25c 10c 5c 1c.
+const QVariantList kTill{0, 0, 2, 4, 4};                      // $100
+const QVariantList kChange{0, 0, 0, 0, 0, 100, 200, 500};     // $100 in ones, $50 in quarters, $50 in dimes
+
 QString ask(const PosService &pos) { return pos.openingInfo().value(u"ask"_s).toString(); }
 
 } // namespace
@@ -46,6 +50,8 @@ TEST_CASE("Open the store: the till and change fund, a manager's Not now, then b
     CHECK(info.value(u"ask"_s) == u"bank"_s);
     CHECK(info.value(u"till"_s) == u"100"_s);
     CHECK(info.value(u"change"_s) == u"200"_s);
+    CHECK(info.value(u"changeCents"_s).toLongLong() == 20000);
+    CHECK(info.value(u"denominations"_s).toList().size() == 10);
     CHECK_FALSE(info.value(u"manager"_s).toBool());
     CHECK(pos.drawerInfo().value(u"opening"_s).toMap().value(u"ask"_s) == u"bank"_s);
     pos.logout();
@@ -59,26 +65,29 @@ TEST_CASE("Open the store: the till and change fund, a manager's Not now, then b
     REQUIRE(pos.loginWithPin(u"1234"_s));   // back after signing out
     CHECK(ask(pos) == u"bank"_s);
 
-    REQUIRE(pos.startDay(u"100.00"_s, u"200"_s));
+    REQUIRE(pos.startDay(kTill, kChange));
     CHECK(ask(pos).isEmpty());
     const core::DrawerSession *d = pos.shared()->openDrawerFor("Terminal");
     REQUIRE(d);
     CHECK(d->startingCash.cents() == 10000);
     CHECK(d->changeFund.cents() == 20000);
-    CHECK_FALSE(pos.startDay(u"100"_s, u"200"_s));   // already open
+    CHECK(d->tillPieces == std::vector<std::pair<std::int64_t, int>>{{2000, 2}, {1000, 4}, {500, 4}});
+    CHECK(d->changePieces == std::vector<std::pair<std::int64_t, int>>{{100, 100}, {25, 200}, {10, 500}});
+    CHECK_FALSE(pos.startDay(kTill, kChange));   // already open
     CHECK(pos.drawerInfo().value(u"changeFundCents"_s).toLongLong() == 20000);
 
     // Counting: the change fund is counted on its own.
     pos.entryKey(u"10000"_s);
     CHECK_FALSE(pos.countDrawer());
     pos.clearEntry();
-    REQUIRE(pos.countDrawerPieces(0, {}, 19500));   // $5 short under the drawer
+    REQUIRE(pos.countDrawerPieces(0, {}, QVariantList{0, 0, 0, 0, 0, 100, 200, 450}));   // $5 short in dimes
     const core::DrawerSession *last = nullptr;
     for (const core::DrawerSession &x : pos.shared()->drawers)
         last = &x;
     REQUIRE(last);
     CHECK_FALSE(last->open());
     CHECK(last->changeCounted.cents() == 19500);
+    CHECK(last->changeCountedPieces == std::vector<std::pair<std::int64_t, int>>{{100, 100}, {25, 200}, {10, 450}});
     CHECK(pos.drawerInfo().value(u"changeOverShortCents"_s).toLongLong() == -500);
 
     // Counted out (a shift change): asked again.
@@ -94,10 +103,10 @@ TEST_CASE("Open the store: a tablet waits for the register's drawer")
     PosService tab(reg.shared(), u"Tablet"_s);
     REQUIRE(tab.loginWithPin(u"1111"_s));
     CHECK(tab.openingInfo().value(u"ask"_s) == u"wait"_s);
-    CHECK_FALSE(tab.startDay(u"100"_s, u"200"_s));   // no drawer here
+    CHECK_FALSE(tab.startDay(kTill, kChange));   // no drawer here
 
     REQUIRE(reg.loginWithPin(u"1234"_s));
     CHECK(ask(reg) == u"bank"_s);
-    REQUIRE(reg.startDay(u"100"_s, u"200"_s));
+    REQUIRE(reg.startDay(kTill, {}));   // no change fund counted: fine
     CHECK(tab.openingInfo().value(u"ask"_s).toString().isEmpty());
 }

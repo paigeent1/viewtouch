@@ -67,6 +67,12 @@ struct DrawerSession {
     // largest first; empty when the total was typed. Blind: counted without
     // seeing what was expected.
     std::vector<std::pair<std::int64_t, int>> countedPieces;
+    // Open the store (owner 2026-11-29: "part of the audit ... to know what needs to be sent to
+    // stores"): the till and the change fund counted bill by bill when the drawer opened, and the
+    // change fund's bills and coins when the drawer was counted. Same {cents, how many} form.
+    std::vector<std::pair<std::int64_t, int>> tillPieces;
+    std::vector<std::pair<std::int64_t, int>> changePieces;
+    std::vector<std::pair<std::int64_t, int>> changeCountedPieces;
     bool blind = false;
     std::vector<CashMovement> movements;
     std::int64_t nextMovementId = 1;

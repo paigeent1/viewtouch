@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-29 13:30 ET — Bob (Claude) — Open the store counts the till and change fund bill by bill
+- **What:** Tablet app: changed. Server: changed. Open the store is now the bill-by-bill count sheet (DrawerCount in opening mode, inside OpeningSheet): the till's bills and coins, then the change fund's, each list headed with its total and '(should be $X)' from Store Settings; Start the day, Not now (manager), Sign out. startDay(tillCounts, changeCounts) records DrawerSession::tillPieces and changePieces. Counting a drawer with a change fund: the change fund is a second bill-by-bill list (was a typed amount); countDrawerPieces(id, counts, change) takes a list (or cents); DrawerSession::changeCountedPieces. The drawer report prints the till when opened, the change fund, and the change fund counted, each by bills and coins. JSON: tillPieces, changePieces, changeCountedPieces.
+- **Why:** Owner 2026-11-29 1:28 PM (photo of 699's Open the store): 'This should prompt for denomination count. This is part of the audit process so I can see what is in the drawers as far as change to know what needs to be sent to stores.'
+- **Files:** `modern/app/pos_commands.cpp`, `modern/app/pos_day.cpp`, `modern/app/pos_json.cpp`, `modern/app/pos_service.hh`, `modern/app/pos_session.hh`, `modern/core/day.hh`, `modern/core/report.cpp`, `modern/tests/test_opening.cpp`, `modern/ui/qml/DrawerCount.qml`, `modern/ui/qml/OpeningSheet.qml`
+- **Next person must know:** The $0 amounts in the owner's photo were because Store Settings > Cash Till/Change fund weren't filled in yet. A report across stores of change on hand (by denomination) is the natural next step if he wants it.
+
 ### 2026-11-28 17:13 ET — Bob (Claude) — Drawer count: put back the counted amount (698 dropped it)
 - **What:** Server: changed. closeDrawer sets d.counted from the entry again: the change-fund check added in 698 replaced that line, so every count recorded $0.00 (8 drawer tests failed in CI).
 - **Why:** Build 698's checks: Cash needs an open drawer, Counting by bills and coins, Server banks, Deposit report, End of day... all counted $0.00.

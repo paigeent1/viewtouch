@@ -5,67 +5,95 @@ import QtQuick.Layouts
 // bills and coins (Store Settings -> Cash), typed on the keypad, adding up
 // as you go. Blind counts (Store Settings or the person) never show what
 // should be there. Covers the whole window while open.
+//
+// With a change fund under the drawer (owner 2026-11-28/29), a second list counts the change fund
+// bill by bill too, on its own. Opening (Open the store): the till and the change fund counted
+// before the first sale, then Start the day; Not now (a manager) and Sign out instead of Cancel.
 Rectangle {
     id: sheet
     property PosService pos
+    property var controller
     property var denominations: []
     property real drawerId: 0       // 0: mine
     property string title: ""
     property bool bank: false
     property var counts: []
     property int row: 0
-    // The change fund under the drawer (owner 2026-11-28): counted on its own, as the last line,
-    // typed as an amount like 200.00. 0: none.
-    property int changeFundCents: 0
-    property string changeTyped: ""
-    readonly property bool hasChange: changeFundCents > 0
-    readonly property int changeRow: denominations.length
-    readonly property int rowCount: denominations.length + (hasChange ? 1 : 0)
+    property bool opening: false
+    property bool canSkip: false     // opening: a manager's Not now
+    property int tillExpectedCents: 0
+    property int changeFundCents: 0  // what the change fund should be (0: none, unless opening)
+    readonly property bool hasChange: opening || changeFundCents > 0
+    readonly property int n: denominations.length
+    readonly property int rowCount: n * (hasChange ? 2 : 1)
+    readonly property var rowsModel: {
+        const out = []
+        for (let i = 0; i < n; ++i) out.push({ cents: denominations[i].cents, text: denominations[i].text, section: 0 })
+        if (hasChange)
+            for (let i = 0; i < n; ++i) out.push({ cents: denominations[i].cents, text: denominations[i].text, section: 1 })
+        return out
+    }
 
     function start(id, name, pieces, isBank, changeCents) {
+        opening = false
         drawerId = id
         title = name
         bank = isBank
         denominations = pieces
-        counts = pieces.map(() => "")
         changeFundCents = changeCents ?? 0
-        changeTyped = ""
+        counts = rowsModel.map(() => "")
         row = 0
         visible = true
     }
-    function changeCents() {
-        return Math.round((parseFloat(changeTyped || "0") || 0) * 100)
+    function startOpening(name, pieces, tillCents, changeCents, manager) {
+        opening = true
+        drawerId = 0
+        title = name
+        bank = false
+        canSkip = manager
+        denominations = pieces
+        tillExpectedCents = tillCents ?? 0
+        changeFundCents = changeCents ?? 0
+        counts = rowsModel.map(() => "")
+        row = 0
+        visible = true
     }
-    function cents() {
+    function sectionCounts(section) {
+        const out = []
+        for (let i = 0; i < n; ++i) out.push(parseInt(counts[section * n + i] || "0") || 0)
+        return out
+    }
+    function sectionCents(section) {
         let total = 0
-        for (let i = 0; i < denominations.length; ++i)
-            total += denominations[i].cents * (parseInt(counts[i] || "0") || 0)
+        for (let i = 0; i < n; ++i)
+            total += denominations[i].cents * (parseInt(counts[section * n + i] || "0") || 0)
         return total
+    }
+    function cents() { return sectionCents(0) }
+    function changeTouched() {
+        for (let i = n; i < 2 * n; ++i) if ((counts[i] ?? "") !== "") return true
+        return false
     }
     function money(c) {
         return (pos ? pos.currencySymbol : "$") + (c / 100).toFixed(2)
     }
     function key(k) {
         if (k === "next") { row = (row + 1) % Math.max(1, rowCount); return }
-        if (hasChange && row === changeRow) {
-            if (k === "⌫") changeTyped = changeTyped.slice(0, -1)
-            else if (k === "." && changeTyped.includes(".")) return
-            else if (changeTyped.includes(".") && changeTyped.split(".")[1].length >= 2) return
-            else if (changeTyped.length < 8) changeTyped += k
-            return
-        }
         const c = counts.slice()
         if (k === "⌫") c[row] = c[row].slice(0, -1)
-        else if (k === "next") { row = (row + 1) % denominations.length; return }
         else if (c[row].length < 5) c[row] = (c[row] === "0" ? "" : c[row]) + k
         counts = c
     }
     function done() {
-        if (hasChange && changeTyped === "") {   // the change fund is counted too
-            row = changeRow
+        if (opening) {
+            pos.startDay(sectionCounts(0), sectionCounts(1))
+            return   // the sheet goes away once the drawer is open
+        }
+        if (hasChange && !changeTouched()) {   // the change fund is counted too
+            row = n
             return
         }
-        pos.countDrawerPieces(drawerId, counts.map(n => parseInt(n || "0") || 0), hasChange ? changeCents() : -1)
+        pos.countDrawerPieces(drawerId, sectionCounts(0), hasChange ? sectionCounts(1) : undefined)
         visible = false
     }
 
@@ -95,7 +123,7 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
-                text: qsTr("Count %1").arg(sheet.title)
+                text: sheet.opening ? qsTr("Open the store: %1").arg(sheet.title) : qsTr("Count %1").arg(sheet.title)
                 color: "white"
                 font.pixelSize: 24
                 font.bold: true
@@ -103,8 +131,9 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
-                text: sheet.hasChange ? qsTr("Touch a row, type how many, then Next. Last: the change fund under the drawer, counted on its own (type what's there, like 200.00).")
-                                      : qsTr("Touch a row, type how many, then Next.")
+                text: sheet.opening ? qsTr("Count the till, then the change fund under the drawer, bill by bill: touch a row, type how many, then Next. Sales ring after Start the day.")
+                      : sheet.hasChange ? qsTr("Touch a row, type how many, then Next. Then the change fund under the drawer, bill by bill, counted on its own.")
+                      : qsTr("Touch a row, type how many, then Next.")
                 color: "#8a94a6"
                 font.pixelSize: 15
                 wrapMode: Text.WordWrap
@@ -131,20 +160,44 @@ Rectangle {
                         width: list.width
                         spacing: 4
                         Repeater {
-                            model: sheet.denominations
-                            delegate: Rectangle {
-                                id: line
+                            model: sheet.rowsModel
+                            delegate: ColumnLayout {
+                                id: entry
                                 required property var modelData
                                 required property int index
+                                Layout.fillWidth: true
+                                spacing: 4
+                                // A heading over each list: the till (or drawer), then the change fund.
+                                Text {
+                                    visible: sheet.hasChange && (entry.index === 0 || entry.index === sheet.n)
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: entry.index === 0 ? 0 : 10
+                                    text: {
+                                        const sec = entry.modelData.section
+                                        const label = sec === 0 ? (sheet.opening ? qsTr("Till (in the drawer)") : qsTr("In the drawer"))
+                                                                : qsTr("Change fund (under the drawer)")
+                                        const should = sec === 0 ? (sheet.opening ? sheet.tillExpectedCents : 0) : sheet.changeFundCents
+                                        return label + ": " + sheet.money(sheet.sectionCents(sec))
+                                             + (should > 0 ? "   " + qsTr("(should be %1)").arg(sheet.money(should)) : "")
+                                    }
+                                    color: entry.modelData.section === 0 ? "#9cc0ff" : "#f5b940"
+                                    font.pixelSize: 17
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                }
+                            Rectangle {
+                                id: line
+                                readonly property var modelData: entry.modelData
+                                readonly property int index: entry.index
                                 readonly property bool current: sheet.row === index
                                 readonly property int n: parseInt(sheet.counts[index] || "0") || 0
-                                objectName: "countRow-" + modelData.cents
+                                objectName: (modelData.section === 1 ? "countChange-" : "countRow-") + modelData.cents
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 52
                                 radius: 8
                                 color: current ? "#2f6fd6" : "#14171c"
                                 border.color: current ? "#9cc0ff" : "transparent"
-                                onCurrentChanged: if (current) list.contentY = Math.max(0, Math.min(y - list.height / 2 + height / 2, list.contentHeight - list.height))
+                                onCurrentChanged: if (current) list.contentY = Math.max(0, Math.min(entry.y + y - list.height / 2 + height / 2, list.contentHeight - list.height))
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: 14
@@ -170,37 +223,7 @@ Rectangle {
                                 }
                                 TapHandler { onTapped: sheet.row = line.index }
                             }
-                        }
-                        // The change fund under the drawer: an amount, counted on its own.
-                        Rectangle {
-                            objectName: "countChangeFund"
-                            visible: sheet.hasChange
-                            readonly property bool current: sheet.row === sheet.changeRow
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 52
-                            radius: 8
-                            color: current ? "#2f6fd6" : "#14171c"
-                            border.color: current ? "#9cc0ff" : "#f5b940"
-                            onCurrentChanged: if (current) list.contentY = Math.max(0, list.contentHeight - list.height)
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: qsTr("Change fund (under the drawer)")
-                                    color: "white"
-                                    font.pixelSize: 18
-                                    font.bold: true
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    text: (sheet.pos ? sheet.pos.currencySymbol : "$") + (sheet.changeTyped || (parent.parent.current ? "_" : "?"))
-                                    color: "white"
-                                    font.pixelSize: 22
-                                }
                             }
-                            TapHandler { onTapped: sheet.row = sheet.changeRow }
                         }
                     }
                 }
@@ -215,9 +238,7 @@ Rectangle {
                     rowSpacing: 6
                     columnSpacing: 6
                     Repeater {
-                        model: sheet.hasChange && sheet.row === sheet.changeRow
-                               ? ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫", "next"]
-                               : ["7", "8", "9", "4", "5", "6", "1", "2", "3", "⌫", "0", "next"]
+                        model: ["7", "8", "9", "4", "5", "6", "1", "2", "3", "⌫", "0", "next"]
                         delegate: WidgetKey {
                             required property string modelData
                             objectName: "countKey-" + modelData
@@ -237,13 +258,15 @@ Rectangle {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
-                    text: sheet.hasChange ? qsTr("Counted in the drawer") : qsTr("Counted")
+                    text: sheet.opening ? qsTr("Till + change fund")
+                          : sheet.hasChange ? qsTr("Counted in the drawer") : qsTr("Counted")
                     color: "white"
                     font.pixelSize: 22
                 }
                 Text {
                     objectName: "countTotal"
-                    text: sheet.money(sheet.cents())
+                    text: sheet.opening ? sheet.money(sheet.sectionCents(0)) + " + " + sheet.money(sheet.sectionCents(1))
+                                        : sheet.money(sheet.cents())
                     color: "white"
                     font.pixelSize: 28
                     font.bold: true
@@ -254,6 +277,7 @@ Rectangle {
                 spacing: 8
                 WidgetKey {
                     objectName: "countCancel"
+                    visible: !sheet.opening
                     Layout.fillWidth: true
                     Layout.preferredHeight: 60
                     text: qsTr("Cancel")
@@ -261,10 +285,28 @@ Rectangle {
                     onClicked: sheet.visible = false
                 }
                 WidgetKey {
+                    objectName: "openingSkip"
+                    visible: sheet.opening && sheet.canSkip
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 60
+                    text: qsTr("Not now")
+                    fontScale: 0.3
+                    onClicked: sheet.pos.skipOpening()
+                }
+                WidgetKey {
+                    objectName: "openingSignOut"
+                    visible: sheet.opening
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 60
+                    text: qsTr("Sign out")
+                    fontScale: 0.3
+                    onClicked: if (sheet.controller) sheet.controller.command("logout")
+                }
+                WidgetKey {
                     objectName: "countDone"
                     Layout.fillWidth: true
                     Layout.preferredHeight: 60
-                    text: sheet.bank ? qsTr("Check Out") : qsTr("Count Drawer")
+                    text: sheet.opening ? qsTr("Start the day") : sheet.bank ? qsTr("Check Out") : qsTr("Count Drawer")
                     fontScale: 0.3
                     baseColor: "#1f6b40"
                     onClicked: sheet.done()

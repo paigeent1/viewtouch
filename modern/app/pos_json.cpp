@@ -872,6 +872,27 @@ Report reportFromJson(const QJsonObject &o)
     return r;
 }
 
+namespace {
+// Bills and coins, {cents, how many}, as [[cents, n], ...].
+QJsonArray piecesJson(const std::vector<std::pair<std::int64_t, int>> &pieces)
+{
+    QJsonArray a;
+    for (const auto &[cents, n] : pieces)
+        a.append(QJsonArray{qint64(cents), n});
+    return a;
+}
+std::vector<std::pair<std::int64_t, int>> piecesFrom(const QJsonValue &v)
+{
+    std::vector<std::pair<std::int64_t, int>> out;
+    for (const QJsonValue &e : v.toArray()) {
+        const QJsonArray p = e.toArray();
+        if (p.size() == 2 && p[0].toInteger() > 0 && p[1].toInt() > 0)
+            out.emplace_back(p[0].toInteger(), p[1].toInt());
+    }
+    return out;
+}
+} // namespace
+
 QJsonObject toJson(const DrawerSession &d)
 {
     QJsonArray movements;
@@ -889,12 +910,9 @@ QJsonObject toJson(const DrawerSession &d)
             {u"closedAt"_s, qint64(d.closedAt)}, {u"closedBy"_s, qs(d.closedBy)},
             {u"expected"_s, qint64(d.expected.cents())}, {u"counted"_s, qint64(d.counted.cents())},
             {u"movements"_s, movements}, {u"nextMovementId"_s, qint64(d.nextMovementId)},
-            {u"pieces"_s, [&] {
-                 QJsonArray a;
-                 for (const auto &[cents, n] : d.countedPieces)
-                     a.append(QJsonArray{qint64(cents), n});
-                 return a;
-             }()},
+            {u"pieces"_s, piecesJson(d.countedPieces)},
+            {u"tillPieces"_s, piecesJson(d.tillPieces)}, {u"changePieces"_s, piecesJson(d.changePieces)},
+            {u"changeCountedPieces"_s, piecesJson(d.changeCountedPieces)},
             {u"blind"_s, d.blind}};
 }
 
@@ -922,11 +940,10 @@ DrawerSession drawerFromJson(const QJsonObject &o)
                                i64(m.value(u"at")), ss(m.value(u"category").toString())});
     }
     d.nextMovementId = std::max<std::int64_t>(i64(o.value(u"nextMovementId")), 1);
-    for (const QJsonValue &v : o.value(u"pieces").toArray()) {
-        const QJsonArray p = v.toArray();
-        if (p.size() == 2 && i64(p[0]) > 0 && p[1].toInt() > 0)
-            d.countedPieces.emplace_back(i64(p[0]), p[1].toInt());
-    }
+    d.countedPieces = piecesFrom(o.value(u"pieces"));
+    d.tillPieces = piecesFrom(o.value(u"tillPieces"));
+    d.changePieces = piecesFrom(o.value(u"changePieces"));
+    d.changeCountedPieces = piecesFrom(o.value(u"changeCountedPieces"));
     d.blind = o.value(u"blind").toBool();
     return d;
 }

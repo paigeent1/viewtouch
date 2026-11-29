@@ -821,6 +821,12 @@ QVariantMap PosService::openingInfo() const
         out[u"name"_s] = tr("%1 drawer").arg(terminal_);
         out[u"till"_s] = amount(till);
         out[u"change"_s] = amount(s_->settings.openingChangeCents);
+        out[u"tillCents"_s] = qint64(till);
+        out[u"changeCents"_s] = qint64(s_->settings.openingChangeCents);
+        QVariantList pieces;
+        for (std::int64_t cents : s_->settings.cashDenominations)
+            pieces.append(QVariantMap{{u"cents"_s, qint64(cents)}, {u"text"_s, format(Money::fromCents(cents))}});
+        out[u"denominations"_s] = pieces;
     } else {
         // A tablet or another screen without a drawer: it waits for a register (one with a drawer).
         bool registers = false;
@@ -835,7 +841,7 @@ QVariantMap PosService::openingInfo() const
     return out;
 }
 
-bool PosService::startDay(const QString &till, const QString &change)
+bool PosService::startDay(const QVariantList &till, const QVariantList &change)
 {
     if (!require(perm::Settle, tr("Opening the store")))
         return false;
@@ -845,15 +851,19 @@ bool PosService::startDay(const QString &till, const QString &change)
         return fail(tr("%1 has no cash drawer: the register's drawer is started at the register.").arg(terminal_));
     if (const DrawerSession *open = s_->openDrawerFor(terminal_.toStdString()))
         return fail(tr("%1 is already open.").arg(qs(open->name)));
-    const QString symbol = qs(s_->settings.currencySymbol);
-    const qint64 tillCents = till.trimmed().isEmpty() ? 0 : priceCents(till, symbol);
-    const qint64 changeCents = change.trimmed().isEmpty() ? 0 : priceCents(change, symbol);
-    if (tillCents < 0 || tillCents > 10'000'000 || changeCents < 0 || changeCents > 10'000'000)
-        return fail(tr("Type the till and the change fund like 100.00 (0 for none)."));
-    const DrawerSession &d = startTerminalDrawer(Money::fromCents(tillCents), Money::fromCents(changeCents));
+    // Counted bill by bill (owner 2026-11-29): what's in each store's drawers, to know what change to send.
+    const auto t = piecesOf(till);
+    const auto c = piecesOf(change);
+    if (!t || !c)
+        return fail(tr("That count doesn't look right."));
+    DrawerSession &d = startTerminalDrawer(Money::fromCents(t->second), Money::fromCents(c->second));
+    d.tillPieces = t->first;
+    d.changePieces = c->first;
+    if (s_->sink)
+        s_->sink->saveDrawer(d);
     skippedOpening_.clear();
-    emit notice(changeCents ? tr("%1 opened: till %2, change fund %3").arg(qs(d.name), format(d.startingCash), format(d.changeFund))
-                            : tr("%1 opened with %2").arg(qs(d.name), format(d.startingCash)));
+    emit notice(c->second ? tr("%1 opened: till %2, change fund %3").arg(qs(d.name), format(d.startingCash), format(d.changeFund))
+                          : tr("%1 opened with %2").arg(qs(d.name), format(d.startingCash)));
     return true;
 }
 
@@ -889,26 +899,47 @@ bool PosService::countDrawer()
     return closeDrawer(*open);
 }
 
-bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, qint64 changeCents)
+std::optional<std::pair<PosService::Pieces, std::int64_t>> PosService::piecesOf(const QVariantList &counts) const
 {
-    changeCount_ = changeCents >= 0 && changeCents <= 10'000'000 ? changeCents : -1;
     // How many of each bill and coin, in the order of the store's list.
-    std::vector<std::pair<std::int64_t, int>> pieces;
+    Pieces pieces;
     std::int64_t total = 0;
     const auto &worth = s_->settings.cashDenominations;
     for (qsizetype i = 0; i < counts.size() && i < qsizetype(worth.size()); ++i) {
         const int n = counts[i].toInt();
         if (n < 0 || n > 100000)
-            return fail(tr("That count doesn't look right."));
+            return std::nullopt;
         if (n > 0) {
             pieces.emplace_back(worth[i], n);
             total += worth[i] * n;
         }
     }
+    return std::pair{pieces, total};
+}
+
+bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change)
+{
+    // The change fund under the drawer: its bills and coins (a list, like counts) or an amount in cents.
+    changeCount_ = -1;
+    changeCountPieces_.clear();
+    if (change.typeId() == QMetaType::QVariantList) {
+        const auto c = piecesOf(change.toList());
+        if (!c)
+            return fail(tr("That count doesn't look right."));
+        changeCountPieces_ = c->first;
+        changeCount_ = c->second;
+    } else if (!change.isNull() && change.toLongLong() >= 0 && change.toLongLong() <= 10'000'000) {
+        changeCount_ = change.toLongLong();
+    }
+    const auto counted = piecesOf(counts);
+    if (!counted)
+        return fail(tr("That count doesn't look right."));
+    const auto &[pieces, total] = *counted;
     entry_ = QString::number(total);
     countedPieces_ = pieces;
     const bool done = drawerId == 0 ? countDrawer() : countDrawerById(drawerId);
     changeCount_ = -1;
+    changeCountPieces_.clear();
     if (!done) {
         countedPieces_.clear();
         entry_.clear();
@@ -944,8 +975,10 @@ bool PosService::closeDrawer(DrawerSession &d)
     // The change fund under the drawer: counted on its own (Count Drawer's last line).
     if (d.changeFund.cents() > 0 && changeCount_ < 0)
         return fail(tr("Count the change fund under the drawer too (it started with %1).").arg(format(d.changeFund)));
-    if (d.changeFund.cents() > 0)
+    if (d.changeFund.cents() > 0) {
         d.changeCounted = Money::fromCents(changeCount_);
+        d.changeCountedPieces = changeCountPieces_;
+    }
     d.counted = Money::fromCents(entry_.toLongLong());
     d.countedPieces = std::exchange(countedPieces_, {});
     d.blind = blindCount();
