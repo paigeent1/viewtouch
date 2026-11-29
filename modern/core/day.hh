@@ -73,6 +73,10 @@ struct DrawerSession {
     std::vector<std::pair<std::int64_t, int>> tillPieces;
     std::vector<std::pair<std::int64_t, int>> changePieces;
     std::vector<std::pair<std::int64_t, int>> changeCountedPieces;
+    // Other (owner 2026-11-29): a check (or the like) in the till, not rung as its own payment, counted
+    // with the till: when it opened, and when it was counted. Part of startingCash / counted.
+    Money tillOther;
+    Money countedOther;
     bool blind = false;
     std::vector<CashMovement> movements;
     std::int64_t nextMovementId = 1;

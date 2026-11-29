@@ -1506,7 +1506,24 @@ Report openingReport(const DrawerSession &d, const ReportContext &ctx)
                 r.line({diff.cents() < 0 ? "Short" : "Over", ctx.money(diff)});
         }
     };
-    part("Till (in the drawer)", d.startingCash, ctx.settings.openingTillCents, d.tillPieces);
+    // Other in the till (a check taken but not rung as its own payment) goes with its bills and coins.
+    std::vector<std::pair<std::int64_t, int>> till = d.tillPieces;
+    const auto partWithOther = [&](const std::string &what, Money counted, std::int64_t shouldCents) {
+        r.line({what, ""});
+        for (const auto &[cents, n] : till)
+            r.line({"   " + std::to_string(n) + " x " + ctx.money(Money::fromCents(cents)),
+                    ctx.money(Money::fromCents(cents * n))});
+        if (d.tillOther.cents() > 0)
+            r.line({"   Other (checks, etc.)", ctx.money(d.tillOther)});
+        r.total({what + " counted", ctx.money(counted)});
+        if (shouldCents > 0) {
+            const Money diff = counted - Money::fromCents(shouldCents);
+            r.line({"Should be", ctx.money(Money::fromCents(shouldCents))});
+            if (diff.cents() != 0)
+                r.line({diff.cents() < 0 ? "Short" : "Over", ctx.money(diff)});
+        }
+    };
+    partWithOther("Till (in the drawer)", d.startingCash, ctx.settings.openingTillCents);
     if (d.changeFund.cents() > 0 || !d.changePieces.empty() || ctx.settings.openingChangeCents > 0)
         part("Change fund (under the drawer)", d.changeFund, ctx.settings.openingChangeCents, d.changePieces);
     r.total({"Total bank", ctx.money(d.startingCash + d.changeFund)});
@@ -1560,6 +1577,8 @@ Report drawerReport(const std::vector<DrawerSession> &drawers, const std::vector
             for (const auto &[cents, n] : d.countedPieces)
                 r.line({"   " + std::to_string(n) + " x " + ctx.money(Money::fromCents(cents)),
                         ctx.money(Money::fromCents(cents * n))});
+            if (d.countedOther.cents() > 0)
+                r.line({"   Other (checks, etc.)", ctx.money(d.countedOther)});
             r.line({"Counted by " + d.closedBy + (d.blind ? " (blind)" : ""), ctx.money(d.counted)});
             const Money diff = d.overShort();
             r.total({diff.cents() < 0 ? "Short" : diff.cents() > 0 ? "Over" : "Balanced", ctx.money(diff)});
@@ -1569,9 +1588,11 @@ Report drawerReport(const std::vector<DrawerSession> &drawers, const std::vector
                 r.line({"   " + std::to_string(n) + " x " + ctx.money(Money::fromCents(cents)),
                         ctx.money(Money::fromCents(cents * n))});
         };
-        if (!d.tillPieces.empty()) {
+        if (!d.tillPieces.empty() || d.tillOther.cents() > 0) {
             r.line({"Till when opened", ctx.money(d.startingCash)});
             pieceLines(d.tillPieces);
+            if (d.tillOther.cents() > 0)
+                r.line({"   Other (checks, etc.)", ctx.money(d.tillOther)});
         }
         // The change fund under the drawer: counted on its own, not part of the drawer's cash.
         if (d.changeFund.cents() > 0) {

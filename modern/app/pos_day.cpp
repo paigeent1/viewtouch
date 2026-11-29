@@ -841,8 +841,10 @@ QVariantMap PosService::openingInfo() const
     return out;
 }
 
-bool PosService::startDay(const QVariantList &till, const QVariantList &change)
+bool PosService::startDay(const QVariantList &till, const QVariantList &change, qint64 otherCents)
 {
+    if (otherCents < 0 || otherCents > 10'000'000)
+        return fail(tr("That count doesn't look right."));
     if (!require(perm::Settle, tr("Opening the store")))
         return false;
     if (serverBank())
@@ -856,7 +858,8 @@ bool PosService::startDay(const QVariantList &till, const QVariantList &change)
     const auto c = piecesOf(change);
     if (!t || !c)
         return fail(tr("That count doesn't look right."));
-    DrawerSession &d = startTerminalDrawer(Money::fromCents(t->second), Money::fromCents(c->second));
+    DrawerSession &d = startTerminalDrawer(Money::fromCents(t->second + otherCents), Money::fromCents(c->second));
+    d.tillOther = Money::fromCents(otherCents);
     d.tillPieces = t->first;
     d.changePieces = c->first;
     if (s_->sink)
@@ -920,8 +923,10 @@ std::optional<std::pair<PosService::Pieces, std::int64_t>> PosService::piecesOf(
     return std::pair{pieces, total};
 }
 
-bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change)
+bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change, qint64 otherCents)
 {
+    if (otherCents < 0 || otherCents > 10'000'000)
+        return fail(tr("That count doesn't look right."));
     // The change fund under the drawer: its bills and coins (a list, like counts) or an amount in cents.
     changeCount_ = -1;
     changeCountPieces_.clear();
@@ -938,11 +943,13 @@ bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, 
     if (!counted)
         return fail(tr("That count doesn't look right."));
     const auto &[pieces, total] = *counted;
-    entry_ = QString::number(total);
+    entry_ = QString::number(total + otherCents);
+    countOther_ = otherCents;
     countedPieces_ = pieces;
     const bool done = drawerId == 0 ? countDrawer() : countDrawerById(drawerId);
     changeCount_ = -1;
     changeCountPieces_.clear();
+    countOther_ = 0;
     if (!done) {
         countedPieces_.clear();
         entry_.clear();
@@ -983,6 +990,7 @@ bool PosService::closeDrawer(DrawerSession &d)
         d.changeCountedPieces = changeCountPieces_;
     }
     d.counted = Money::fromCents(entry_.toLongLong());
+    d.countedOther = Money::fromCents(std::exchange(countOther_, 0));
     d.countedPieces = std::exchange(countedPieces_, {});
     d.blind = blindCount();
     d.expected = expectedCash(d, s_->closedToday, s_->settings.tax);

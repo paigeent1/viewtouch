@@ -913,6 +913,7 @@ QJsonObject toJson(const DrawerSession &d)
             {u"pieces"_s, piecesJson(d.countedPieces)},
             {u"tillPieces"_s, piecesJson(d.tillPieces)}, {u"changePieces"_s, piecesJson(d.changePieces)},
             {u"changeCountedPieces"_s, piecesJson(d.changeCountedPieces)},
+            {u"tillOther"_s, qint64(d.tillOther.cents())}, {u"countedOther"_s, qint64(d.countedOther.cents())},
             {u"blind"_s, d.blind}};
 }
 
@@ -944,6 +945,8 @@ DrawerSession drawerFromJson(const QJsonObject &o)
     d.tillPieces = piecesFrom(o.value(u"tillPieces"));
     d.changePieces = piecesFrom(o.value(u"changePieces"));
     d.changeCountedPieces = piecesFrom(o.value(u"changeCountedPieces"));
+    d.tillOther = money(o.value(u"tillOther"));
+    d.countedOther = money(o.value(u"countedOther"));
     d.blind = o.value(u"blind").toBool();
     return d;
 }

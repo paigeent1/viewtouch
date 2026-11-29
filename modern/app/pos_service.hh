@@ -1347,10 +1347,11 @@ public:
     // (PosSettings::cashDenominations, in that order); drawerId 0: mine.
     // changeCents: the change fund counted under the drawer (-1: not counted; needed when it has one).
     // change: the change fund under the drawer, its bills and coins (a list like counts) or cents.
-    bool countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change = {});
+    // otherCents: Other in the till (a check taken but not rung as its own payment), added to the count.
+    bool countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change = {}, qint64 otherCents = 0);
     // Open the store (PosSettings::bankBeforeSales): start this terminal's drawer with the till and
     // the change fund (typed like 100.00), or, a manager, go on without a bank until signing out.
-    bool startDay(const QVariantList &till, const QVariantList &change);   // how many of each bill and coin
+    bool startDay(const QVariantList &till, const QVariantList &change, qint64 otherCents = 0);   // how many of each bill and coin
     bool skipOpening();
     // What Open the store shows here: {ask: "bank" | "wait" | "", till, change, ...}.
     QVariantMap openingInfo() const;
@@ -2725,6 +2726,7 @@ private:
     std::vector<std::pair<std::int64_t, int>> countedPieces_;   // countDrawerPieces -> closeDrawer
     qint64 changeCount_ = -1;                                    // countDrawerPieces -> closeDrawer
     std::vector<std::pair<std::int64_t, int>> changeCountPieces_;
+    qint64 countOther_ = 0;                                      // countDrawerPieces -> closeDrawer
     using Pieces = std::vector<std::pair<std::int64_t, int>>;
     // Counts in the order of the store's bills and coins -> {pieces, total cents}; nullopt: a bad count.
     std::optional<std::pair<Pieces, std::int64_t>> piecesOf(const QVariantList &counts) const;

@@ -424,9 +424,10 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
              return QVariant(p.logPageEdits(a.value(0).toStringList(), a.value(1).toStringList(), a.value(2).toStringList())); }},
         {u"giveReason"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.giveReason(a.value(0).toString())); }},
         {u"countDrawerPieces"_s, [](PosService &p, const QVariantList &a) {
-             return QVariant(p.countDrawerPieces(a.value(0).toLongLong(), a.value(1).toList(), a.value(2))); }},
+             return QVariant(p.countDrawerPieces(a.value(0).toLongLong(), a.value(1).toList(), a.value(2),
+                                                 a.value(3).toLongLong())); }},
         {u"startDay"_s, [](PosService &p, const QVariantList &a) {
-             return QVariant(p.startDay(a.value(0).toList(), a.value(1).toList())); }},
+             return QVariant(p.startDay(a.value(0).toList(), a.value(1).toList(), a.value(2).toLongLong())); }},
         {u"skipOpening"_s, [](PosService &p, const QVariantList &) { return QVariant(p.skipOpening()); }},
         {u"endOfDay"_s, [](PosService &p, const QVariantList &) { return QVariant(p.endOfDay()); }},
         {u"xReport"_s, [](PosService &p, const QVariantList &) { return QVariant(p.xReport()); }},

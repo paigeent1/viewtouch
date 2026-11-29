@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-29 15:09 ET — Bob (Claude) — Drawer counts: Other (a check in the till) added to the till count
+- **What:** Tablet app: changed. Server: changed. DrawerCount has an Other row after the till's bills and coins (typed amount, e.g. 45.50: a check taken but not rung as its own payment), part of the till's total, at opening (Open the store) and at every count (shift or closing). startDay(till, change, otherCents) -> startingCash includes it, DrawerSession::tillOther; countDrawerPieces(id, counts, change, otherCents) -> counted includes it, DrawerSession::countedOther. The opening slip and the drawer report show 'Other (checks, etc.)'.
+- **Why:** Owner 2026-11-29 2:47 PM: 'Add other amount to till count as some times we will take a check but do not tender separately'. Same message: BH has one drawer shared by everyone who signs in; mid-day shift counts happen sometimes; no per-cashier counts.
+- **Files:** `modern/app/pos_commands.cpp`, `modern/app/pos_day.cpp`, `modern/app/pos_json.cpp`, `modern/app/pos_service.hh`, `modern/app/pos_session.hh`, `modern/core/day.hh`, `modern/core/report.cpp`, `modern/tests/test_opening.cpp`, `modern/ui/qml/DrawerCount.qml`
+- **Next person must know:** Owner 3:06 PM: a tablet asked for Open the store's count because tablets count as drawer terminals unless Manager > Terminals sets Cash drawer: No cash drawer for them (hasDrawer falls back to Store Settings' Terminals have a cash drawer).
+
 ### 2026-11-29 14:41 ET — Bob (Claude) — Drawer slips in the End of Day exceptions
 - **What:** Server: changed. PosPrinter::ExceptionTicket gets a slip (a core::Report); exceptionTickets() adds, for each of the day's drawers, the opening count (Open the store, bill by bill) and, once counted, the drawer count, titled 'Drawer opened: <drawer> ($total)' and 'Drawer count: <drawer> (balanced / short $x / over $x)'. TicketPrinter::exceptionPictures draws them like the printed slip (reportTicket), so they land as pictures in the End of Day archive PDF after the checks and No Sales. Tests: test_print, test_opening.
 - **Why:** Owner 2026-11-29 2:39 PM: 'Have drawer counts post to EOD exception report as images.'

@@ -25,12 +25,17 @@ Rectangle {
     property int changeFundCents: 0  // what the change fund should be (0: none, unless opening)
     readonly property bool hasChange: opening || changeFundCents > 0
     readonly property int n: denominations.length
-    readonly property int rowCount: n * (hasChange ? 2 : 1)
+    // Rows: the drawer's bills and coins, then Other (a check taken but not rung as its own payment,
+    // owner 2026-11-29: an amount, part of the drawer's count), then the change fund's bills and coins.
+    readonly property int otherRow: n
+    readonly property int changeStart: n + 1
+    readonly property int rowCount: n + 1 + (hasChange ? n : 0)
     readonly property var rowsModel: {
         const out = []
-        for (let i = 0; i < n; ++i) out.push({ cents: denominations[i].cents, text: denominations[i].text, section: 0 })
+        for (let i = 0; i < n; ++i) out.push({ cents: denominations[i].cents, text: denominations[i].text, section: 0, other: false })
+        out.push({ cents: 0, text: qsTr("Other"), section: 0, other: true })
         if (hasChange)
-            for (let i = 0; i < n; ++i) out.push({ cents: denominations[i].cents, text: denominations[i].text, section: 1 })
+            for (let i = 0; i < n; ++i) out.push({ cents: denominations[i].cents, text: denominations[i].text, section: 1, other: false })
         return out
     }
 
@@ -58,20 +63,22 @@ Rectangle {
         row = 0
         visible = true
     }
+    function start0(section) { return section === 0 ? 0 : changeStart }
     function sectionCounts(section) {
         const out = []
-        for (let i = 0; i < n; ++i) out.push(parseInt(counts[section * n + i] || "0") || 0)
+        for (let i = 0; i < n; ++i) out.push(parseInt(counts[start0(section) + i] || "0") || 0)
         return out
     }
+    function otherCents() { return Math.round((parseFloat(counts[otherRow] || "0") || 0) * 100) }
     function sectionCents(section) {
-        let total = 0
+        let total = section === 0 ? otherCents() : 0
         for (let i = 0; i < n; ++i)
-            total += denominations[i].cents * (parseInt(counts[section * n + i] || "0") || 0)
+            total += denominations[i].cents * (parseInt(counts[start0(section) + i] || "0") || 0)
         return total
     }
     function cents() { return sectionCents(0) }
     function changeTouched() {
-        for (let i = n; i < 2 * n; ++i) if ((counts[i] ?? "") !== "") return true
+        for (let i = changeStart; i < changeStart + n; ++i) if ((counts[i] ?? "") !== "") return true
         return false
     }
     function money(c) {
@@ -81,19 +88,24 @@ Rectangle {
         if (k === "next") { row = (row + 1) % Math.max(1, rowCount); return }
         const c = counts.slice()
         if (k === "⌫") c[row] = c[row].slice(0, -1)
+        else if (row === otherRow) {   // an amount, like 45.50
+            if (k === "." && c[row].includes(".")) return
+            if (c[row].includes(".") && c[row].split(".")[1].length >= 2) return
+            if (c[row].length < 8) c[row] += k
+        } else if (k === ".") return
         else if (c[row].length < 5) c[row] = (c[row] === "0" ? "" : c[row]) + k
         counts = c
     }
     function done() {
         if (opening) {
-            pos.startDay(sectionCounts(0), sectionCounts(1))
+            pos.startDay(sectionCounts(0), sectionCounts(1), otherCents())
             return   // the sheet goes away once the drawer is open
         }
         if (hasChange && !changeTouched()) {   // the change fund is counted too
-            row = n
+            row = changeStart
             return
         }
-        pos.countDrawerPieces(drawerId, sectionCounts(0), hasChange ? sectionCounts(1) : undefined)
+        pos.countDrawerPieces(drawerId, sectionCounts(0), hasChange ? sectionCounts(1) : undefined, otherCents())
         visible = false
     }
 
@@ -169,7 +181,7 @@ Rectangle {
                                 spacing: 4
                                 // A heading over each list: the till (or drawer), then the change fund.
                                 Text {
-                                    visible: sheet.hasChange && (entry.index === 0 || entry.index === sheet.n)
+                                    visible: sheet.hasChange && (entry.index === 0 || entry.index === sheet.changeStart)
                                     Layout.fillWidth: true
                                     Layout.topMargin: entry.index === 0 ? 0 : 10
                                     text: {
@@ -191,7 +203,7 @@ Rectangle {
                                 readonly property int index: entry.index
                                 readonly property bool current: sheet.row === index
                                 readonly property int n: parseInt(sheet.counts[index] || "0") || 0
-                                objectName: (modelData.section === 1 ? "countChange-" : "countRow-") + modelData.cents
+                                objectName: modelData.other ? "countOther" : (modelData.section === 1 ? "countChange-" : "countRow-") + modelData.cents
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 52
                                 radius: 8
@@ -211,13 +223,15 @@ Rectangle {
                                     }
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "× " + (sheet.counts[line.index] || (line.current ? "_" : "0"))
+                                        text: line.modelData.other
+                                              ? qsTr("checks, etc.: ") + (sheet.pos ? sheet.pos.currencySymbol : "$") + (sheet.counts[line.index] || (line.current ? "_" : "0"))
+                                              : "× " + (sheet.counts[line.index] || (line.current ? "_" : "0"))
                                         color: "white"
                                         font.pixelSize: 22
                                     }
                                     Text {
-                                        text: sheet.money(line.n * line.modelData.cents)
-                                        color: line.n > 0 ? "white" : "#5d6676"
+                                        text: line.modelData.other ? sheet.money(sheet.otherCents()) : sheet.money(line.n * line.modelData.cents)
+                                        color: (line.modelData.other ? sheet.otherCents() : line.n) > 0 ? "white" : "#5d6676"
                                         font.pixelSize: 20
                                     }
                                 }
@@ -238,7 +252,9 @@ Rectangle {
                     rowSpacing: 6
                     columnSpacing: 6
                     Repeater {
-                        model: ["7", "8", "9", "4", "5", "6", "1", "2", "3", "⌫", "0", "next"]
+                        model: sheet.row === sheet.otherRow
+                               ? ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫", "next"]
+                               : ["7", "8", "9", "4", "5", "6", "1", "2", "3", "⌫", "0", "next"]
                         delegate: WidgetKey {
                             required property string modelData
                             objectName: "countKey-" + modelData
