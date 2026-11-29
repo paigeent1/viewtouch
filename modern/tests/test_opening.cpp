@@ -138,3 +138,26 @@ TEST_CASE("Open the store: a tablet waits for the register's drawer")
     CHECK(opened->tillOther.cents() == 2500);
     CHECK(tab.openingInfo().value(u"ask"_s).toString().isEmpty());
 }
+
+TEST_CASE("Shift count: counted and printed, the drawer carries on with what was counted")
+{
+    PosService pos(openingData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.startDay(kTill, kChange));
+    const std::int64_t first = pos.shared()->openDrawerFor("Terminal")->id;
+
+    // Mid-day: $120 in twenties, a $30 check (Other), the change fund as it was.
+    REQUIRE(pos.countDrawerPieces(0, {0, 0, 6}, kChange, 3000, true));
+    const core::DrawerSession *next = pos.shared()->openDrawerFor("Terminal");
+    REQUIRE(next);
+    CHECK(next->id != first);
+    CHECK(next->startingCash.cents() == 15000);
+    CHECK(next->tillOther.cents() == 3000);
+    CHECK(next->changeFund.cents() == 20000);
+    CHECK(next->tillPieces == std::vector<std::pair<std::int64_t, int>>{{2000, 6}});
+    CHECK(ask(pos).isEmpty());   // no new opening count
+    const auto counted = std::ranges::find(pos.shared()->drawers, first, &core::DrawerSession::id);
+    REQUIRE(counted != pos.shared()->drawers.end());
+    CHECK_FALSE(counted->open());
+    CHECK(counted->counted.cents() == 15000);
+}

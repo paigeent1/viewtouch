@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-29 15:39 ET — Bob (Claude) — Shift count: the drawer carries on with what was counted
+- **What:** Tablet app: changed. Server: changed. Count sheet (terminal drawers): Shift count beside Close drawer (was Count Drawer). Shift count = countDrawerPieces(..., keepGoing=true): the drawer is counted and printed as before (in the End of Day pictures too), then PosService::carryOver starts the terminal's next drawer with what was counted (till = counted incl. Other, change fund = the change fund counted, pieces carried), without kicking the drawer or asking Open the store. startTerminalDrawer(till, change, terminal, kick). Test in test_opening.cpp.
+- **Why:** Owner 2026-11-29 3:09 PM (pop-up): mid-day shift count on BH's one drawer -> 'Keep going: carry it over'.
+- **Files:** `modern/app/pos_commands.cpp`, `modern/app/pos_day.cpp`, `modern/app/pos_service.hh`, `modern/app/pos_session.hh`, `modern/tests/test_opening.cpp`, `modern/ui/qml/DrawerCount.qml`
+
 ### 2026-11-29 15:09 ET — Bob (Claude) — Drawer counts: Other (a check in the till) added to the till count
 - **What:** Tablet app: changed. Server: changed. DrawerCount has an Other row after the till's bills and coins (typed amount, e.g. 45.50: a check taken but not rung as its own payment), part of the till's total, at opening (Open the store) and at every count (shift or closing). startDay(till, change, otherCents) -> startingCash includes it, DrawerSession::tillOther; countDrawerPieces(id, counts, change, otherCents) -> counted includes it, DrawerSession::countedOther. The opening slip and the drawer report show 'Other (checks, etc.)'.
 - **Why:** Owner 2026-11-29 2:47 PM: 'Add other amount to till count as some times we will take a check but do not tender separately'. Same message: BH has one drawer shared by everyone who signs in; mid-day shift counts happen sometimes; no per-cashier counts.

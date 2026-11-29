@@ -773,12 +773,12 @@ bool PosService::openDrawerSession()
     return true;
 }
 
-DrawerSession &PosService::startTerminalDrawer(Money till, Money change)
+DrawerSession &PosService::startTerminalDrawer(Money till, Money change, const std::string &terminal, bool kick)
 {
     DrawerSession d;
     d.id = ++s_->lastDrawerId;
-    d.name = ss(tr("%1 drawer").arg(terminal_));
-    d.terminal = terminal_.toStdString();
+    d.terminal = terminal.empty() ? terminal_.toStdString() : terminal;
+    d.name = ss(tr("%1 drawer").arg(qs(d.terminal)));
     d.openedAt = now();
     d.openedBy = user() ? user()->name : std::string();
     d.startingCash = till;
@@ -787,7 +787,7 @@ DrawerSession &PosService::startTerminalDrawer(Money till, Money change)
     DrawerSession &added = s_->drawers.back();
     if (s_->sink)
         s_->sink->saveDrawer(added);
-    if (s_->printer)
+    if (s_->printer && kick)
         openCashDrawer();
     emit s_->drawerChanged();
     emit s_->dayChanged();
@@ -923,8 +923,33 @@ std::optional<std::pair<PosService::Pieces, std::int64_t>> PosService::piecesOf(
     return std::pair{pieces, total};
 }
 
-bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change, qint64 otherCents)
+void PosService::carryOver(qint64 countedId)
 {
+    const auto it = std::ranges::find(s_->drawers, std::int64_t(countedId), &DrawerSession::id);
+    if (it == s_->drawers.end() || it->open() || it->terminal.empty() || !it->employeeId.empty())
+        return;
+    const DrawerSession counted = *it;   // (starting the next one may move the list)
+    if (s_->openDrawerFor(counted.terminal))
+        return;
+    DrawerSession &next = startTerminalDrawer(counted.counted, counted.changeFund.cents() > 0 ? counted.changeCounted : Money(),
+                                              counted.terminal, false);
+    next.tillPieces = counted.countedPieces;
+    next.tillOther = counted.countedOther;
+    next.changePieces = counted.changeCountedPieces;
+    if (s_->sink)
+        s_->sink->saveDrawer(next);
+    emit notice(tr("Shift count done: %1 carries on with %2").arg(qs(next.name), format(next.startingCash)));
+}
+
+bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change, qint64 otherCents,
+                                   bool keepGoing)
+{
+    // A shift count (owner 2026-11-29): the drawer is counted (printed, in the audit) and carries on
+    // with what was counted, no new opening count. Only a terminal's drawer (a server's bank checks out).
+    qint64 countedId = drawerId;
+    if (countedId == 0)
+        if (const DrawerSession *mine = latestMyDrawer(); mine && mine->open())
+            countedId = mine->id;
     if (otherCents < 0 || otherCents > 10'000'000)
         return fail(tr("That count doesn't look right."));
     // The change fund under the drawer: its bills and coins (a list, like counts) or an amount in cents.
@@ -950,6 +975,8 @@ bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, 
     changeCount_ = -1;
     changeCountPieces_.clear();
     countOther_ = 0;
+    if (done && keepGoing)
+        carryOver(countedId);
     if (!done) {
         countedPieces_.clear();
         entry_.clear();

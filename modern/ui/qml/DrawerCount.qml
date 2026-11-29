@@ -96,7 +96,7 @@ Rectangle {
         else if (c[row].length < 5) c[row] = (c[row] === "0" ? "" : c[row]) + k
         counts = c
     }
-    function done() {
+    function done(keepGoing) {
         if (opening) {
             pos.startDay(sectionCounts(0), sectionCounts(1), otherCents())
             return   // the sheet goes away once the drawer is open
@@ -105,7 +105,7 @@ Rectangle {
             row = changeStart
             return
         }
-        pos.countDrawerPieces(drawerId, sectionCounts(0), hasChange ? sectionCounts(1) : undefined, otherCents())
+        pos.countDrawerPieces(drawerId, sectionCounts(0), hasChange ? sectionCounts(1) : undefined, otherCents(), keepGoing === true)
         visible = false
     }
 
@@ -318,11 +318,22 @@ Rectangle {
                     fontScale: 0.3
                     onClicked: if (sheet.controller) sheet.controller.command("logout")
                 }
+                // A shift count (owner 2026-11-29): counted and printed, the drawer carries on with it.
+                WidgetKey {
+                    objectName: "countShift"
+                    visible: !sheet.opening && !sheet.bank
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 60
+                    text: qsTr("Shift count")
+                    fontScale: 0.3
+                    accent: true
+                    onClicked: sheet.done(true)
+                }
                 WidgetKey {
                     objectName: "countDone"
                     Layout.fillWidth: true
                     Layout.preferredHeight: 60
-                    text: sheet.opening ? qsTr("Start the day") : sheet.bank ? qsTr("Check Out") : qsTr("Count Drawer")
+                    text: sheet.opening ? qsTr("Start the day") : sheet.bank ? qsTr("Check Out") : qsTr("Close drawer")
                     fontScale: 0.3
                     baseColor: "#1f6b40"
                     onClicked: sheet.done()
