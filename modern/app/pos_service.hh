@@ -1629,6 +1629,7 @@ public:
     bool addWeighed();
     bool cancelWeighing();
     QString onBreakSince() const override;
+    int customerCount() const override;
     QStringList soldOut() const override;
     QVariantList menuItems() const override;
     QVariantList orderItems() const override;

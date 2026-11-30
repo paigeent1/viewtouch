@@ -304,6 +304,11 @@ bool PosService::fireCourseOn(Check &check, bool paced)
     return true;
 }
 
+int PosService::customerCount() const
+{
+    return int(std::ranges::count_if(s_->closedToday, [](const Check &c) { return !c.training; }));
+}
+
 QVariantList PosService::closedChecksNow() const
 {
     QVariantList out;

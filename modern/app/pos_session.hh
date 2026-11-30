@@ -94,6 +94,8 @@ class PosSession : public QObject {
     Q_PROPERTY(QVariantList staff READ staff NOTIFY sessionChanged)
     // When the logged-in person's break began ("" when not on one).
     Q_PROPERTY(QString onBreakSince READ onBreakSince NOTIFY sessionChanged)
+    // Today's customers (checks closed), for every screen's top ribbon (owner 2026-11-30: a tablet showed 0).
+    Q_PROPERTY(int customerCount READ customerCount NOTIFY dayChanged)
     // Customer search results, the chosen customer, the gift card looked up.
     Q_PROPERTY(QVariantList customers READ customerResults NOTIFY checkChanged)
     Q_PROPERTY(QVariantMap customer READ customerInfo NOTIFY checkChanged)
@@ -414,6 +416,7 @@ public:
     virtual QVariantMap weighingInfo() const = 0;
     virtual QVariantMap setupInfo() const = 0;
     virtual QString onBreakSince() const = 0;
+    virtual int customerCount() const = 0;
     virtual QVariantList customerResults() const = 0;
     virtual QVariantMap customerInfo() const = 0;
     virtual QVariantMap giftCardInfo() const = 0;

@@ -1336,7 +1336,9 @@ ApplicationWindow {
                 }; w.send()
             }; g.send()
         }
-        readonly property int customerCount: (posObj && posObj.closedChecks) ? posObj.closedChecks.length : 0
+        // Today's customers from the server (every screen, anyone signed in; closedChecks is a manager's list, and on
+        // a tablet only sent while shown: BHDAN 1 showed 0, owner 2026-11-30).
+        readonly property int customerCount: posObj ? (posObj.customerCount ?? 0) : 0
         visible: !root.controller.asleep && ribbonEnabled && (showTime || showWeather || showBattery || showWifi || showCustomerCount)
         color: "#e611161d"
         property string currentTimeText: Qt.formatDateTime(new Date(), "ddd MMM d  h:mm AP")

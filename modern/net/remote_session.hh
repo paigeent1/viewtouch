@@ -141,6 +141,7 @@ public:
     QVariantMap weighingInfo() const override { return v(u"weighing").toMap(); }
     QVariantMap setupInfo() const override { return v(u"setup").toMap(); }
     QString onBreakSince() const override { return v(u"onBreakSince").toString(); }
+    int customerCount() const override { return v(u"customerCount").toInt(); }
     QVariantList customerResults() const override { return v(u"customers").toList(); }
     QVariantMap customerInfo() const override { return v(u"customer").toMap(); }
     QVariantMap giftCardInfo() const override { return v(u"giftCard").toMap(); }
