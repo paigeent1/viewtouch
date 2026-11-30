@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 15:38 ET — Bob (Claude) — Mass Updates: touch a description for the item's card
+- **What:** Tablet app: changed. Server: changed. WidgetMassUpdates.qml: the Description cell is underlined like Cost / Price; touching it opens that item's card in the Menu Builder (menuBuilderOpen + menuBuilderFromCoach, jumpTo menu-builder). Mass Updates… on the Menu Builder goes back.
+- **Why:** Owner 2026-11-30 3:38 PM: 'how do I get to item screen from here' (from Mass Updates).
+- **Files:** `modern/ui/qml/WidgetMassUpdates.qml`
+
 ### 2026-11-30 15:37 ET — Bob (Claude) — Mass Updates fits the screen's width
 - **What:** Tablet app: changed. Server: changed. WidgetMassUpdates.qml: the grid's minimum width unit*84 -> unit*78. With unit = width / 80 (the Pi's wide screen) 84 was 5% wider than the screen, so Sold out, the page arrows and Store Updating ran off the right edge. Narrower screens still scroll sideways.
 - **Why:** Owner 2026-11-30 3:37 PM (photo): 'Runs off edge of screen'.

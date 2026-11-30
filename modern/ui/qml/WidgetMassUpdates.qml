@@ -399,12 +399,22 @@ Item {
                                         elide: Text.ElideRight
                                         horizontalAlignment: key === "cost" || key === "price" || key === "base" || key === "margin" ? Text.AlignRight : Text.AlignLeft
                                         font.pixelSize: w.unit * 0.68
-                                        color: key === "soldOut" ? "#b91c1c" : (key === "cost" || key === "price") ? "#1d3fb8" : "#111827"
-                                        font.underline: key === "cost" || key === "price"
+                                        color: key === "soldOut" ? "#b91c1c" : (key === "cost" || key === "price" || key === "name") ? "#1d3fb8" : "#111827"
+                                        font.underline: key === "cost" || key === "price" || key === "name"
                                         // Cost and price: touch to type a new one for this item (owner 2026-11-28).
                                         TapHandler {
                                             enabled: parent.key === "cost" || parent.key === "price"
                                             onTapped: cellPop.edit(row.modelData, parent.key)
+                                        }
+                                        // The description: touch for the item's card in the Menu Builder (owner 2026-11-30).
+                                        TapHandler {
+                                            enabled: parent.key === "name" && !!w.zone && !!w.zone.controller
+                                            onTapped: {
+                                                const c = w.zone.controller
+                                                c.keep("menuBuilderOpen", row.modelData.id)
+                                                c.keep("menuBuilderFromCoach", true)   // straight to it, in its mode
+                                                c.jumpTo("menu-builder")
+                                            }
                                         }
                                     }
                                 }
