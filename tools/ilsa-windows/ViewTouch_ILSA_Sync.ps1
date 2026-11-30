@@ -40,7 +40,8 @@ if (-not $dbx) {
 }
 
 # --- read the tables (read-only) --------------------------------------------------------------
-$tables = @("PLU", "PRC_DATA", "PRC_NAME", "Inv_Info", "Dept", "Dept_Grp", "Pos_Flag")
+# PRC_ADJ, PRCNAMEADJ: the buydowns and their items (2026-11-30: every store follows ILSA's buydowns).
+$tables = @("PLU", "PRC_DATA", "PRC_NAME", "Inv_Info", "Dept", "Dept_Grp", "Pos_Flag", "PRC_ADJ", "PRCNAMEADJ")
 $conn = New-Object System.Data.OleDb.OleDbConnection("Provider=Microsoft.Jet.OLEDB.4.0;Data Source=$mdb;Mode=Share Deny None;")
 try { $conn.Open() } catch { Log "ERROR: can't open $mdb : $_"; exit 3 }
 

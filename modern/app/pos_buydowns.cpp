@@ -615,16 +615,17 @@ bool PosService::buydownImport(const QVariantMap &file)
 }
 
 // ILSA's buydowns (scripts/bin/vt-ilsa-buydowns; owner 2026-11-30, parallel sales): all at once.
-bool PosService::buydownImportIlsa(const QVariantMap &file)
+bool PosService::buydownImportIlsa(const QVariantMap &file, bool bySync)
 {
-    if (!buydownMayLook())
+    // bySync: the store's ILSA sync (nobody signed in): ILSA's buydowns, as ILSA has them.
+    if (!bySync && !buydownMayLook())
         return false;
     if (file.value(u"format"_s).toString() != u"viewtouch-buydowns-ilsa"_s)
         return fail(tr("That isn't a file of ILSA's buydowns."));
-    if (!requirePriceBook([] { return true; }))
+    if (!bySync && !requirePriceBook([] { return true; }))
         return false;
     auto &list = s_->settings.buydowns;
-    const std::string who = user() ? user()->name : std::string();
+    const std::string who = bySync ? std::string("ILSA sync") : user() ? user()->name : std::string();
     const std::string nowText = buydownNow();
     int added = 0, replaced = 0, over = 0, empty = 0;
     std::set<std::string> missing;

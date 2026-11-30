@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 14:45 ET — Bob (Claude) — ILSA sync brings ILSA's buydowns to every store
+- **What:** Tablet app: no change. Server: changed. ILSA computer: tools/ilsa-windows/ViewTouch_ILSA_Sync.ps1 also exports PRC_ADJ and PRCNAMEADJ with the price book. IlsaSync (each Pi's): when the book has PRC_ADJ.csv, runs vt-ilsa-buydowns on ~/ilsa-pricebook/latest and applies the newest ~/ilsa-buydowns file with buydownImportIlsa(file, bySync=true) (no sign-in or price book PIN for the sync itself; changed by 'ILSA sync'): added, or replaced by ILSA ID, ended ones left out. The run's line ends '; buydowns from ILSA brought up to date'.
+- **Why:** Owner 2026-11-30 2:43 PM: 'Get HCA synced to bhdan on pricebook and buydowns.' HCA already syncs ILSA's price book itself (31,689 items, the same 12,601 carton / box links), but had 0 buydowns.
+- **Files:** `modern/app/ilsa_sync.cpp`, `modern/app/pos_buydowns.cpp`, `modern/app/pos_service.hh`, `tools/ilsa-windows/ViewTouch_ILSA_Sync.ps1`
+- **Next person must know:** The owner copies the new ViewTouch_ILSA_Sync.ps1 over C:\ViewTouchSync\ on the ILSA computer; its next run sends the buydown tables and both Pis take them within 15 minutes.
+
 ### 2026-11-30 14:37 ET — Bob (Claude) — Gift cards: a USB magnetic stripe reader
 - **What:** Tablet app: changed. Server: changed. New core/card_swipe.hh cardFromSwipe: a keyboard-mode stripe reader's track 1 (%B<number>^...?) or track 2 (;<number>=...? / ;<number>?) -> the card number. LayoutController::scanned turns a swipe into the number before routing it like a scan (a gift card is looked up; the same number again within 2 s, the reader's second track, is dropped). PosService cleanNumber and lookupGiftCard read a swipe typed into a box too (Gift Cards screen). Test tests/test_card_swipe.cpp.
 - **Why:** Owner 2026-11-30 2:35 PM: 'need to add a mag stripe reader for gift cards. it is usb'.

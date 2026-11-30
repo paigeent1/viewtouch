@@ -237,6 +237,18 @@ void IlsaSync::run(bool byHand)
             file = doc.isObject() ? doc.object().toVariantMap() : QVariantMap();
             if (file.isEmpty())
                 error = tr("Couldn't read ~/ilsa-items/viewtouch-menu.json.");
+            // ILSA's buydowns, when the ILSA computer sends them with the price book (PRC_ADJ, PRCNAMEADJ; owner
+            // 2026-11-30: every store synced to ILSA's buydowns): vt-ilsa-buydowns makes the file, applied below.
+            const QString book = QDir::home().filePath(u"ilsa-pricebook/latest"_s);
+            if (!file.isEmpty() && QFileInfo::exists(book + u"/PRC_ADJ.csv"_s)) {
+                QString bdOut;
+                if (runTool(u"vt-ilsa-buydowns"_s, {book}, 5 * 60 * 1000, &bdOut) == 0) {
+                    const QFileInfoList made = QDir(QDir::home().filePath(u"ilsa-buydowns"_s))
+                                                   .entryInfoList({u"*.vtbuydowns.json"_s}, QDir::Files, QDir::Time);
+                    if (QFile b(made.isEmpty() ? QString() : made.first().absoluteFilePath()); b.open(QIODevice::ReadOnly))
+                        file.insert(u"ilsaBuydowns"_s, QJsonDocument::fromJson(b.readAll()).object().toVariantMap());
+                }
+            }
         }
         QMetaObject::invokeMethod(self, [self, file, exported, error, byHand] {
             if (!self)
@@ -275,6 +287,12 @@ void IlsaSync::apply(const QVariantMap &file, const QString &exported, bool byHa
     QVariantMap withLast = file;
     withLast.insert(u"lastLinks"_s, lastLinks);
     const QVariantMap result = pos_->syncPriceBook(withLast);
+    QString buydownLine;
+    if (result.value(u"ok"_s).toBool() && file.contains(u"ilsaBuydowns"_s)) {
+        const QVariantMap bd = pos_->buydownImportIlsa(file.value(u"ilsaBuydowns"_s).toMap(), true)
+                                   ? QVariantMap{{u"ok"_s, true}} : QVariantMap{};
+        buydownLine = bd.isEmpty() ? tr("; buydowns not read") : tr("; buydowns from ILSA brought up to date");
+    }
     if (result.value(u"ok"_s).toBool()) {
         QDir().mkpath(logDir_);
         if (QFile f(dir.filePath(u"links.json"_s)); f.open(QIODevice::WriteOnly | QIODevice::Truncate))
@@ -290,7 +308,7 @@ void IlsaSync::apply(const QVariantMap &file, const QString &exported, bool byHa
     QFile stamp(QDir(logDir_).filePath(u"last-synced.txt"_s));
     if (stamp.open(QIODevice::WriteOnly | QIODevice::Truncate))
         stamp.write((exported + u'\n').toUtf8());
-    finish(line, false);   // writeLogs wrote its line
+    finish(line + buydownLine, false);   // writeLogs wrote its line
 }
 
 void IlsaSync::finish(const QString &result, bool logIt)
