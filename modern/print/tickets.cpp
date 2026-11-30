@@ -237,7 +237,6 @@ Document receipt(const Check &check, const TicketContext &ctx)
     // Prices include tax: the items as rung, the discounts, then the subtotal without tax, the tax
     // in it and the total (what the guest pays: the prices less the discounts).
     // (Buydowns and system discounts are on the lines above: the items less them.)
-    d.columns(ctx.tr("Item count"), std::to_string(check.itemCount()));   // (owner 2026-11-30)
     d.columns(ctx.tr(t.taxIncluded ? "Items" : "Subtotal"), ctx.money(t.items - t.buydowns - systemDiscountOn(check, t, 0)));
     for (const Payment &p : check.payments) {
         if (p.kind == TenderKind::Discount && !p.reference.starts_with(sysdisc::kRef)) {
@@ -302,6 +301,10 @@ Document receipt(const Check &check, const TicketContext &ctx)
         d.center(ctx.tr("Thank you!"));
     for (const std::string &l : footer)
         d.center(l);
+    // How many cartons and items, as ILSA printed them (owner 2026-11-30).
+    d.blank();
+    d.text(ctx.tr("Cartons: %1", {std::to_string(check.cartonCount())}));
+    d.text(ctx.tr("Items: %1", {std::to_string(check.itemCount())}));
     // The ID check: the customer's copy says only that it was checked; the date of birth only on a
     // reprint asked for with it (the store's copy).
     if (check.ageVerified > 0) {

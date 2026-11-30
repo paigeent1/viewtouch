@@ -103,7 +103,8 @@ TEST_CASE("Sampler kits: made from a kit item, its cost the contents', contents 
     CHECK(r.find("3 x ACME ROBUSTO") != std::string::npos);
     CHECK(r.find("2 x ACME TORO") != std::string::npos);
     // The item count (owner 2026-11-30), on the receipt and in the check's totals.
-    CHECK(r.find("Item count") != std::string::npos);
+    CHECK(r.find("Items: ") != std::string::npos);
+    CHECK(r.find("Cartons: 0") != std::string::npos);
     CHECK(pos.totals().value(u"itemCount"_s).toInt() == current(pos).itemCount());
     // Kept through the check's JSON.
     const std::optional<core::Check> back = app::checkFromJson(app::toJson(current(pos)));

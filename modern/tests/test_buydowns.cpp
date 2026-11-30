@@ -445,3 +445,25 @@ TEST_CASE("Buydowns from ILSA: a pack with no carton link gets a tenth when ILSA
     CHECK(list[0].items[0].partCtn == 0.1);   // the lone pack: $0.40 of $4.00
     CHECK(list[0].items[1].partCtn == 0.0);   // the carton (another item's Parent UPC): all of it
 }
+
+TEST_CASE("× times key: the number typed is the next item's quantity; Cartons and Items counted", "[buydowns]")
+{
+    PosService pos(store(), nullptr);
+    std::int64_t clock = at(2026, 11, 30);
+    pos.shared()->setClock([&] { return clock; });
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    CHECK_FALSE(pos.timesQty());   // nothing typed
+    pos.entryKey(u"3"_s);
+    REQUIRE(pos.timesQty());
+    REQUIRE(pos.addItem(u"sonoma-pk"_s));
+    REQUIRE(pos.addItem(u"sonoma-ctn"_s));   // one: × is used up
+    const core::Check &c = current(pos);
+    REQUIRE(c.lines.size() == 2);
+    CHECK(c.lines[0].quantity == 3);
+    CHECK(c.lines[1].quantity == 1);
+    CHECK_FALSE(c.lines[0].carton);
+    CHECK(c.lines[1].carton);   // "SONOMA FF BOX CTN"
+    CHECK(c.cartonCount() == 1);
+    CHECK(c.itemCount() == 4);
+    CHECK(pos.totals().value(u"cartonCount"_s).toInt() == 1);
+}

@@ -246,6 +246,7 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
         {u"closeCheck"_s, [](PosService &p, const QVariantList &) { return QVariant(p.closeCheck()); }},
         {u"printReceipt"_s, [](PosService &p, const QVariantList &) { return QVariant(p.printReceipt()); }},
         {u"noSale"_s, [](PosService &p, const QVariantList &) { return QVariant(p.noSale()); }},
+        {u"timesQty"_s, [](PosService &p, const QVariantList &) { return QVariant(p.timesQty()); }},
         {u"setCustomer"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.setCustomer(a.value(0).toMap())); }},
         {u"splitLine"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.splitLine(a.value(0).toLongLong(), a.value(1).toBool())); }},
         {u"shareLine"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.shareLine(a.value(0).toInt())); }},

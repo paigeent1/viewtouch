@@ -577,6 +577,7 @@ QJsonArray actionTypes()
                             {"amountOff", "Discount: the dollars typed (manager)"}, {"percentOff", "Discount: the percent typed (manager)"}, {"coupon", "Coupon: type or scan its code"}, {"holdCard", "Hold the guest's card (bar tab)"}, {"cardOnFile", "Card on file (bar tab): charge or let go"}, {"printReceipt", "Print receipt"},
                             {"closeCheck", "Close check"}, {"removePayment", "Undo payment"},
                             {"noSale", "Open drawer (no sale)"}, {"openDrawerSession", "Start drawer (bank)"},
+                            {"times", "× Times: the number typed is how many of the next item scanned or touched"},
                             {"countDrawer", "Count drawer"}, {"endOfDay", "End of day"},
                             {"xReport", "X report (print sales and drawer so far; nothing resets)"},
                             {"cancelSale", "Cancel sale (asks why; Cancel #n, an exception)"},

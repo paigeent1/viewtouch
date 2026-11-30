@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <map>
 
+#include <QRegularExpression>
 #include <QSet>
 #include <string_view>
 #include <tuple>
@@ -279,6 +280,12 @@ void PosService::stampNewLine(OrderLine &l) const
     std::tie(l.addedById, l.addedByName) = ringer();
     l.addedAt = now();
     l.addedOn = terminalHere();   // and on which terminal
+    // A cigarette carton (owner 2026-11-30: the receipt's and register's Cartons count, as ILSA's): CTN or
+    // CARTON as a word of its name ("SHIELD BLUE BX CTN", "DUMAURIER LT REG CTN", "...CTN5").
+    {
+        static const QRegularExpression ctn(u"\\b(CTN\\d*|CARTON)\\b"_s, QRegularExpression::CaseInsensitiveOption);
+        l.carton = !l.isComment() && ctn.match(qs(l.name)).hasMatch();
+    }
     // Its cost now, frozen: later cost changes never alter this sale.
     l.costKnown = false;
     l.unitCost = Money();

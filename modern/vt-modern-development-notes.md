@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 14:19 ET — Bob (Claude) — Cartons and Items like ILSA; a × (times) key
+- **What:** Tablet app: changed. Server: changed. OrderLine.carton (JSON carton), set when rung (stampNewLine) when the name has CTN / CTNn / CARTON as a word; Check::cartonCount(). Receipt: 'Cartons: N' and 'Items: N' at the foot after the store's footer, as ILSA printed them (the 710 'Item count' line above Subtotal is gone). totals() has cartonCount; the register's check (WidgetOrderList) shows Cartons and Items rows. New register command 'times' (button editor: '× Times...'; service timesQty): the number typed is the quantity of the next item scanned or touched (one line of N; weighed items not), then back to one; cleared at sign-out. Tests in test_buydowns.cpp, test_kits.cpp.
+- **Why:** Owner 2026-11-30 2:15 PM (photos of an ILSA receipt and register: 'Cartons: 0 / Items: 2'): 'Update retail screen and receipts with item counts please'; 2:17 PM: 'Also give me a times key for quantity scans here X'; 'Hold 716 and add these features'.
+- **Files:** `modern/app/pos_commands.cpp`, `modern/app/pos_inventory.cpp`, `modern/app/pos_json.cpp`, `modern/app/pos_service.cpp`, `modern/app/pos_service.hh`, `modern/core/check.hh`, `modern/layout/schema.cpp`, `modern/print/tickets.cpp`, `modern/tests/test_buydowns.cpp`, `modern/tests/test_kits.cpp`, `modern/ui/cpp/layoutcontroller.cpp`, `modern/ui/qml/WidgetOrderList.qml`
+- **Next person must know:** The owner adds the × button on his retail page: edit the page, a button, Command: × Times.
+
 ### 2026-11-30 14:13 ET — Bob (Claude) — ILSA sync link fix: build error
 - **What:** Server: changed. syncPriceBook: the item's own link is found with a non-const iterator (it's changed in place); 715 didn't compile ('passing const RecipeLine as this').
 - **Why:** CI run for ff11fd5 failed to build.

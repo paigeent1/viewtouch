@@ -1029,6 +1029,8 @@ public:
     void releaseCheck();
 
     bool addItem(const QString &idOrName);
+    // × (times, owner 2026-11-30): the number typed is how many of the next item scanned or touched.
+    bool timesQty();
     // --- ID checks for age-restricted items (pos_age.cpp) ---
     // The item waiting for an ID: {item, name, age, handNeedsManager}; {} when none.
     QVariantMap ageAsk() const override { return ageAsk_; }
@@ -2436,6 +2438,7 @@ private:
     QVariantList customerMatches_;
     struct PendingScan { QString itemId, code; bool retail = false; };
     PendingScan pendingScan_;   // for the next addItem
+    int nextQty_ = 0;           // × typed: the next item's quantity (0: one)
     QVariantMap ageAsk_;              // an item waiting for the buyer's ID (pos_age.cpp)
     // Responsible service (pos_over_service.cpp): the drinks waiting, and how to ring them in again.
     struct PendingDrink {

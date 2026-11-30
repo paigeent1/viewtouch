@@ -78,6 +78,7 @@ struct OrderLine {
     // Sold by weight: the weight in thousandths of weightUnit (1250 = 1.25 lb);
     // unitPrice is per unit. 0 = not by weight.
     std::int64_t weight = 0;
+    bool carton = false;   // a cigarette carton when rung (CTN / CARTON in its name): the receipt's Cartons count
     std::string weightUnit;
     bool served = false;         // the expediter sent it out (after it was made)
     std::int64_t servedAt = 0;
@@ -471,6 +472,14 @@ struct Check {
     Totals totals(const TaxRates &rates) const;
     // How many items (owner 2026-11-30: on the receipt and the register): each line's quantity, a weighed
     // line one; not voided lines, comments or fees. A return counts less.
+    int cartonCount() const
+    {
+        int n = 0;
+        for (const OrderLine &l : lines)
+            if (!l.voided && l.carton)
+                n += l.quantity;
+        return n;
+    }
     int itemCount() const
     {
         int n = 0;

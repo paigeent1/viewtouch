@@ -188,6 +188,8 @@ QJsonObject toJson(const Check &c)
             lo.insert(u"kitContents"_s, kc);
             if (l.kitPrint)
                 lo.insert(u"kitPrint"_s, true);
+            if (l.carton)
+                lo.insert(u"carton"_s, true);
         }
         // Responsible service: standard drinks in one, and the seats it is shared across.
         if (l.stdDrinks > 0)
@@ -360,6 +362,7 @@ std::optional<Check> checkFromJson(const QJsonObject &o)
         for (const QJsonValue &v : lo.value(u"kitContents").toArray())
             l.kitContents.push_back(ss(v.toString()));
         l.kitPrint = lo.value(u"kitPrint").toBool();
+        l.carton = lo.value(u"carton").toBool();
         l.stdDrinks = std::clamp(lo.value(u"stdDrinks").toDouble(0), 0.0, 1000.0);
         for (const QJsonValue &sv : lo.value(u"drinkSeats").toArray())
             l.drinkSeats.push_back(std::clamp(sv.toInt(), 0, 99));

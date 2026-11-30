@@ -1029,6 +1029,7 @@ bool PosService::loginWithPin(const QString &pin)
 
 void PosService::logout()
 {
+    nextQty_ = 0;
     if (selfOrder_) {   // idle: the guest walked away
         kioskCancel();
         return;
@@ -1659,6 +1660,9 @@ bool PosService::addItem(const QString &idOrName)
                                                          u"ddd MMM d, h:mm AP"_s)) + ")";
         OrderLine &line = c.addItem(priced, q);
         stampNewLine(line);   // who rang it, when, and its cost at the time of sale
+        if (nextQty_ > 1 && !item->byWeight)   // × typed first: that many
+            line.quantity = nextQty_;
+        nextQty_ = 0;
         // Retail items go to the humidor's printer/screen for a runner, never to the kitchen; until the store
         // has a humidor printer or station, nowhere.
         if (isRetailItem(*item) && (line.printer.empty() || line.printer == "kitchen") && line.station.empty()) {
@@ -1711,6 +1715,20 @@ bool PosService::addItem(const QString &idOrName)
         emit qualifierChanged();
     }
     changed(c);
+    return true;
+}
+
+bool PosService::timesQty()
+{
+    const QString typed = entry_;
+    bool ok = false;
+    const int n = typed.toInt(&ok);
+    if (!ok || n < 1 || n > 999)
+        return fail(tr("Type how many first, then ×, then scan or touch the item."));
+    nextQty_ = n;
+    entry_.clear();
+    emit entryChanged();
+    emit notice(tr("× %1: scan or touch the item.").arg(n));
     return true;
 }
 
@@ -2919,7 +2937,7 @@ QVariantMap PosService::totals() const
         // Manufacturer buydowns / promotions (each also its own line under its item).
         {u"buydowns"_s, format(-t.buydowns)}, {u"hasBuydowns"_s, t.buydowns.cents() != 0},
         {u"subtotal"_s, format(t.subtotal)}, {u"tax"_s, format(t.tax)}, {u"taxLines"_s, taxLines},
-        {u"itemCount"_s, c->itemCount()},
+        {u"itemCount"_s, c->itemCount()}, {u"cartonCount"_s, c->cartonCount()},
         {u"taxIncluded"_s, t.taxIncluded},
         {u"total"_s, format(t.total)}, {u"paid"_s, format(t.paid)},
         {u"balance"_s, format(t.balance.cents() > 0 ? t.balance : Money())},
