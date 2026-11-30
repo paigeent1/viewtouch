@@ -84,6 +84,36 @@ QString exportedNow()
     return {};
 }
 
+// One CSV line's fields (quotes as csv() writes them).
+QStringList csvFields(const QString &line)
+{
+    QStringList out;
+    QString cur;
+    bool quoted = false;
+    for (qsizetype i = 0; i < line.size(); ++i) {
+        const QChar c = line[i];
+        if (quoted) {
+            if (c == u'"' && i + 1 < line.size() && line[i + 1] == u'"') {
+                cur += u'"';
+                ++i;
+            } else if (c == u'"') {
+                quoted = false;
+            } else {
+                cur += c;
+            }
+        } else if (c == u'"') {
+            quoted = true;
+        } else if (c == u',') {
+            out << cur;
+            cur.clear();
+        } else {
+            cur += c;
+        }
+    }
+    out << cur;
+    return out;
+}
+
 QString csv(QString v)
 {
     v.replace(u'\n', u' ').replace(u'\r', u' ');
@@ -229,7 +259,27 @@ void IlsaSync::apply(const QVariantMap &file, const QString &exported, bool byHa
     }
     step_ = tr("Updating the items…");
     emit changed();
-    const QVariantMap result = pos_->syncPriceBook(file);
+    // ILSA's links as it sent them last time (links.json; before there was one: the links this sync put on,
+    // from sync-log.csv), so a link ILSA changes later is followed and one changed here isn't.
+    const QDir dir(logDir_);
+    QVariantMap lastLinks;
+    if (QFile f(dir.filePath(u"links.json"_s)); f.open(QIODevice::ReadOnly)) {
+        lastLinks = QJsonDocument::fromJson(f.readAll()).object().toVariantMap();
+    } else if (QFile log(dir.filePath(u"sync-log.csv"_s)); log.open(QIODevice::ReadOnly)) {
+        for (const QByteArray &raw : log.readAll().split('\n')) {
+            const QStringList c = csvFields(QString::fromUtf8(raw).trimmed());
+            if (c.size() >= 6 && (c[3] == u"link" || c[3].startsWith(u"linked to its carton")) && !c[2].isEmpty())
+                lastLinks.insert(c[2], c[5]);
+        }
+    }
+    QVariantMap withLast = file;
+    withLast.insert(u"lastLinks"_s, lastLinks);
+    const QVariantMap result = pos_->syncPriceBook(withLast);
+    if (result.value(u"ok"_s).toBool()) {
+        QDir().mkpath(logDir_);
+        if (QFile f(dir.filePath(u"links.json"_s)); f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            f.write(QJsonDocument(QJsonObject::fromVariantMap(result.value(u"ilsaLinks"_s).toMap())).toJson(QJsonDocument::Compact));
+    }
     if (!result.value(u"ok"_s).toBool()) {
         finish(result.value(u"error"_s).toString(), true);
         return;

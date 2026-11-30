@@ -318,5 +318,18 @@ TEST_CASE("ILSA sync: an item's purchase unit (Inv_Info) becomes its Parent UPC 
     CHECK(own->recipe.size() == 1);
     CHECK(own->recipe[0].ingredientId == "__parent__:200");   // not changed
     // Again: nothing more to link.
-    CHECK(pos.syncPriceBook(book({linked(u"814057001206"_s, u"SHIELD BLUE BX"_s, u"814057001213"_s, 10)}))[u"links"_s].toInt() == 0);
+    QVariantMap again = book({linked(u"814057001206"_s, u"SHIELD BLUE BX"_s, u"814057001213"_s, 10)});
+    const QVariantMap r2 = pos.syncPriceBook(again);
+    CHECK(r2[u"links"_s].toInt() == 0);
+    CHECK(r2[u"ilsaLinks"_s].toMap().value(u"814057001206"_s).toString() == u"10 in 814057001213"_s);
+
+    // Fixed in ILSA later: followed when the item still has ILSA's old link; a link changed here is kept.
+    QVariantMap fixed = book({linked(u"814057001206"_s, u"SHIELD BLUE BX"_s, u"814057009999"_s, 10),
+                              linked(u"100"_s, u"MINE BX"_s, u"400"_s, 10)});
+    fixed[u"lastLinks"_s] = QVariantMap{{u"814057001206"_s, u"10 in 814057001213"_s}, {u"100"_s, u"10 in 300"_s}};
+    CHECK(pos.syncPriceBook(fixed)[u"links"_s].toInt() == 1);
+    CHECK(std::ranges::any_of(byId(pos, "shield-pk")->recipe, [](const core::RecipeLine &rl) {
+        return rl.ingredientId == "__parent__:814057009999";
+    }));
+    CHECK(byId(pos, "own-pk")->recipe[0].ingredientId == "__parent__:200");   // set here: never followed
 }

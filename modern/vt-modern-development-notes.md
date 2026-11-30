@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 14:08 ET — Bob (Claude) — ILSA sync follows ILSA's later link fixes (not links changed here)
+- **What:** Server: changed. syncPriceBook takes lastLinks (ILSA's links last time, by ILSA UPC, '10 in <parent>') and returns ilsaLinks (now): an item whose link is still what ILSA sent last time gets ILSA's new link (or loses it when ILSA took it off), row 'link' with before/after; a link set or changed here is never touched; no link here: ILSA's added (as before). IlsaSync::apply keeps ~/ilsa-sync/links.json after each run; before there is one it starts from sync-log.csv's link rows (the 2026-11-30 13:33 run's 12,601). Test in test_ilsa_sync.cpp.
+- **Why:** Owner 2026-11-30 2:06-2:07 PM: 'will this self update in 15 min or do I need to push those changes' / 'i fixed in ILSA' (links the check flagged, e.g. EL RELOJ OCHO BX25 -> 708694423418): the sync only filled missing links, so ILSA's fixes never came over.
+- **Files:** `modern/app/ilsa_sync.cpp`, `modern/app/pos_menu_builder.cpp`, `modern/tests/test_ilsa_sync.cpp`
+- **Next person must know:** The next price book the ILSA computer sends (it sends when something changed) brings the fixes within 15 minutes; Sync now does it at once.
+
 ### 2026-11-30 13:33 ET — Bob (Claude) — ILSA sync's result line counts the carton / box links
 - **What:** Server: changed. IlsaSync::writeLogs: 'link' rows are changes (sync-log.csv: 'linked to its carton / box (Parent UPC)') and the result line says 'N linked to their carton / box'; before, a run that only linked said 'no changes'.
 - **Why:** Owner 2026-11-30 1:33 PM (photo): Sync now on 713 said 'Last run Mon 1:33 PM: no changes': the line never counted links.
