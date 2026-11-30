@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 15:35 ET — Bob (Claude) — Menu Builder: no false 'Not saved yet' after a Parent UPC is taken off
+- **What:** Tablet app: changed. Server: changed. The item card's unsaved check ignores Subunit Count in Parent when there's no Parent UPC (the server keeps no count without a link, so the saved card came back with none and the draft's 25 looked like a change).
+- **Why:** Owner 2026-11-30 3:34 PM: took EL RELOJ OCHO 8X53 BX25's parent off, saved with admin, still 'Not saved yet'. The save itself worked.
+- **Files:** `modern/ui/qml/WidgetMenuBuilder.qml`
+
 ### 2026-11-30 14:49 ET — Bob (Claude) — ILSA sync applies the newest buydown file once, new book or not
 - **What:** Tablet app: no change. Server: changed. Each ILSA sync run (every 15 min, or Sync now) applies the newest ~/ilsa-buydowns/*.vtbuydowns.json not applied yet (name + time in ~/ilsa-sync/buydowns-applied.txt), even when there's no new price book; bySync, so nobody has to be signed in. A file copied to HCA from BHDAN is picked up by itself.
 - **Why:** Owner 2026-11-30 2:47 PM: 'push buydowns to hca. I am not there' (nobody at HCA to press Import…).

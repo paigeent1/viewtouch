@@ -429,6 +429,10 @@ Item {
             const fresh = itemDraft(saved)
             if (!draft.id)
                 for (const k of ["family", "taxClass", "printer", "station"]) fresh[k] = draft[k]
+            // No Parent UPC: the count in it isn't kept, so it isn't a change (owner 2026-11-30: a box's link
+            // taken off and saved still said "Not saved yet").
+            if (String(draft.parentUpc ?? "").trim() === "" && String(fresh.parentUpc ?? "").trim() === "")
+                fresh.packSize = draft.packSize
             return !same(fresh, draft)
         }
         if (editingCategory) {
