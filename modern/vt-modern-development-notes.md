@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 08:53 ET — Bob (Claude) — Scanner: confirmed the register's window had lost the keyboard
+- **What:** Server: changed. focusWatch: after taking the window back, focus the page and stop there (no more 'from nothing' every 2 s).
+- **Why:** Owner's ~/.vt-run.log.1 from the 2026-11-30 opening: 'Keyboard focus: the page took it back from nothing' every 2 s: the page couldn't get the keyboard because the register's window wasn't the active one (an inactive window has no focus item). Most likely the guest screen's window after a guest touched it (phone entry). Owner: the guest screen still takes phone entry after a scan: it's by touch, which a window that doesn't take the keyboard still gets.
+- **Files:** `modern/ui/qml/Main.qml`
+
 ### 2026-11-30 08:47 ET — Bob (Claude) — Scanner: the guest screen never takes the keyboard; the register's window takes it back
 - **What:** Tablet app: unchanged in effect (Android skipped). Server: changed. CustomerDisplayWindow flags: Qt.Window | Qt.WindowDoesNotAcceptFocus (it has no typing boxes). Main.qml focusWatch: if the register's window isn't the active window, log 'Keyboard focus: the register's window took it back from <another ViewTouch window | outside ViewTouch>' and requestActivate().
 - **Why:** Owner 2026-11-30 8:46 AM: 'Opened up. Did drawer count. When I went to ring first sale the scanner did not scan. Used manager quit vt. Restarted and it worked.' Second time (2026-11-28). 697's watchdog only checks focus inside the register's window; a keyboard-mode scanner types into whichever window is active, and BHDAN has the guest screen's window too.

@@ -169,6 +169,8 @@ ApplicationWindow {
                 console.info("Keyboard focus: the register's window took it back from",
                              Qt.application.state === Qt.ApplicationActive ? "another ViewTouch window" : "outside ViewTouch")
                 root.requestActivate()
+                Qt.callLater(() => pageView.forceActiveFocus())
+                return   // (an inactive window has no focus item: nothing more to check)
             }
             const f = root.activeFocusItem
             if (f === pageView) return
