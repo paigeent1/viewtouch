@@ -28,6 +28,7 @@
 #include <QCoreApplication>
 #include <QEvent>
 
+#include "core/card_swipe.hh"
 #include "core/employee.hh"
 #include "core/settings.hh"
 #include "core/id_card.hh"
@@ -1939,7 +1940,18 @@ bool LayoutController::numberKey(const QString &key)
 
 void LayoutController::scanned(const QString &code)
 {
-    const QString c = code.trimmed();
+    // A card swiped on a USB magnetic stripe reader (gift cards, owner 2026-11-30): its number, as if typed or
+    // scanned. A reader sending both tracks types it twice: the second within 2 seconds is dropped.
+    QString c = code.trimmed();
+    if (const std::string swiped = vt::core::cardFromSwipe(c.toStdString()); !swiped.empty()) {
+        const qint64 at = QDateTime::currentMSecsSinceEpoch();
+        const QString number = QString::fromStdString(swiped);
+        if (number == lastSwipe_ && at - lastSwipeAt_ < 2000)
+            return;
+        lastSwipe_ = number;
+        lastSwipeAt_ = at;
+        c = number;
+    }
     if (!c.isEmpty()) {   // for Site Setup's scanner test (the start of it only)
         // A code with letters is never a product here (UPCs are numbers): a license's small barcode is
         // its number, so it isn't shown.

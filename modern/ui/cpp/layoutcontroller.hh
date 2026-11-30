@@ -512,6 +512,8 @@ private:
     QString lastScan_;
     qint64 lastScanAt_ = 0;
     qint64 lastIdScanAt_ = 0;
+    QString lastSwipe_;       // a magnetic stripe card's number, and when (both tracks: once)
+    qint64 lastSwipeAt_ = 0;
     bool cameraToField_ = false;   // the next camera scan fills a search field (cameraCode)
     // The pages in this terminal's own look (Manager -> Terminals), when it has one.
     std::optional<vt::layout::Layout> lookedLayout_;

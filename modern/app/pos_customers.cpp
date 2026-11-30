@@ -2,6 +2,7 @@
 // cards (sold on a check, live once it is paid, spent as a payment) and
 // house accounts (charged to the store, paid later).
 
+#include "core/card_swipe.hh"
 #include "app/pos_json.hh"
 #include "app/i18n.hh"
 #include "app/pos_service.hh"
@@ -28,6 +29,9 @@ QString whenText(std::int64_t ms)
 // Card numbers: digits only (a swiped or typed "6012 3456-7890" is one card).
 QString cleanNumber(const QString &n)
 {
+    // A magnetic stripe swipe ("%B6012...^...?", ";6012...=...?"): the card's number only.
+    if (const std::string swiped = core::cardFromSwipe(n.toStdString()); !swiped.empty())
+        return QString::fromStdString(swiped);
     QString out;
     for (QChar ch : n) {
         if (ch.isDigit())
@@ -645,7 +649,8 @@ bool PosService::transferGiftCard(const QString &fromNumber, const QString &toNu
 bool PosService::lookupGiftCard(const QString &number)
 {
     if (!require(perm::Order, tr("Gift cards"))) return false;
-    const QString q = number.trimmed();
+    const std::string swiped = core::cardFromSwipe(number.toStdString());   // a swipe typed in the box
+    const QString q = swiped.empty() ? number.trimmed() : QString::fromStdString(swiped);
     if (q.isEmpty()) { giftCardNumber_.clear(); emit checkChanged(); return false; }
     const QString digits = cleanNumber(q);
     giftCardNumber_ = (digits.size() == q.size() && digits.size() >= 4) ? digits : q;

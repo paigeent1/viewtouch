@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 14:37 ET — Bob (Claude) — Gift cards: a USB magnetic stripe reader
+- **What:** Tablet app: changed. Server: changed. New core/card_swipe.hh cardFromSwipe: a keyboard-mode stripe reader's track 1 (%B<number>^...?) or track 2 (;<number>=...? / ;<number>?) -> the card number. LayoutController::scanned turns a swipe into the number before routing it like a scan (a gift card is looked up; the same number again within 2 s, the reader's second track, is dropped). PosService cleanNumber and lookupGiftCard read a swipe typed into a box too (Gift Cards screen). Test tests/test_card_swipe.cpp.
+- **Why:** Owner 2026-11-30 2:35 PM: 'need to add a mag stripe reader for gift cards. it is usb'.
+- **Files:** `modern/app/pos_customers.cpp`, `modern/core/card_swipe.hh`, `modern/tests/CMakeLists.txt`, `modern/tests/test_card_swipe.cpp`, `modern/ui/cpp/layoutcontroller.cpp`, `modern/ui/cpp/layoutcontroller.hh`
+- **Next person must know:** Assumes the reader types like a keyboard (most USB ones do): plug it into BHDAN, swipe a card on the register page or the Gift Cards screen.
+
 ### 2026-11-30 14:35 ET — Bob (Claude) — Customer Count on every screen (tablets showed 0)
 - **What:** Tablet app: changed. Server: changed. New session property customerCount (today's closed checks, not practice ones; NOTIFY dayChanged; remote Group::Day). Main.qml's top ribbon shows it; before it counted closedChecks, which is a manager's list and, on a tablet, only sent while a screen shows it, so tablets (and non-managers) showed 0.
 - **Why:** Owner 2026-11-30 2:34 PM (photo of BHDAN 1, a tablet): 'BHDAN 1 not showing customer count' (Customer Count: 0 while the register showed 15).
