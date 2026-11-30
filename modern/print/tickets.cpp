@@ -295,6 +295,20 @@ Document receipt(const Check &check, const TicketContext &ctx)
         d.columns(ctx.tr("Change"), ctx.money(t.change), true);
     else if (t.balance.cents() > 0)
         d.columns(ctx.tr("Balance due"), ctx.money(t.balance), true);
+    // Tax exempt (owner 2026-11-30): the reason and the customer; cigarettes are still taxed.
+    if (!check.taxExempt.empty()) {
+        const std::string why = check.taxExempt == "resale" ? ctx.tr("Resale")
+                                : check.taxExempt == "nonprofit" ? ctx.tr("Nonprofit")
+                                : check.taxExempt == "outOfState" ? ctx.tr("Out of state") : check.taxExempt;
+        d.blank();
+        d.center(ctx.tr("TAX EXEMPT: %1", {why}), true);
+        if (!check.customer.name.empty())
+            d.center(check.customer.name);
+        if (std::ranges::any_of(check.lines, [](const OrderLine &l) {
+                return !l.voided && !l.exemptFrom && l.taxClass != TaxClass::None && !l.isComment();
+            }))
+            d.center(ctx.tr("(cigarettes taxed)"));
+    }
     d.blank();
     const std::vector<std::string> footer = splitLines(ctx.settings.receiptFooter);
     if (footer.empty())

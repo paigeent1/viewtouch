@@ -421,8 +421,6 @@ bool PosService::saveCustomer(const QVariantMap &record)
                 return fail(tr("The certificate's expiry date: 2027-12-31 or 12/31/2027."));
             expires = d.toString(u"yyyy-MM-dd"_s);
         }
-        if (!kind.isEmpty() && cert.isEmpty())
-            return fail(tr("A tax-exempt customer needs their certificate or permit number."));
         if (kind != qs(c->taxExempt) || cert != qs(c->taxExemptCert) || expires != qs(c->taxExemptExpires)) {
             if (!require(perm::Manager, tr("Tax exempt customers")))
                 return false;

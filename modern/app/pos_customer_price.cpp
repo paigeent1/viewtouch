@@ -159,9 +159,8 @@ void PosService::applyTaxExempt(Check &c)
     c.taxExemptCert = cert;
     static const std::map<std::string, QString> kindName = {
         {"resale", tr("resale")}, {"nonprofit", tr("nonprofit")}, {"outOfState", tr("out of state")}};
-    const QString what = exempt ? tr("Tax exempt (%1) for %2, certificate %3: %4 tax not charged")
-                                      .arg(kindName.contains(kind) ? kindName.at(kind) : qs(kind), qs(who->name),
-                                           cert.empty() ? tr("(none on file)") : qs(cert), format(notCharged))
+    const QString what = exempt ? tr("Tax exempt (%1) for %2: %3 tax not charged")
+                                      .arg(kindName.contains(kind) ? kindName.at(kind) : qs(kind), qs(who->name), format(notCharged))
                                 : QString();
     if (ev != c.events.end()) {
         if (exempt) {   // kept up to date as items are rung (one event a check)

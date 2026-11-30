@@ -314,7 +314,7 @@ Item {
                             visible: (w.draft.taxExempt ?? "") !== ""
                             enabled: w.manager
                             implicitWidth: 180
-                            placeholderText: qsTr("Certificate / permit #")
+                            placeholderText: qsTr("Certificate # (optional)")
                             text: w.draft.taxExemptCert ?? ""
                             onTextEdited: w.setField("taxExemptCert", text)
                         }

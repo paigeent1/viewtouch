@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 16:47 ET — Bob (Claude) — Tax exempt on the receipt; certificate optional
+- **What:** Tablet app: changed. Server: changed. Receipt (print/tickets.cpp), after the totals: 'TAX EXEMPT: Resale' (Nonprofit, Out of state) in bold, the customer's name, and '(cigarettes taxed)' when a taxed line is on it. The certificate # is optional on the customer form (placeholder says so) and no longer in the check's event text.
+- **Why:** Owner 2026-11-30 4:39 PM: 'add tax exempt note to receipt and reason. cert # not necessary as customer will be listed.'
+- **Files:** `modern/app/pos_customer_price.cpp`, `modern/app/pos_customers.cpp`, `modern/print/tickets.cpp`, `modern/ui/qml/WidgetCustomerLookup.qml`
+
 ### 2026-11-30 16:46 ET — Bob (Claude) — Mass Updates -> item card: opens the item, not the mode choice
 - **What:** Tablet app: changed. Server: changed. WidgetMenuBuilder.qml: an item sent to open (menuBuilderOpen) before the item list has loaded is now found by id as well as name when the list arrives, and with menuBuilderFromCoach it skips the mode choice (waitingDirect: choosingScope false, builderScope from the item).
 - **Why:** Owner 2026-11-30 4:38 PM (video): touching a description in Mass Updates opened the Menu Builder's 'Choose Menu Builder Mode' screen, not the item. The 31,000 items weren't loaded yet; the wait matched names only.
