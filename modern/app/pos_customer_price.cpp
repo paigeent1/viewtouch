@@ -8,8 +8,11 @@
 #include "app/pos_json.hh"
 #include "app/pos_service.hh"
 
+#include <QDateTime>
+
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <set>
 
 using namespace Qt::StringLiterals;
@@ -95,6 +98,81 @@ void PosService::applyCustomerPricing(Check &c)
     // Logged with the customer (the audit trail and the Exceptions report: discounts).
     if (who && !want.empty())
         noteEvent(c, tr("Customer prices for %1: %2").arg(qs(who->name), format(total)), "discount", total, ss(qs(who->name)));
+}
+
+// A tax-exempt customer (resale, nonprofit, out of state; owner 2026-11-30) on the check: their lines sold without
+// tax while their certificate is good, but never cigarettes (the sales tax on them is prepaid when they come in): a
+// cigarette category, or a carton. Each exempt line keeps its class in exemptFrom (taxClass None meanwhile), put
+// back when the customer is taken off. The tax not charged is one event on the check ("taxExempt"): the EOD
+// exception report and its slips; the sales report totals the exempt sales by kind.
+void PosService::applyTaxExempt(Check &c)
+{
+    if (c.status != CheckStatus::Open)
+        return;
+    const CustomerRecord *who = nullptr;
+    if (!c.customerId.empty())
+        for (const CustomerRecord &r : s_->customers)
+            if (r.id == c.customerId)
+                who = &r;
+    const std::string today = ss(QDateTime::fromMSecsSinceEpoch(now()).date().toString(u"yyyy-MM-dd"_s));
+    const bool exempt = who && !who->taxExempt.empty() && (who->taxExemptExpires.empty() || who->taxExemptExpires >= today);
+    std::set<std::string> cigarettes;
+    if (exempt)
+        for (const MenuCategory &cat : s_->categories())
+            if (qs(cat.name).contains(u"cigarette"_s, Qt::CaseInsensitive))
+                cigarettes.insert(cat.id);
+    bool changedAny = false;
+    for (OrderLine &l : c.lines) {
+        bool wants = false;
+        if (exempt && !l.isComment() && !l.isGiftCard() && !l.carton) {
+            const MenuItem *m = l.itemId.empty() ? nullptr : findItem(qs(l.itemId));
+            wants = !(m && cigarettes.contains(m->family));
+        }
+        if (wants && !l.exemptFrom) {
+            l.exemptFrom = l.taxClass;
+            l.taxClass = TaxClass::None;
+            changedAny = true;
+        } else if (!wants && l.exemptFrom) {
+            l.taxClass = *l.exemptFrom;
+            l.exemptFrom.reset();
+            changedAny = true;
+        }
+    }
+    const std::string kind = exempt ? who->taxExempt : std::string();
+    const std::string cert = exempt ? who->taxExemptCert : std::string();
+    // The tax not charged: the check as it would be without the exemption.
+    Money notCharged;
+    if (exempt) {
+        Check full = c;
+        for (OrderLine &l : full.lines)
+            if (l.exemptFrom) {
+                l.taxClass = *l.exemptFrom;
+                l.exemptFrom.reset();
+            }
+        notCharged = full.totals(s_->settings.tax).tax - c.totals(s_->settings.tax).tax;
+    }
+    const auto ev = std::ranges::find(c.events, std::string("taxExempt"), &CheckEvent::kind);
+    if (!changedAny && kind == c.taxExempt && cert == c.taxExemptCert
+        && (ev == c.events.end() ? notCharged.cents() == 0 : ev->amount == notCharged))
+        return;
+    c.taxExempt = kind;
+    c.taxExemptCert = cert;
+    static const std::map<std::string, QString> kindName = {
+        {"resale", tr("resale")}, {"nonprofit", tr("nonprofit")}, {"outOfState", tr("out of state")}};
+    const QString what = exempt ? tr("Tax exempt (%1) for %2, certificate %3: %4 tax not charged")
+                                      .arg(kindName.contains(kind) ? kindName.at(kind) : qs(kind), qs(who->name),
+                                           cert.empty() ? tr("(none on file)") : qs(cert), format(notCharged))
+                                : QString();
+    if (ev != c.events.end()) {
+        if (exempt) {   // kept up to date as items are rung (one event a check)
+            ev->what = ss(what);
+            ev->amount = notCharged;
+        } else {
+            c.events.erase(ev);
+        }
+    } else if (exempt && notCharged.cents() != 0) {
+        noteEvent(c, what, "taxExempt", notCharged, who->name);
+    }
 }
 
 } // namespace vt::app

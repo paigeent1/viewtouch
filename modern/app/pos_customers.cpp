@@ -119,6 +119,8 @@ QVariantMap PosService::customerSummary(const CustomerRecord &c) const
         {u"spent"_s, format(c.spent)}, {u"lastVisit"_s, whenText(c.lastVisit)},
         {u"houseAccount"_s, c.houseAccount}, {u"accountLimit"_s, format(c.accountLimit)},
         {u"sourcePrice"_s, c.sourcePrice}, {u"preferentialPercent"_s, c.preferentialPercent},
+        {u"taxExempt"_s, qs(c.taxExempt)}, {u"taxExemptCert"_s, qs(c.taxExemptCert)},
+        {u"taxExemptExpires"_s, qs(c.taxExemptExpires)},
         {u"sourcePriceLabel"_s, s_->settings.storePricesFrom.empty() ? QString() : tr("%1 price").arg(qs(s_->settings.storePricesFrom))},
         {u"accountLimitCents"_s, qint64(c.accountLimit.cents())},
         {u"balance"_s, format(c.accountBalance)}, {u"balanceCents"_s, qint64(c.accountBalance.cents())},
@@ -402,6 +404,34 @@ bool PosService::saveCustomer(const QVariantMap &record)
                       u"%1 / %2%"_s.arg(src ? u"source price"_s : u"-"_s).arg(pct));
             c->sourcePrice = src;
             c->preferentialPercent = pct;
+        }
+    }
+    // Tax exempt (owner 2026-11-30): a manager's decision, with the certificate on file.
+    if (record.contains(u"taxExempt"_s)) {
+        QString kind = record.value(u"taxExempt"_s).toString();
+        if (kind != u"resale"_s && kind != u"nonprofit"_s && kind != u"outOfState"_s)
+            kind.clear();
+        const QString cert = record.value(u"taxExemptCert"_s).toString().trimmed();
+        QString expires = record.value(u"taxExemptExpires"_s).toString().trimmed();
+        if (!expires.isEmpty()) {
+            QDate d = QDate::fromString(expires, u"yyyy-MM-dd"_s);
+            if (!d.isValid())
+                d = QDate::fromString(expires, u"M/d/yyyy"_s);
+            if (!d.isValid())
+                return fail(tr("The certificate's expiry date: 2027-12-31 or 12/31/2027."));
+            expires = d.toString(u"yyyy-MM-dd"_s);
+        }
+        if (!kind.isEmpty() && cert.isEmpty())
+            return fail(tr("A tax-exempt customer needs their certificate or permit number."));
+        if (kind != qs(c->taxExempt) || cert != qs(c->taxExemptCert) || expires != qs(c->taxExemptExpires)) {
+            if (!require(perm::Manager, tr("Tax exempt customers")))
+                return false;
+            logChange(tr("Customers"), qs(c->name), tr("Tax exempt"),
+                      u"%1 %2 %3"_s.arg(qs(c->taxExempt), qs(c->taxExemptCert), qs(c->taxExemptExpires)).trimmed(),
+                      u"%1 %2 %3"_s.arg(kind, cert, expires).trimmed());
+            c->taxExempt = ss(kind);
+            c->taxExemptCert = ss(cert);
+            c->taxExemptExpires = ss(expires);
         }
     }
     // House accounts are a manager's decision.

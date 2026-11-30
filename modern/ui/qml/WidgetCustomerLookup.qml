@@ -26,7 +26,8 @@ Item {
             id: chosen.id ?? "", firstName: fn, lastName: ln, name: full, phone: chosen.phone ?? "", email: chosen.email ?? "",
             address: chosen.address ?? "", note: chosen.note ?? "", houseAccount: chosen.houseAccount ?? false,
             limit: chosen.accountLimitCents ? (chosen.accountLimitCents / 100).toFixed(2) : "",
-            sourcePrice: chosen.sourcePrice ?? false, preferentialPercent: chosen.preferentialPercent ? String(chosen.preferentialPercent) : ""
+            sourcePrice: chosen.sourcePrice ?? false, preferentialPercent: chosen.preferentialPercent ? String(chosen.preferentialPercent) : "",
+            taxExempt: chosen.taxExempt ?? "", taxExemptCert: chosen.taxExemptCert ?? "", taxExemptExpires: chosen.taxExemptExpires ?? ""
         }
     }
     onChosenChanged: if (!creating || chosen.id) { creating = false; reload() }
@@ -57,6 +58,9 @@ Item {
             r.accountLimit = cents(draft.limit)
             r.sourcePrice = draft.sourcePrice ?? false
             r.preferentialPercent = Number(draft.preferentialPercent || 0)
+            r.taxExempt = draft.taxExempt ?? ""
+            r.taxExemptCert = draft.taxExemptCert ?? ""
+            r.taxExemptExpires = draft.taxExemptExpires ?? ""
         }
         pos.saveCustomer(r)     // the form closes once it's saved (chosen changes)
     }
@@ -281,6 +285,51 @@ Item {
                         }
                         Label {
                             text: qsTr("(categories marked Preferential pricing; never No discounts items)")
+                            opacity: 0.7
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                    // Tax exempt (managers; owner 2026-11-30): resale, nonprofit or out of state, with the certificate.
+                    // Their sales have no tax while it's good, except cigarettes (tax prepaid).
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: !w.creating || w.manager
+                        spacing: 8
+                        Label { text: qsTr("Tax exempt") }
+                        ComboBox {
+                            id: exemptKind
+                            objectName: "customerTaxExempt"
+                            enabled: w.manager
+                            implicitWidth: 170
+                            textRole: "text"
+                            valueRole: "value"
+                            model: [{ value: "", text: qsTr("No") }, { value: "resale", text: qsTr("Resale") },
+                                    { value: "nonprofit", text: qsTr("Nonprofit") }, { value: "outOfState", text: qsTr("Out of state") }]
+                            currentIndex: Math.max(0, indexOfValue(w.draft.taxExempt ?? ""))
+                            onActivated: w.setField("taxExempt", currentValue)
+                        }
+                        TextField {
+                            objectName: "customerTaxExemptCert"
+                            visible: (w.draft.taxExempt ?? "") !== ""
+                            enabled: w.manager
+                            implicitWidth: 180
+                            placeholderText: qsTr("Certificate / permit #")
+                            text: w.draft.taxExemptCert ?? ""
+                            onTextEdited: w.setField("taxExemptCert", text)
+                        }
+                        TextField {
+                            objectName: "customerTaxExemptExpires"
+                            visible: (w.draft.taxExempt ?? "") !== ""
+                            enabled: w.manager
+                            implicitWidth: 150
+                            placeholderText: qsTr("Expires (blank: never)")
+                            text: w.draft.taxExemptExpires ?? ""
+                            onTextEdited: w.setField("taxExemptExpires", text)
+                        }
+                        Label {
+                            visible: (w.draft.taxExempt ?? "") !== ""
+                            text: qsTr("(never on cigarettes)")
                             opacity: 0.7
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap

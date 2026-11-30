@@ -79,6 +79,9 @@ struct OrderLine {
     // unitPrice is per unit. 0 = not by weight.
     std::int64_t weight = 0;
     bool carton = false;   // a cigarette carton when rung (CTN / CARTON in its name): the receipt's Cartons count
+    // Sold tax exempt (owner 2026-11-30: a resale, nonprofit or out-of-state customer on the check): the line's
+    // class while it is (taxClass is None meanwhile); none: not exempt. PosService::applyTaxExempt.
+    std::optional<TaxClass> exemptFrom;
     std::string weightUnit;
     bool served = false;         // the expediter sent it out (after it was made)
     std::int64_t servedAt = 0;
@@ -347,6 +350,9 @@ struct Check {
     std::int64_t drawerSession = 0;   // drawer that took its cash
     Customer customer;
     std::string customerId;           // a saved customer (their visits, house account)
+    // Tax exempt for that customer ("resale", "nonprofit", "outOfState"; "" not) and their certificate number.
+    std::string taxExempt;
+    std::string taxExemptCert;
     // An emailed receipt asked for: Stripe sends it once every card payment on
     // the check has reached Stripe (a card taken offline, the internet down).
     std::string receiptEmail;

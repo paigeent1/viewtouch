@@ -1480,6 +1480,7 @@ public:
     // A customer on the check with "<source> price" or a preferential percent (their record): their discount
     // lines, kept right by themselves as the check changes (and gone when the customer is taken off).
     void applyCustomerPricing(core::Check &c);
+    void applyTaxExempt(core::Check &c);   // a tax-exempt customer's lines (pos_customer_price.cpp)
     QVariantMap transfers() const override;
     // A file from another store (vt-send-transfers put it in <data>/transfers/inbox): a transfer, its result or
     // void, or a change set. "waiting": kept for a person; `why`: refused.

@@ -57,6 +57,13 @@ struct CustomerRecord {
     bool sourcePrice = false;
     double preferentialPercent = 0;
 
+    // Tax exempt (owner 2026-11-30): "resale", "nonprofit" or "outOfState" ("" not), the certificate or permit
+    // number and when it runs out ("YYYY-MM-DD"; "" never). Their sales are tax exempt while it's good, except
+    // cigarettes (the sales tax on them is prepaid when they come in).
+    std::string taxExempt;
+    std::string taxExemptCert;
+    std::string taxExemptExpires;
+
     bool houseAccount = false;
     Money accountLimit;        // 0 = no limit
     Money accountBalance;      // what they owe

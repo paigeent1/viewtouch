@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "app/pos_json.hh"
+#include "core/report.hh"
 #include "pos_fixture.hh"
 #include "qt_catch.hh"
 
@@ -403,4 +404,74 @@ TEST_CASE("Transfers: a customer's own prices: the source store's price and a pr
     REQUIRE(hca.addItem(u"pack"_s));
     CHECK(c.totals(hca.shared()->settings.tax).discounts.cents() == 0);
     CHECK(std::ranges::none_of(c.payments, [](const core::Payment &p) { return p.reference.starts_with("custprice:"); }));
+}
+
+TEST_CASE("Tax exempt customer: no tax but on cigarettes; off the check, taxed again; on the reports", "[customers][tax]")
+{
+    app::PosData d = store("BH", "HCA", true);
+    core::MenuCategory cigars;
+    cigars.id = "cigars";
+    cigars.name = "PREMIUM CIGARS";
+    cigars.scope = "retail";
+    cigars.retailOnly = true;
+    cigars.taxClass = "merchandise";
+    d.settings.menuCategories.push_back(cigars);
+    core::MenuItem cigar = retailItem("cigar", "PADRON 2000", kCigar, 1000, 6.25);
+    cigar.family = "cigars";
+    d.menu.push_back(cigar);
+    core::CustomerRecord shop;
+    shop.id = "c-9";
+    shop.name = "Corner Shop";
+    shop.phone = "2035550199";
+    shop.taxExempt = "resale";
+    shop.taxExemptCert = "RS-12345";
+    d.customers.push_back(shop);
+    PosService bh(std::move(d), nullptr);
+    REQUIRE(bh.loginWithPin(u"1234"_s));
+    REQUIRE(bh.startCheck(core::CheckType::Quick));
+    core::Check &c = bh.shared()->open.begin()->second;
+    const auto &rates = bh.shared()->settings.tax;
+    REQUIRE(bh.addItem(u"pack"_s));
+    REQUIRE(bh.addItem(u"cigar"_s));
+    const Money taxed = c.totals(rates).tax;
+    REQUIRE(taxed.cents() > 0);
+    c.customerId = "c-9";
+    REQUIRE(bh.addItem(u"cigar"_s));
+    // The cigars: no tax. The pack (a cigarette category): taxed as before.
+    const Money packOnly = [&] {
+        core::Check alone;
+        alone.lines = {c.lines.front()};
+        return alone.totals(rates).tax;
+    }();
+    CHECK(c.totals(rates).tax == packOnly);
+    CHECK(c.taxExempt == "resale");
+    CHECK(c.taxExemptCert == "RS-12345");
+    CHECK_FALSE(c.lines.front().exemptFrom.has_value());
+    CHECK(c.lines.at(1).exemptFrom == core::TaxClass::Merchandise);
+    CHECK(c.lines.at(1).taxClass == core::TaxClass::None);
+    const auto ev = std::ranges::find(c.events, std::string("taxExempt"), &core::CheckEvent::kind);
+    REQUIRE(ev != c.events.end());
+    CHECK(ev->amount.cents() > 0);
+    // Expired: taxed again.
+    bh.shared()->customers.front().taxExemptExpires = "2000-01-01";
+    REQUIRE(bh.addItem(u"cigar"_s));
+    CHECK(c.taxExempt.empty());
+    CHECK(std::ranges::none_of(c.lines, [](const core::OrderLine &l) { return l.exemptFrom.has_value(); }));
+    CHECK(std::ranges::none_of(c.events, [](const core::CheckEvent &e) { return e.kind == "taxExempt"; }));
+    // The JSON keeps it.
+    bh.shared()->customers.front().taxExemptExpires.clear();
+    c.customerId.clear();
+    c.customerId = "c-9";
+    REQUIRE(bh.addItem(u"cigar"_s));
+    const core::Check back = app::checkFromJson(app::toJson(c)).value();
+    CHECK(back.taxExempt == "resale");
+    CHECK(back.lines.at(1).exemptFrom == core::TaxClass::Merchandise);
+    CHECK(back.totals(rates).tax == c.totals(rates).tax);
+    // The sales report: the exempt sales on their own line.
+    const core::Report r = core::salesSummary({c}, core::ReportContext{bh.shared()->settings, "today"}, nullptr);
+    bool line = false;
+    for (const core::ReportRow &row : r.rows)
+        if (!row.cells.empty() && row.cells.front().starts_with("Tax exempt sales, resale"))
+            line = true;
+    CHECK(line);
 }

@@ -924,6 +924,7 @@ void PosService::changed(Check &check)
     applyPromotions(check);
     applySystemDiscounts(check);   // money off by how many are on it (pos_system_discounts.cpp)
     applyCustomerPricing(check);   // a customer's own prices (pos_customer_price.cpp)
+    applyTaxExempt(check);         // a tax-exempt customer: no tax but on cigarettes (same file)
     if (s_->sink)
         s_->sink->saveCheck(check);
     emit checkChanged();

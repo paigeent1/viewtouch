@@ -191,6 +191,8 @@ QJsonObject toJson(const Check &c)
             if (l.carton)
                 lo.insert(u"carton"_s, true);
         }
+        if (l.exemptFrom)
+            lo.insert(u"exemptFrom"_s, qs(toString(*l.exemptFrom)));
         // Responsible service: standard drinks in one, and the seats it is shared across.
         if (l.stdDrinks > 0)
             lo.insert(u"stdDrinks"_s, l.stdDrinks);
@@ -248,6 +250,7 @@ QJsonObject toJson(const Check &c)
         {u"events"_s, events}, {u"firedCourse"_s, c.firedCourse}, {u"customerId"_s, qs(c.customerId)},
         {u"receiptEmail"_s, qs(c.receiptEmail)}, {u"receiptEmailSent"_s, c.receiptEmailSent},
         {u"cashTipCents"_s, qint64(c.cashTip.cents())},
+        {u"taxExempt"_s, qs(c.taxExempt)}, {u"taxExemptCert"_s, qs(c.taxExemptCert)},
         {u"rush"_s, c.rush}, {u"vip"_s, c.vip}, {u"allergies"_s, strings(c.allergies)}, {u"coupons"_s, strings(c.coupons)}, {u"subscriptionCard"_s, qs(c.subscriptionCard)},
         {u"ageCheck"_s, c.ageVerified <= 0 ? QJsonValue() : QJsonValue(QJsonObject{{u"age"_s, c.ageVerified}, {u"how"_s, qs(c.ageHow)},
                                                   {u"by"_s, qs(c.ageBy)}, {u"at"_s, qint64(c.ageAt)}, {u"id4"_s, qs(c.ageId4)},
@@ -363,6 +366,8 @@ std::optional<Check> checkFromJson(const QJsonObject &o)
             l.kitContents.push_back(ss(v.toString()));
         l.kitPrint = lo.value(u"kitPrint").toBool();
         l.carton = lo.value(u"carton").toBool();
+        if (lo.contains(u"exemptFrom"_s))
+            l.exemptFrom = taxClassFromString(ss(lo.value(u"exemptFrom").toString()));
         l.stdDrinks = std::clamp(lo.value(u"stdDrinks").toDouble(0), 0.0, 1000.0);
         for (const QJsonValue &sv : lo.value(u"drinkSeats").toArray())
             l.drinkSeats.push_back(std::clamp(sv.toInt(), 0, 99));
@@ -427,6 +432,8 @@ std::optional<Check> checkFromJson(const QJsonObject &o)
     c.customer = {ss(cust.value(u"name").toString()), ss(cust.value(u"phone").toString()),
                   ss(cust.value(u"address").toString()), ss(cust.value(u"note").toString())};
     c.customerId = ss(o.value(u"customerId").toString());
+    c.taxExempt = ss(o.value(u"taxExempt").toString());
+    c.taxExemptCert = ss(o.value(u"taxExemptCert").toString());
     c.receiptEmail = ss(o.value(u"receiptEmail").toString());
     c.receiptEmailSent = o.value(u"receiptEmailSent").toBool();
     c.cashTip = money(o.value(u"cashTipCents"));
@@ -2196,6 +2203,8 @@ QJsonObject toJson(const CustomerRecord &c)
          }()},
         {u"lastOrderAt"_s, qint64(c.lastOrderAt)},
         {u"privacyAcceptedAt"_s, qint64(c.privacyAcceptedAt)},
+        {u"taxExempt"_s, qs(c.taxExempt)}, {u"taxExemptCert"_s, qs(c.taxExemptCert)},
+        {u"taxExemptExpires"_s, qs(c.taxExemptExpires)},
     };
 }
 
@@ -2225,6 +2234,9 @@ CustomerRecord customerFromJson(const QJsonObject &o)
             c.lastOrder = holder->lines;
     c.lastOrderAt = i64(o.value(u"lastOrderAt"));
     c.privacyAcceptedAt = i64(o.value(u"privacyAcceptedAt"));
+    c.taxExempt = ss(o.value(u"taxExempt").toString());
+    c.taxExemptCert = ss(o.value(u"taxExemptCert").toString());
+    c.taxExemptExpires = ss(o.value(u"taxExemptExpires").toString());
     return c;
 }
 

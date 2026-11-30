@@ -95,6 +95,8 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
     Money items, discounts, net, tax, total, change, rounding, gratuity, tips, staffMeals, buydowns;
     std::int64_t staffMealChecks = 0;
     std::map<TaxClass, Money> taxByClass;
+    std::map<std::string, Money> exemptSales;        // tax exempt sales by kind (resale, nonprofit, outOfState)
+    std::map<std::string, std::int64_t> exemptChecks;
     std::map<std::string, Money> byTender;           // tender name -> amount
     std::vector<std::string> tenderOrder;
     int guests = 0, voidCount = 0;
@@ -118,6 +120,14 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
         guests += c.guests;
         for (const auto &[cls, amount] : t.taxByClass)
             taxByClass[cls] += amount;
+        if (!c.taxExempt.empty()) {
+            Money ex;
+            for (const OrderLine &l : c.lines)
+                if (l.exemptFrom && !l.voided)
+                    ex += c.lineSales(l, rates);
+            exemptSales[c.taxExempt] += ex;
+            ++exemptChecks[c.taxExempt];
+        }
         for (const Payment &p : c.payments) {
             if (p.kind == TenderKind::Discount)
                 continue;
@@ -147,6 +157,14 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
     r.total({"Net sales", ctx.money(net)});
     for (const auto &[cls, amount] : taxByClass)
         r.line({capitalized(toString(cls)) + " tax", ctx.money(amount)});
+    // Tax exempt sales (in Net sales, no tax on them), for the sales tax return.
+    static const std::map<std::string, std::string> exemptName = {
+        {"resale", "resale"}, {"nonprofit", "nonprofit"}, {"outOfState", "out of state"}};
+    for (const auto &[kind, amount] : exemptSales) {
+        const auto n = exemptName.find(kind);
+        r.line({"Tax exempt sales, " + (n == exemptName.end() ? kind : n->second) + " (" + count(exemptChecks[kind]) + ")",
+                ctx.money(amount)});
+    }
     if (gratuity.cents() != 0)
         r.line({"Gratuity", ctx.money(gratuity)});
     r.total({"Total with tax", ctx.money(total)});
@@ -1113,6 +1131,7 @@ Report exceptionsReport(const std::vector<const Check *> &checks, const std::vec
         {"Payments and discounts taken back", {"unpay", "undiscount"}, true},
         {"Reopened checks", {"reopen"}, true},
         {"Cancelled sales", {"cancel"}, true},
+        {"Tax exempt sales (tax not charged)", {"taxExempt"}, true},
         {"Moved, transferred or merged", {"move", "transfer", "merge"}, false},
     };
     struct Big { Money amount; std::string what; const Check *check; std::string who; };
@@ -1279,7 +1298,7 @@ Report exceptionsReport(const std::vector<const Check *> &checks, const std::vec
 const std::vector<std::string> &exceptionTypes()
 {
     static const std::vector<std::string> types = {"void", "errorCorrect", "itemReturn", "discount", "takenBack", "reopen",
-                                                   "cancel", "noSale", "refund", "ageHand", "ageRefused"};
+                                                   "cancel", "noSale", "refund", "ageHand", "ageRefused", "taxExempt"};
     return types;
 }
 
@@ -1294,6 +1313,7 @@ std::string exceptionReportSection(const std::string &type)
         {"reopen", "Reopened checks"},
         {"cancel", "Cancelled sales"},
         {"noSale", "Drawer opened with no sale"},
+        {"taxExempt", "Tax exempt sales (tax not charged)"},
     };
     const auto it = sections.find(type);
     return it == sections.end() ? std::string() : it->second;
@@ -1306,7 +1326,7 @@ std::vector<ExceptionEntry> exceptionEntries(const std::vector<const Check *> &c
     static const std::map<std::string, std::string> typeOf = {
         {"void", "void"}, {"errorCorrect", "errorCorrect"}, {"itemReturn", "itemReturn"}, {"discount", "discount"}, {"unpay", "takenBack"},
         {"undiscount", "takenBack"}, {"reopen", "reopen"}, {"cancel", "cancel"}, {"ageHand", "ageHand"},
-        {"ageRefused", "ageRefused"}};
+        {"ageRefused", "ageRefused"}, {"taxExempt", "taxExempt"}};
     const auto nobody = [](const std::string &who) { return who.empty() ? std::string("(nobody logged in)") : who; };
     std::vector<ExceptionEntry> out;
     for (const Check *c : checks) {

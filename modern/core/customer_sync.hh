@@ -27,7 +27,7 @@ namespace vt::core::csync {
 inline const std::vector<std::string> &fieldNames()
 {
     static const std::vector<std::string> names{"name", "phone", "email", "address", "note", "sourcePrice",
-                                                "preferentialPercent"};
+                                                "preferentialPercent", "taxExempt", "taxExemptCert", "taxExemptExpires"};
     return names;
 }
 
@@ -55,6 +55,12 @@ inline std::string valueOf(const CustomerRecord &c, const std::string &field)
         return c.note;
     if (field == "sourcePrice")
         return c.sourcePrice ? "1" : "";
+    if (field == "taxExempt")
+        return c.taxExempt;
+    if (field == "taxExemptCert")
+        return c.taxExemptCert;
+    if (field == "taxExemptExpires")
+        return c.taxExemptExpires;
     if (field == "preferentialPercent") {
         if (c.preferentialPercent == 0)
             return {};
@@ -79,6 +85,12 @@ inline void setValue(CustomerRecord &c, const std::string &field, const std::str
         c.note = v;
     else if (field == "sourcePrice")
         c.sourcePrice = v == "1";
+    else if (field == "taxExempt")
+        c.taxExempt = v == "resale" || v == "nonprofit" || v == "outOfState" ? v : std::string();
+    else if (field == "taxExemptCert")
+        c.taxExemptCert = v;
+    else if (field == "taxExemptExpires")
+        c.taxExemptExpires = v;
     else if (field == "preferentialPercent") {
         const double p = v.empty() ? 0.0 : std::strtod(v.c_str(), nullptr);
         c.preferentialPercent = p >= 0 && p <= 100 ? p : 0.0;

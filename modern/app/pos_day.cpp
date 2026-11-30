@@ -1662,7 +1662,8 @@ std::vector<PosPrinter::ExceptionTicket> PosService::exceptionTickets() const
     // payments or discounts taken back, reopened. Coupons and rewards are the system's.
     static const std::vector<std::pair<std::string, std::string>> kinds = {
         {"void", "void"}, {"errorCorrect", "error correct"}, {"discount", "discount"},
-        {"undiscount", "discount taken back"}, {"unpay", "payment taken back"}, {"reopen", "reopened"}};
+        {"undiscount", "discount taken back"}, {"unpay", "payment taken back"}, {"reopen", "reopened"},
+        {"taxExempt", "tax exempt"}};
     std::vector<const Check *> checks;
     for (const Check &c : s_->closedToday)
         checks.push_back(&c);
