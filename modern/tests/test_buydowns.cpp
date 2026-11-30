@@ -386,3 +386,34 @@ TEST_CASE("Buydowns: a definition as a file for another store, matched by UPC", 
     CHECK(there.shared()->settings.buydowns[0].items[0].itemId == "their-pack");
     CHECK(there.shared()->settings.buydowns[0].name == "SONOMA 2026Q4");
 }
+
+TEST_CASE("Buydowns from ILSA (vt-ilsa-buydowns): added at once, replaced by ILSA ID, ended ones left out", "[buydowns]")
+{
+    PosService pos(store(false), nullptr);
+    std::int64_t clock = at(2026, 11, 30);
+    pos.shared()->setClock([&] { return clock; });
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.buydownsOpen(true));
+    const auto file = [](qint64 cents) {
+        const QVariantList items{QVariantMap{{u"upc"_s, QString::fromLatin1(kCarton)}}, QVariantMap{{u"upc"_s, QString::fromLatin1(kPack)}},
+                                 QVariantMap{{u"upc"_s, u"099999999999"_s}}};
+        return QVariantMap{
+            {u"format"_s, u"viewtouch-buydowns-ilsa"_s},
+            {u"buydowns"_s, QVariantList{
+                QVariantMap{{u"name"_s, u"SONOMA 4Q26"_s}, {u"receiptText"_s, u"SONOMA SAVINGS"_s}, {u"amount"_s, cents},
+                            {u"start"_s, u"2026-10-01 00:00"_s}, {u"end"_s, u"2026-12-31 23:00"_s}, {u"ilsaId"_s, u"999"_s},
+                            {u"usePartCtn"_s, true}, {u"style"_s, 1}, {u"items"_s, items}},
+                QVariantMap{{u"name"_s, u"OLD 2020"_s}, {u"amount"_s, 100}, {u"start"_s, u"2020-06-01 00:00"_s},
+                            {u"end"_s, u"2020-12-31 23:00"_s}, {u"ilsaId"_s, u"1"_s}, {u"items"_s, items}}}}};
+    };
+    REQUIRE(pos.buydownImportIlsa(file(410)));
+    auto &list = pos.shared()->settings.buydowns;
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].name == "SONOMA 4Q26");
+    CHECK(list[0].ilsaId == "999");
+    REQUIRE(list[0].items.size() == 2);   // the UPC not in this store left out
+    CHECK(list[0].items[1].partCtn == 0.1);   // the pack: a tenth (from its carton link)
+    REQUIRE(pos.buydownImportIlsa(file(450)));   // again: replaced, not doubled
+    REQUIRE(list.size() == 1);
+    CHECK(list[0].amount.cents() == 450);
+}

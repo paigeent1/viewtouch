@@ -1202,6 +1202,7 @@ QJsonObject toJson(const Buydown &b)
                        {u"taxBefore"_s, b.taxBefore}, {u"usePartCtn"_s, b.usePartCtn}, {u"style"_s, b.style},
                        {u"qty"_s, b.qty}, {u"used"_s, b.used}, {u"start"_s, qs(b.start)}, {u"end"_s, qs(b.end)},
                        {u"manufacturer"_s, qs(b.manufacturer)}, {u"rptCode"_s, qs(b.rptCode)}, {u"account"_s, qs(b.account)},
+                       {u"ilsaId"_s, qs(b.ilsaId)},
                        {u"createdBy"_s, qs(b.createdBy)}, {u"createdAt"_s, qint64(b.createdAt)},
                        {u"changedBy"_s, qs(b.changedBy)}, {u"changedAt"_s, qint64(b.changedAt)}, {u"items"_s, items}};
 }
@@ -1225,6 +1226,7 @@ Buydown buydownFromJson(const QJsonObject &o)
     b.manufacturer = ss(o.value(u"manufacturer").toString().left(60));
     b.rptCode = ss(o.value(u"rptCode").toString().left(30));
     b.account = ss(o.value(u"account").toString().left(30));
+    b.ilsaId = ss(o.value(u"ilsaId").toString().left(30));
     b.createdBy = ss(o.value(u"createdBy").toString());
     b.createdAt = o.value(u"createdAt").toInteger();
     b.changedBy = ss(o.value(u"changedBy").toString());

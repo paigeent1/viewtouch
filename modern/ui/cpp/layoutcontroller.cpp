@@ -1328,7 +1328,7 @@ QVariantMap LayoutController::readBuydownFile(const QUrl &file) const
     if (!f.open(QIODevice::ReadOnly))
         return {{u"error"_s, tr("Can't open it: %1").arg(f.errorString())}};
     const QVariantMap b = QJsonDocument::fromJson(f.readAll()).object().toVariantMap();
-    if (b.value(u"format"_s) != u"viewtouch-buydown"_s)
+    if (b.value(u"format"_s) != u"viewtouch-buydown"_s && b.value(u"format"_s) != u"viewtouch-buydowns-ilsa"_s)
         return {{u"error"_s, tr("That isn't a ViewTouch buydown file.")}};
     return b;
 }

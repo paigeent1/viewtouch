@@ -579,12 +579,15 @@ Rectangle {
 
     FileDialog {
         id: importFile
-        title: qsTr("A buydown from another store")
-        nameFilters: [qsTr("ViewTouch buydowns (*.vtbuydown.json *.json)"), qsTr("All files (*)")]
+        title: qsTr("A buydown from another store, or ILSA's (vt-ilsa-buydowns)")
+        nameFilters: [qsTr("ViewTouch buydowns (*.vtbuydown.json *.vtbuydowns.json *.json)"), qsTr("All files (*)")]
         onAccepted: {
             const read = p.zoneController ? p.zoneController.readBuydownFile(selectedFile) : { error: qsTr("Can't read files here.") }
             p.fileError = read.error ?? ""
-            if (!read.error) p.pos.buydownImport(read)
+            if (read.error) return
+            // ILSA's running buydowns (all at once), or one buydown from another store (shown to Apply).
+            if (read.format === "viewtouch-buydowns-ilsa") p.pos.buydownImportIlsa(read)
+            else p.pos.buydownImport(read)
         }
     }
     Dialog {

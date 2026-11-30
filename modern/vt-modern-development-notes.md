@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 11:38 ET — Bob (Claude) — Buydowns from ILSA: vt-ilsa-buydowns and Import… takes its file
+- **What:** Tablet app: changed. Server: changed. New scripts/bin/vt-ilsa-buydowns [EXPORT] [--all]: reads PRC_ADJ (ID, NAME, ADJ_AMT per carton, START/END_DATE, REC_COMMENT, TAX_BEFORE_DISC, USE_PART_OF_CARTON, ADJ_QTY, ADJ_FLAGS as the style 1-4, PROMO_TYPE 0 buydown else promo, MANUF, RPT_CODE, Sale_Acct) and PRCNAMEADJ (PRCADJ_ID -> PLU_NUM) from the newest export with PRC_ADJ (warns when it's over 2 days old), writes ~/ilsa-buydowns/ILSA-buydowns-<when>.vtbuydowns.json (format viewtouch-buydowns-ilsa) with the running and coming ones, prints them. Buydown gains ilsaId (JSON). PosService::buydownImportIlsa: all at once (price book permission), ended ones and ones with none of their items here left out, items by UPC with Part/Ctn from the pack/carton link, a buydown with the same ILSA ID replaced (its used count kept), else added; logged; message with counts. Buydowns / Promotions > Import… reads either kind of file. Test in test_buydowns.cpp.
+- **Why:** Owner 2026-11-30 11:35 AM: 'can you pull current buydowns from ILSA and bring into system? I am running paralell sales today!' His ILSA export on BHDAN showed PRC_ADJ / PRCNAMEADJ's layout (the newest export there is bhnm-2024: a fresh BHDAN export is needed for today's buydowns).
+- **Files:** `modern/app/pos_buydowns.cpp`, `modern/app/pos_commands.cpp`, `modern/app/pos_json.cpp`, `modern/app/pos_service.hh`, `modern/app/pos_session.hh`, `modern/core/buydown.hh`, `modern/tests/test_buydowns.cpp`, `modern/ui/cpp/layoutcontroller.cpp`, `modern/ui/qml/BuydownsPanel.qml`, `scripts/bin/vt-ilsa-buydowns`
+- **Next person must know:** ADJ_FLAGS -> style and PROMO_TYPE -> type are a reading of the sample rows (flags 1 with dates and no qty); the script prints what it saw, check against ILSA's screens.
+
 ### 2026-11-30 11:36 ET — Bob (Claude) — Item count on the receipt and the register's check
 - **What:** Tablet app: changed. Server: changed. core::Check::itemCount(): each line's quantity (a weighed line 1; voided lines, comments and fees not counted; returns less). Receipts print 'Item count' above the Subtotal/Items line; totals() has itemCount; WidgetOrderList (the check on the register) shows an Item count row above Subtotal when there are items.
 - **Why:** Owner 2026-11-30 11:26 AM (photo of a BH receipt): 'Item count not on receipt. Item count not on retail reg screen'.

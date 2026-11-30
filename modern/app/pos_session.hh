@@ -903,6 +903,7 @@ public:
     Q_INVOKABLE void buydownPrintReport() { invoke(QStringLiteral("buydownPrintReport")); }
     Q_INVOKABLE void buydownCloseReport() { invoke(QStringLiteral("buydownCloseReport")); }
     Q_INVOKABLE void buydownImport(const QVariantMap &file) { invoke(QStringLiteral("buydownImport"), {file}); }
+    Q_INVOKABLE void buydownImportIlsa(const QVariantMap &file) { invoke(QStringLiteral("buydownImportIlsa"), {file}); }
     // System Discounts (answers in systemDiscounts).
     Q_INVOKABLE void sysDiscOpen(bool on) { invoke(QStringLiteral("sysDiscOpen"), {on}); }
     Q_INVOKABLE void sysDiscNew(const QString &kind = {}) { invoke(QStringLiteral("sysDiscNew"), {kind}); }

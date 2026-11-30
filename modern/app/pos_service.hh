@@ -840,6 +840,9 @@ public:
     bool buydownCloseReport();
     QVariantMap buydownFile(const QString &id);       // {format: viewtouch-buydown, store, buydown} (UPCs, no ids)
     bool buydownImport(const QVariantMap &file);     // another store's: matched by UPC, shown to Apply
+    // ILSA's running and coming buydowns (vt-ilsa-buydowns): each added, or replacing the one from the same
+    // ILSA ID; items by UPC (part of a carton from the pack/carton link).
+    bool buydownImportIlsa(const QVariantMap &file);
     QVariantMap buydowns() const override;
     core::Report buydownDefinitions(const QStringList &ids) const;
     // The store's time, "2026-11-25 10:00" (as definitions keep it).

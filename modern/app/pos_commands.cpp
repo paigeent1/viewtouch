@@ -529,6 +529,7 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
         {u"buydownCloseReport"_s, [](PosService &p, const QVariantList &) { return QVariant(p.buydownCloseReport()); }},
         {u"buydownFile"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.buydownFile(a.value(0).toString())); }},
         {u"buydownImport"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.buydownImport(a.value(0).toMap())); }},
+        {u"buydownImportIlsa"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.buydownImportIlsa(a.value(0).toMap())); }},
         // Sampler kits (pos_kits.cpp)
         {u"kitsOpen"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.kitsOpen(a.value(0).toBool())); }},
         {u"kitEdit"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.kitEdit(a.value(0).toString())); }},

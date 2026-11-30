@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""ILSA's buydowns -> a file for ViewTouch (Mass Updates > Buydowns / Promotions > Import...).
+
+  vt-ilsa-buydowns [EXPORT] [--all]
+
+EXPORT: a folder of ILSA tables as CSV from vt-ilsa-export (default: the newest one in ~/ilsa-export that has
+PRC_ADJ). Reads PRC_ADJ (ID, NAME, ADJ_AMT per carton, START_DATE, END_DATE, REC_COMMENT the receipt's text,
+TAX_BEFORE_DISC, USE_PART_OF_CARTON, ADJ_QTY, ADJ_FLAGS, PROMO_TYPE, MANUF, RPT_CODE, Sale_Acct) and its items
+from PRCNAMEADJ (PRCADJ_ID -> PLU_NUM, the UPC). Only buydowns still running or coming are written (--all:
+every one). Nothing is changed in ViewTouch: the file is chosen on the Buydowns screen (Import...), and each
+buydown is added there, or replaces the one brought in before from the same ILSA ID.
+
+Writes ~/ilsa-buydowns/ILSA-buydowns-<when>.vtbuydowns.json and prints a summary (names, amounts, dates, item
+counts; no customer data).
+"""
+import csv, datetime, glob, io, json, os, re, sys, time
+
+csv.field_size_limit(1 << 30)
+OUT = os.path.expanduser("~/ilsa-buydowns")
+
+
+def say(*a):
+    print(*a, flush=True)
+
+
+def table(d, t):
+    for f in os.listdir(d):
+        if f.lower() == (t + ".csv").lower():
+            data = open(os.path.join(d, f), "rb").read()
+            try:
+                text = data.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = data.decode("cp1252", errors="replace")
+            return list(csv.DictReader(io.StringIO(text, newline="")))
+    return None
+
+
+def col(row, *names):
+    low = {k.lower(): v for k, v in row.items() if k}
+    for n in names:
+        v = low.get(n.lower())
+        if v is not None:
+            return v.strip()
+    return ""
+
+
+def num(s):
+    try:
+        return float((s or "").replace("$", "").replace(",", "").strip())
+    except ValueError:
+        return 0.0
+
+
+def yes(s):
+    return (s or "").strip().lower() in ("1", "-1", "true", "yes", "y")
+
+
+def code(s):
+    s = (s or "").strip()
+    return s[:-2] if s.endswith(".0") and s[:-2].isdigit() else s
+
+
+US = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP]M)?)?", re.I)
+ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?")
+
+
+def when(s):
+    """ILSA's date/time -> "YYYY-MM-DD HH:MM" (empty: none)."""
+    s = (s or "").strip()
+    m = ISO.match(s)
+    if m:
+        y, mo, d, h, mi = m.groups()
+        return f"{y}-{mo}-{d} {h or '00'}:{mi or '00'}"
+    m = US.match(s)
+    if m:
+        mo, d, y, h, mi, ap = m.groups()
+        y = int(y)
+        y += (2000 if y < 70 else 1900) if y < 100 else 0
+        h = int(h or 0)
+        if ap:
+            h = h % 12 + (12 if ap.upper() == "PM" else 0)
+        return f"{y:04d}-{int(mo):02d}-{int(d):02d} {h:02d}:{int(mi or 0):02d}"
+    return ""
+
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    every = "--all" in sys.argv
+    if args:
+        export = os.path.expanduser(args[0])
+    else:
+        found = sorted((d for d in glob.glob(os.path.expanduser("~/ilsa-export/*"))
+                        if os.path.isdir(d) and os.path.exists(os.path.join(d, "PRC_ADJ.csv"))), key=os.path.getmtime)
+        if not found:
+            sys.exit("No ILSA export with PRC_ADJ in ~/ilsa-export: run vt-ilsa-export on the ILSA database first.")
+        export = found[-1]
+    made = os.path.getmtime(export)
+    say(f"Reading {export} (exported {time.ctime(made)})")
+    if time.time() - made > 2 * 86400:
+        say("  NOTE: this export is more than 2 days old: today's buydowns may not be in it. Export the current ILSA first.")
+    adj = table(export, "PRC_ADJ")
+    if adj is None:
+        sys.exit(f"No PRC_ADJ table in {export}.")
+    links = table(export, "PRCNAMEADJ") or []
+    say(f"  PRC_ADJ: {len(adj)} buydowns; PRCNAMEADJ: {len(links)} item links")
+    items = {}
+    for l in links:
+        i, u = code(col(l, "PRCADJ_ID")), code(col(l, "PLU_NUM"))
+        if i and u and u not in items.setdefault(i, []):
+            items[i].append(u)
+
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    out, skipped, flags, kinds = [], 0, {}, {}
+    for r in adj:
+        name = re.sub(r"\s+", " ", col(r, "NAME"))
+        ident = code(col(r, "ID"))
+        if not name or not ident:
+            continue
+        start, end = when(col(r, "START_DATE")), when(col(r, "END_DATE"))
+        if not every and end and end <= now:
+            skipped += 1
+            continue
+        qty = int(round(num(col(r, "ADJ_QTY"))))
+        f = int(num(col(r, "ADJ_FLAGS")))
+        flags[f] = flags.get(f, 0) + 1
+        k = int(num(col(r, "PROMO_TYPE")))
+        kinds[k] = kinds.get(k, 0) + 1
+        # ILSA's styles: 1 Date Range Only, 2 Quantity Only, 3 Quantity with Date Range, 4 Old Style.
+        style = f if 1 <= f <= 4 else (3 if qty > 0 and end else 2 if qty > 0 else 1)
+        upcs = items.get(ident, [])
+        out.append({"type": "promo" if k else "buydown", "name": name[:60],
+                    "receiptText": re.sub(r"\s+", " ", col(r, "REC_COMMENT"))[:40],
+                    "amount": int(round(num(col(r, "ADJ_AMT")) * 100)),
+                    "taxBefore": yes(col(r, "TAX_BEFORE_DISC")), "usePartCtn": yes(col(r, "USE_PART_OF_CARTON")),
+                    "style": style, "qty": qty, "start": start, "end": end,
+                    "manufacturer": col(r, "MANUF")[:60], "rptCode": col(r, "RPT_CODE")[:30],
+                    "account": col(r, "Sale_Acct", "SALE_ACCT")[:30], "ilsaId": ident,
+                    "items": [{"upc": u, "name": "", "partCtn": 0} for u in upcs]})
+    os.makedirs(OUT, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M")
+    path = os.path.join(OUT, f"ILSA-buydowns-{stamp}.vtbuydowns.json")
+    with open(path, "w") as fh:
+        json.dump({"format": "viewtouch-buydowns-ilsa", "version": 1, "from": "ILSA " + os.path.basename(export),
+                   "exportedAt": now, "buydowns": out}, fh, indent=1)
+    say(f"  {len(out)} running or coming; {skipped} over already (left out)")
+    say(f"  ADJ_FLAGS seen: {dict(sorted(flags.items()))}  PROMO_TYPE seen: {dict(sorted(kinds.items()))}")
+    for b in sorted(out, key=lambda b: (b["start"], b["name"])):
+        say(f"   {b['ilsaId']:>10}  {b['name'][:32]:32} ${b['amount']/100:>6.2f}/ctn  {b['start'][:10]} to {b['end'][:10] or '(no end)'}"
+            f"  style {b['style']}{' qty ' + str(b['qty']) if b['qty'] else ''}  {len(b['items'])} UPC(s)")
+    say("")
+    say(f"Wrote {path}")
+    say("Next: Manager > Menu Builder > Mass Updates > Buydowns / Promotions > Import... and choose that file.")
+
+
+if __name__ == "__main__":
+    main()

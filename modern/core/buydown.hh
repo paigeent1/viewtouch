@@ -62,6 +62,7 @@ struct Buydown {
     std::string start;        // "2026-10-01 00:00" (empty: from always)
     std::string end;          // "2026-12-31 23:00" (empty: no end)
     std::string manufacturer, rptCode, account;   // account: ILSA's "Sale Acct"
+    std::string ilsaId;       // brought in from ILSA (PRC_ADJ.ID): a new import replaces it
     std::string createdBy, changedBy;
     std::int64_t createdAt = 0, changedAt = 0;   // epoch ms
     std::vector<BuydownItem> items;

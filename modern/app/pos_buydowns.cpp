@@ -614,6 +614,77 @@ bool PosService::buydownImport(const QVariantMap &file)
     return true;
 }
 
+// ILSA's buydowns (scripts/bin/vt-ilsa-buydowns; owner 2026-11-30, parallel sales): all at once.
+bool PosService::buydownImportIlsa(const QVariantMap &file)
+{
+    if (!buydownMayLook())
+        return false;
+    if (file.value(u"format"_s).toString() != u"viewtouch-buydowns-ilsa"_s)
+        return fail(tr("That isn't a file of ILSA's buydowns."));
+    if (!requirePriceBook([] { return true; }))
+        return false;
+    auto &list = s_->settings.buydowns;
+    const std::string who = user() ? user()->name : std::string();
+    const std::string nowText = buydownNow();
+    int added = 0, replaced = 0, over = 0, empty = 0;
+    std::set<std::string> missing;
+    for (const QVariant &v : file.value(u"buydowns"_s).toList()) {
+        Buydown b = buydownFromJson(QJsonObject::fromVariantMap(v.toMap()));
+        if (b.name.empty())
+            continue;
+        if (buydown::stateAt(b, nowText) == buydown::State::Ended) {
+            ++over;
+            continue;
+        }
+        std::vector<BuydownItem> items = std::move(b.items);
+        b.items.clear();
+        for (const BuydownItem &i : items) {
+            const MenuItem *m = i.upc.empty() ? nullptr : findItem(qs(i.upc));
+            if (!m || m->isModifier) {
+                missing.insert(i.upc);
+                continue;
+            }
+            if (buydown::entryFor(b, *m))
+                continue;
+            b.items.push_back({m->barcodes.empty() ? i.upc : m->barcodes.front(), m->id, buydown::partCtnFor(*m), m->name});
+        }
+        if (b.items.empty()) {
+            ++empty;   // none of its items are in this store
+            continue;
+        }
+        if (b.receiptText.empty())
+            b.receiptText = b.name;
+        b.changedBy = who;
+        b.changedAt = now();
+        const auto same = b.ilsaId.empty() ? list.end() : std::ranges::find(list, b.ilsaId, &Buydown::ilsaId);
+        if (same != list.end()) {
+            b.id = same->id;
+            b.number = same->number;
+            b.used = same->used;   // (what's been sold with it here stays)
+            b.createdBy = same->createdBy;
+            b.createdAt = same->createdAt;
+            *same = b;
+            ++replaced;
+        } else {
+            b.number = buydown::nextNumber(list);
+            b.id = "bd-" + std::to_string(b.number);
+            b.used = 0;
+            b.createdBy = who;
+            b.createdAt = now();
+            list.push_back(b);
+            ++added;
+        }
+    }
+    logChange(tr("Buydowns"), tr("ILSA"), tr("Imported"), {}, tr("%1 added, %2 replaced").arg(added).arg(replaced));
+    bd_.message = tr("From ILSA: %1 added, %2 replaced; %3 over already and %4 with none of their items here, left out; "
+                     "%5 UPC(s) not in this store.")
+                      .arg(added).arg(replaced).arg(over).arg(empty).arg(missing.size());
+    s_->saveSettings();
+    emit notice(bd_.message);
+    emit sessionChanged();
+    return true;
+}
+
 // --- the state -------------------------------------------------------------------------------------------
 
 QVariantMap PosService::buydownVariant(const Buydown &b, const std::map<std::string, int> &open) const
