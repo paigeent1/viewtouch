@@ -51,6 +51,7 @@ Rectangle {
                 color: "#fbf7ec"
                 border.color: "#b59a5a"
                 radius: 4
+                FontMetrics { id: mono; font.family: "DejaVu Sans Mono"; font.pixelSize: 100 }
                 Flickable {
                     id: paper
                     anchors.fill: parent
@@ -65,7 +66,11 @@ Rectangle {
                         text: w.picked ? (w.picked.text ?? "")
                                        : w.found.length ? "" : w.info.loading ? qsTr("Looking…") : (w.info.history ?? "")
                         font.family: "DejaVu Sans Mono"
-                        font.pixelSize: Math.max(12, w.unit * 0.62)
+                        // Fit the receipt's widest line to the paper, so prices on the right edge are never cut off
+                        // (shrinks only; never larger than the usual size, never under 8 px).
+                        readonly property int cols: !w.picked ? 32 : Math.max(32, text.split("\n").reduce((m, l) => Math.max(m, l.length), 0))
+                        font.pixelSize: Math.max(8, Math.min(Math.max(12, w.unit * 0.62),
+                                                             Math.floor(paper.width * 100 / (cols * mono.advanceWidth("0")))))
                         color: "#5a3d0c"
                         wrapMode: w.picked ? Text.NoWrap : Text.WordWrap
                     }

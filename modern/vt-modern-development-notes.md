@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 18:41 ET — Bob (Claude) — Look Up Checks: receipt fits the paper width (prices no longer cut off)
+- **What:** The receipt preview on Look Up Checks (and the ILSA history receipt) now sizes its monospace font so the widest receipt line fits the panel. It only shrinks (never larger than before, never under 8 px). Tablet app: changed (QML). Server: changed (same QML on the Pi).
+- **Why:** Owner photo 2026-11-30: on the Lenovo tablet the receipt's right side (item prices, Qty/Guests, closed date) was clipped because the 12 px minimum font was too wide for the panel.
+- **Files:** `modern/ui/qml/WidgetLegacyReceipts.qml`, `modern/ui/qml/WidgetReceiptLookup.qml`
+
 ### 2026-11-30 17:03 ET — Bob (Claude) — × (times) button on the retail screen, given to both stores
 - **What:** Tablet app: changed. Server: changed. seed/pages/retail-entry.json: rtl-times, '×', command 'times' (timesQty), at x1732 y260 172x88 (beside the void key, above MISC FOOD/BEV). main.cpp givenZones: added once to a store's edited retail-entry page unless something of theirs is in that spot (then the server log says 'Button not added to retail-entry'); deleted later, it stays deleted.
 - **Why:** Owner 2026-11-30 5:02 PM: 'times key is not on retail order screen'; it was only a command to add in Edit page; he chose to have it put on in the build.

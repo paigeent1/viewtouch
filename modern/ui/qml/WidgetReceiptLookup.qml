@@ -43,6 +43,7 @@ Item {
                 color: "#f7f9fc"
                 border.color: "#9aa5b5"
                 radius: 4
+                FontMetrics { id: mono; font.family: "DejaVu Sans Mono"; font.pixelSize: 100 }
                 Flickable {
                     id: paper
                     anchors.fill: parent
@@ -56,7 +57,11 @@ Item {
                         width: paper.width
                         text: w.check ? (w.check.receiptText || "") : (w.found.length ? "" : qsTr("No receipts in this range."))
                         font.family: "DejaVu Sans Mono"
-                        font.pixelSize: Math.max(12, w.unit * 0.62)
+                        // Fit the receipt's widest line to the paper, so prices on the right edge are never cut off
+                        // (shrinks only; never larger than the usual size, never under 8 px).
+                        readonly property int cols: Math.max(32, text.split("\n").reduce((m, l) => Math.max(m, l.length), 0))
+                        font.pixelSize: Math.max(8, Math.min(Math.max(12, w.unit * 0.62),
+                                                             Math.floor(paper.width * 100 / (cols * mono.advanceWidth("0")))))
                         color: "#3b2a6b"
                         wrapMode: Text.NoWrap
                     }
