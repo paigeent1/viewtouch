@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 15:46 ET — Bob (Claude) — Status: buydown sync set up at the ILSA computer and HCA; an open link bug
+- **What:** No code change. Done at the stores 2026-11-30: the new ViewTouch_ILSA_Sync.ps1 (sends PRC_ADJ / PRCNAMEADJ) copied into C:\ViewTouchSync on the ILSA computer at 2:54 PM; BHDAN's ILSA-buydowns-20261130-1241.vtbuydowns.json copied to HCA's ~/ilsa-buydowns at 2:52 PM (applied by HCA's ILSA sync once it runs 721 or later). Builds 721-726 waiting to be installed (vt-update-stores --not-here, then vt-server on BHDAN between customers). Owner took EL RELOJ OCHO 8X53 BX25's wrong Parent UPC (AF S/G ROS MAG BX24) off by hand on BHDAN.
+- **Why:** Owner 2026-11-30 3:46 PM: 'are development notes all up to date?'
+- **Files:** (none)
+- **Next person must know:** OPEN BUG: ILSA took the BX25's purchase-unit link off (Inv_Info PURCH_PLU empty, book 15:04:19), but BHDAN's 3:16 sync kept it: syncPriceBook only follows a link that matches lastLinks (links.json / sync-log.csv bootstrap), and this one evidently wasn't there. Waiting on the owner's grep of ~/ilsa-sync/sync-log.csv and links.json for 076622210103 to see why; then list every item whose link differs from ILSA's current Inv_Info.
+
 ### 2026-11-30 15:39 ET — Bob (Claude) — Menu Builder: Parent / Child Packaging on two rows (fits the screen)
 - **What:** Tablet app: changed. Server: changed. Item card: Parent Master UPC + Units on one row, Subunit Count in Parent + Compute Subunit Cost on the next; the one row ran past the right edge of BHDAN's screen.
 - **Why:** Owner 2026-11-30 3:39 PM (photo): 'Right margin past screen' (Compute Subunit Cost cut off).
