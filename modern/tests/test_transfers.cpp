@@ -416,7 +416,7 @@ TEST_CASE("Tax exempt customer: no tax but on cigarettes; off the check, taxed a
     cigars.retailOnly = true;
     cigars.taxClass = "merchandise";
     d.settings.menuCategories.push_back(cigars);
-    core::MenuItem cigar = retailItem("cigar", "PADRON 2000", kCigar, 1000, 6.25);
+    core::MenuItem cigar = retailItem("robusto", "ROBUSTO TEST", "077777000038", 1000, 6.25);   // (the store has a "cigar" already)
     cigar.family = "cigars";
     d.menu.push_back(cigar);
     core::CustomerRecord shop;
@@ -432,11 +432,11 @@ TEST_CASE("Tax exempt customer: no tax but on cigarettes; off the check, taxed a
     core::Check &c = bh.shared()->open.begin()->second;
     const auto &rates = bh.shared()->settings.tax;
     REQUIRE(bh.addItem(u"pack"_s));
-    REQUIRE(bh.addItem(u"cigar"_s));
+    REQUIRE(bh.addItem(u"robusto"_s));
     const Money taxed = c.totals(rates).tax;
     REQUIRE(taxed.cents() > 0);
     c.customerId = "c-9";
-    REQUIRE(bh.addItem(u"cigar"_s));
+    REQUIRE(bh.addItem(u"robusto"_s));
     // The cigars: no tax. The pack (a cigarette category): taxed as before.
     const Money packOnly = [&] {
         core::Check alone;
@@ -454,7 +454,7 @@ TEST_CASE("Tax exempt customer: no tax but on cigarettes; off the check, taxed a
     CHECK(ev->amount.cents() > 0);
     // Expired: taxed again.
     bh.shared()->customers.front().taxExemptExpires = "2000-01-01";
-    REQUIRE(bh.addItem(u"cigar"_s));
+    REQUIRE(bh.addItem(u"robusto"_s));
     CHECK(c.taxExempt.empty());
     CHECK(std::ranges::none_of(c.lines, [](const core::OrderLine &l) { return l.exemptFrom.has_value(); }));
     CHECK(std::ranges::none_of(c.events, [](const core::CheckEvent &e) { return e.kind == "taxExempt"; }));
@@ -462,7 +462,7 @@ TEST_CASE("Tax exempt customer: no tax but on cigarettes; off the check, taxed a
     bh.shared()->customers.front().taxExemptExpires.clear();
     c.customerId.clear();
     c.customerId = "c-9";
-    REQUIRE(bh.addItem(u"cigar"_s));
+    REQUIRE(bh.addItem(u"robusto"_s));
     const core::Check back = app::checkFromJson(app::toJson(c)).value();
     CHECK(back.taxExempt == "resale");
     CHECK(back.lines.at(1).exemptFrom == core::TaxClass::Merchandise);

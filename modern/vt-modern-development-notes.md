@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 18:44 ET — Bob (Claude) — Test fix: the tax-exempt test's cigar
+- **What:** Tablet app: no change. Server: no change (test only). tests/test_transfers.cpp: the tax-exempt test's cigar is 'robusto' (its own id and UPC); the store fixture already has an item 'cigar' in the cigarettes family, so findItem gave that one and the line was rightly kept taxed. The code was right; build 733's one extra failure was this.
+- **Why:** 733 checks: 29 failing cases, the 28 known + this test.
+- **Files:** `modern/tests/test_transfers.cpp`
+
 ### 2026-11-30 18:41 ET — Bob (Claude) — Look Up Checks: receipt fits the paper width (prices no longer cut off)
 - **What:** The receipt preview on Look Up Checks (and the ILSA history receipt) now sizes its monospace font so the widest receipt line fits the panel. It only shrinks (never larger than before, never under 8 px). Tablet app: changed (QML). Server: changed (same QML on the Pi).
 - **Why:** Owner photo 2026-11-30: on the Lenovo tablet the receipt's right side (item prices, Qty/Guests, closed date) was clipped because the 12 px minimum font was too wide for the panel.
