@@ -2219,7 +2219,7 @@ QVariantMap PosService::syncPriceBook(const QVariantMap &file)
             };
             const QString key = upcOf(f);
             const auto fp = parentOf(f);
-            const auto mp = parentOf(m);
+            const auto mp = std::ranges::find_if(m.recipe, [](const RecipeLine &rl) { return rl.ingredientId.starts_with("__parent__:"); });
             const QString was = lastLinks.value(key).toString();
             if (fp != f.recipe.end())
                 ilsaLinks.insert(key, linkText(*fp));

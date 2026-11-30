@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 14:13 ET — Bob (Claude) — ILSA sync link fix: build error
+- **What:** Server: changed. syncPriceBook: the item's own link is found with a non-const iterator (it's changed in place); 715 didn't compile ('passing const RecipeLine as this').
+- **Why:** CI run for ff11fd5 failed to build.
+- **Files:** `modern/app/pos_menu_builder.cpp`
+
 ### 2026-11-30 14:08 ET — Bob (Claude) — ILSA sync follows ILSA's later link fixes (not links changed here)
 - **What:** Server: changed. syncPriceBook takes lastLinks (ILSA's links last time, by ILSA UPC, '10 in <parent>') and returns ilsaLinks (now): an item whose link is still what ILSA sent last time gets ILSA's new link (or loses it when ILSA took it off), row 'link' with before/after; a link set or changed here is never touched; no link here: ILSA's added (as before). IlsaSync::apply keeps ~/ilsa-sync/links.json after each run; before there is one it starts from sync-log.csv's link rows (the 2026-11-30 13:33 run's 12,601). Test in test_ilsa_sync.cpp.
 - **Why:** Owner 2026-11-30 2:06-2:07 PM: 'will this self update in 15 min or do I need to push those changes' / 'i fixed in ILSA' (links the check flagged, e.g. EL RELOJ OCHO BX25 -> 708694423418): the sync only filled missing links, so ILSA's fixes never came over.
