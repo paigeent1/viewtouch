@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 16:21 ET — Bob (Claude) — vt-update-stores: a GitHub connection blip isn't a 'failed build'
+- **What:** Tablet app: no change. Server: no change (script only). vt-update-stores asks GitHub up to 3 times for the app build's status and result; when it can't reach GitHub it says 'Couldn't reach GitHub (this Pi's internet or DNS): nothing was changed. Try again in a minute.' The failed-build message is only for a build that really failed.
+- **Why:** Owner 2026-11-30 4:13 PM: 'error connecting to api.github.com' then 'The app build failed on GitHub (run 46509994810)', but that build had passed. The retry installed b728 (HCA restarted; BHDAN by vt-server at 4:19 PM).
+- **Files:** `scripts/bin/vt-update-stores`
+
 ### 2026-11-30 15:48 ET — Bob (Claude) — Not a bug: BHDAN isn't on 716 yet (the link-following build)
 - **What:** No code change. Correction to the 15:46 note's OPEN BUG. BHDAN has no ~/ilsa-sync/links.json, which every 716+ sync of a new book writes, so its 3:16 PM sync ran the older code that never takes links off. sync-log.csv has the row the 716 bootstrap needs (2026-11-30 13:33, EL RELOJ OCHO 8X53 BX25, link, '25 in 708694423418'), so 716+ would have removed it. The owner took it off by hand anyway; after the install nothing changes for it (ILSA has none, the item has none).
 - **Why:** Owner's grep 2026-11-30 3:48 PM.

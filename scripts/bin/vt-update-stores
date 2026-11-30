@@ -67,11 +67,23 @@ if [ -z "$RUN" ] || [ "$(echo "$RUN" | awk '{print $3}')" = failure ]; then
 fi
 ID=${RUN%% *}
 [ -n "$ID" ] || { echo "Couldn't find the build on GitHub."; exit 1; }
-while [ "$(gh run view "$ID" -R "$REPO_GH" --json status -q .status)" != completed ]; do
+# A blip reaching GitHub isn't a failed build (2026-11-30: "error connecting to api.github.com" was reported as one).
+ask_run() {   # field: asked up to 3 times; empty when GitHub can't be reached
+    local v i
+    for i in 1 2 3; do
+        v=$(gh run view "$ID" -R "$REPO_GH" --json "$1" -q ".$1" 2>/dev/null) && [ -n "$v" ] && { echo "$v"; return; }
+        sleep 10
+    done
+}
+while :; do
+    ST=$(ask_run status)
+    [ -n "$ST" ] || { echo "Couldn't reach GitHub (this Pi's internet or DNS): nothing was changed. Try again in a minute."; exit 1; }
+    [ "$ST" = completed ] && break
     echo "      waiting for the app build ($(date +%H:%M))..."; sleep 60
 done
-[ "$(gh run view "$ID" -R "$REPO_GH" --json conclusion -q .conclusion)" = success ] \
-    || { echo "The app build failed on GitHub (run $ID): nothing was changed. Tell Bob."; exit 1; }
+CONC=$(ask_run conclusion)
+[ -n "$CONC" ] || { echo "Couldn't reach GitHub (this Pi's internet or DNS): nothing was changed. Try again in a minute."; exit 1; }
+[ "$CONC" = success ] || { echo "The app build failed on GitHub (run $ID): nothing was changed. Tell Bob."; exit 1; }
 
 # 2. Here.
 echo "[2/4] The apps here..."
