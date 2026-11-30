@@ -237,6 +237,7 @@ Document receipt(const Check &check, const TicketContext &ctx)
     // Prices include tax: the items as rung, the discounts, then the subtotal without tax, the tax
     // in it and the total (what the guest pays: the prices less the discounts).
     // (Buydowns and system discounts are on the lines above: the items less them.)
+    d.columns(ctx.tr("Item count"), std::to_string(check.itemCount()));   // (owner 2026-11-30)
     d.columns(ctx.tr(t.taxIncluded ? "Items" : "Subtotal"), ctx.money(t.items - t.buydowns - systemDiscountOn(check, t, 0)));
     for (const Payment &p : check.payments) {
         if (p.kind == TenderKind::Discount && !p.reference.starts_with(sysdisc::kRef)) {

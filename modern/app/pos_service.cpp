@@ -2919,6 +2919,7 @@ QVariantMap PosService::totals() const
         // Manufacturer buydowns / promotions (each also its own line under its item).
         {u"buydowns"_s, format(-t.buydowns)}, {u"hasBuydowns"_s, t.buydowns.cents() != 0},
         {u"subtotal"_s, format(t.subtotal)}, {u"tax"_s, format(t.tax)}, {u"taxLines"_s, taxLines},
+        {u"itemCount"_s, c->itemCount()},
         {u"taxIncluded"_s, t.taxIncluded},
         {u"total"_s, format(t.total)}, {u"paid"_s, format(t.paid)},
         {u"balance"_s, format(t.balance.cents() > 0 ? t.balance : Money())},

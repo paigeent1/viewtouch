@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 11:36 ET — Bob (Claude) — Item count on the receipt and the register's check
+- **What:** Tablet app: changed. Server: changed. core::Check::itemCount(): each line's quantity (a weighed line 1; voided lines, comments and fees not counted; returns less). Receipts print 'Item count' above the Subtotal/Items line; totals() has itemCount; WidgetOrderList (the check on the register) shows an Item count row above Subtotal when there are items.
+- **Why:** Owner 2026-11-30 11:26 AM (photo of a BH receipt): 'Item count not on receipt. Item count not on retail reg screen'.
+- **Files:** `modern/app/pos_service.cpp`, `modern/core/check.hh`, `modern/print/tickets.cpp`, `modern/tests/test_kits.cpp`, `modern/ui/qml/WidgetOrderList.qml`
+
 ### 2026-11-30 11:35 ET — Bob (Claude) — UPC-E scans find the item's UPC-A; an 'Invoice changed' slip
 - **What:** Server: changed. PosService::sameBarcode/otherReadings and Receive retail's recvResolve expand a scanned UPC-E (8 digits with number system and check, 7 without check, or the 6 middle digits) to its UPC-A (and 0+UPC-A) when nothing has the code itself: PosService::upcEAsA. Receive retail: editing a received invoice prints an 'Invoice changed' slip (receivingSlip printer): changed by, first received by, total and units before, each line's qty before -> after and its difference, then the invoice as it is now. Tests: test_customers.cpp (sameBarcode), test_retail_receiving.cpp.
 - **Why:** Owner 2026-11-30 11:26 AM: a Parliament pack's UPC-E (0 287842 1) came up not on file; its item is 028200007841 ('UPC not converting to upcA'; 11:34: code, not the scanner). 11:33: yes to a slip when a received invoice is edited.

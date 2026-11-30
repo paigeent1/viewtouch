@@ -469,6 +469,16 @@ struct Check {
     bool removePayment(std::int64_t paymentId);
 
     Totals totals(const TaxRates &rates) const;
+    // How many items (owner 2026-11-30: on the receipt and the register): each line's quantity, a weighed
+    // line one; not voided lines, comments or fees. A return counts less.
+    int itemCount() const
+    {
+        int n = 0;
+        for (const OrderLine &l : lines)
+            if (!l.voided && !l.isComment() && !l.isFee())
+                n += l.weight > 0 ? (l.quantity < 0 ? -1 : 1) : l.quantity;
+        return n;
+    }
     // A line's sales without tax (sales by item, category, GP): its total, less the tax in it when
     // prices include tax. A class's lines together come to exactly that class's part of
     // Totals::itemsExTax (each line takes the rounding of the running total up to it).
