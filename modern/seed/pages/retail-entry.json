@@ -459,6 +459,31 @@
       ]
     },
     {
+      "id": "rtl-times",
+      "kind": "button",
+      "label": "×",
+      "shape": "pill",
+      "behavior": "blink",
+      "rect": {
+        "x": 1732,
+        "y": 260,
+        "w": 172,
+        "h": 88
+      },
+      "style": {
+        "normal": {
+          "fill": "#6366f1",
+          "text": "#ffffff"
+        }
+      },
+      "actions": [
+        {
+          "type": "command",
+          "name": "times"
+        }
+      ]
+    },
+    {
       "id": "rtl-lighter",
       "kind": "button",
       "label": "Lighter Refill",

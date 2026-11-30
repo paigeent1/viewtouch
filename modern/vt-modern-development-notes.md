@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 17:03 ET — Bob (Claude) — × (times) button on the retail screen, given to both stores
+- **What:** Tablet app: changed. Server: changed. seed/pages/retail-entry.json: rtl-times, '×', command 'times' (timesQty), at x1732 y260 172x88 (beside the void key, above MISC FOOD/BEV). main.cpp givenZones: added once to a store's edited retail-entry page unless something of theirs is in that spot (then the server log says 'Button not added to retail-entry'); deleted later, it stays deleted.
+- **Why:** Owner 2026-11-30 5:02 PM: 'times key is not on retail order screen'; it was only a command to add in Edit page; he chose to have it put on in the build.
+- **Files:** `modern/main.cpp`, `modern/seed/pages/retail-entry.json`
+
 ### 2026-11-30 16:47 ET — Bob (Claude) — Tax exempt on the receipt; certificate optional
 - **What:** Tablet app: changed. Server: changed. Receipt (print/tickets.cpp), after the totals: 'TAX EXEMPT: Resale' (Nonprofit, Out of state) in bold, the customer's name, and '(cigarettes taxed)' when a taxed line is on it. The certificate # is optional on the customer form (placeholder says so) and no longer in the check's event text.
 - **Why:** Owner 2026-11-30 4:39 PM: 'add tax exempt note to receipt and reason. cert # not necessary as customer will be listed.'

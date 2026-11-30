@@ -1117,6 +1117,7 @@ int runStore(const Args &cli, const Options &o)
                 {u"manager", u"bar-inventory"},          // Bar & Kegs (the bar's shelf count, draft lines, Link pours)
                 {u"bar-inventory", u"draft"},            // Draft page › on Bar & Kegs (the Draft page, 2026-11-21)
                 {u"cashier-duty", u"cd-quicklabel"},     // QUICK LABEL (type & print), owner 2026-11-20
+                {u"retail-entry", u"rtl-times"},         // × (times: how many of the next item), owner 2026-11-30
                 // CH # (number pad) on the DIRECTV Tune pages, under BOX off (owner at HCA 2026-11-21).
                 {u"directv-tune-all", u"rk-chpad"},
                 {u"directv-tune-bar1", u"rk-chpad"},
