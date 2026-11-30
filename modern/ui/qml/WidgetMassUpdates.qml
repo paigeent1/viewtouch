@@ -18,7 +18,8 @@ Item {
     readonly property PosService pos: zone ? zone.pos : null
     readonly property real unit: Math.max(14, Math.min(width / 80, height / 36))
     readonly property real touch: Math.max(44, unit * 2.6)   // a finger's height for every control
-    readonly property real wide: unit * 84          // the grid's columns: narrower than that scrolls sideways
+    readonly property real wide: unit * 78          // the grid's columns: narrower than that scrolls sideways (84 ran off the
+                                                    // edge at unit = width / 80; owner 2026-11-30)
     readonly property var info: pos ? pos.massUpdate : ({})
     readonly property var rows: info.rows ?? []
     readonly property var preview: info.preview ?? null

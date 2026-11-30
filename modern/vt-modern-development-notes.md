@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 15:37 ET — Bob (Claude) — Mass Updates fits the screen's width
+- **What:** Tablet app: changed. Server: changed. WidgetMassUpdates.qml: the grid's minimum width unit*84 -> unit*78. With unit = width / 80 (the Pi's wide screen) 84 was 5% wider than the screen, so Sold out, the page arrows and Store Updating ran off the right edge. Narrower screens still scroll sideways.
+- **Why:** Owner 2026-11-30 3:37 PM (photo): 'Runs off edge of screen'.
+- **Files:** `modern/ui/qml/WidgetMassUpdates.qml`
+
 ### 2026-11-30 15:35 ET — Bob (Claude) — Menu Builder: a box's singles on its card, buttons between box and single
 - **What:** Tablet app: changed. Server: changed. Item card, Parent / Child Packaging: a single's card has 'Go to the box / carton ›'; a box's card lists each item that comes in it (count × name · UPC · price) with 'Go to it ›'. Going asks first if the card has unsaved changes (leave()).
 - **Why:** Owner 2026-11-30 3:35 PM: 'child/sub upc should be on this screen and have a button to switch to it and vice versa'.
