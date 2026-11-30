@@ -2302,6 +2302,7 @@ private:
     core::recv::Line recvLineFor(const core::MenuItem &m, double perUom, const QString &vendorId) const;
     bool recvAddCode(const std::string &itemId, const QString &code);
     void recvLearn(const core::recv::Receipt &r);
+    void recvSlip(const core::recv::Receipt &r, const core::recv::Totals &t, std::optional<std::int64_t> off);
     void recvKeep(core::recv::Receipt r);
     static std::string recvCodeKey(const core::recv::FileLine &f);
     void recvApplySavedMap(const core::Vendor &vendor);

@@ -581,3 +581,51 @@ TEST_CASE("Receive retail: an invoice kept with prepaid tax per unit (before 202
     CHECK(r.totals().prepaid == 800);
     CHECK(r.lines.back().kind == "prepaid");
 }
+
+namespace {
+struct SlipPrinter : app::PosPrinter {
+    std::vector<std::pair<core::Report, std::string>> reports;
+    void printKitchen(const core::PosSettings &, const core::Check &, const std::vector<core::OrderLine> &, bool) override {}
+    void printReceipt(const core::PosSettings &, const core::Check &, const std::string &) override {}
+    void printReport(const core::PosSettings &, const core::Report &r, const std::string &printer) override
+    {
+        reports.emplace_back(r, printer);
+    }
+    void openDrawer(const core::PosSettings &, const std::string &) override {}
+};
+} // namespace
+
+TEST_CASE("Receive retail: a slip when an invoice is received, on the printer chosen (or none)", "[receiving]")
+{
+    const auto receiveOne = [](PosService &pos, const QString &invoice) {
+        REQUIRE(pos.recvOpen(u"receive"_s));
+        REQUIRE(pos.recvSetHeader({{u"vendor"_s, u"acme-n"_s}, {u"invoice"_s, invoice}, {u"date"_s, u"11/30/2026"_s}}));
+        REQUIRE(pos.recvScan(QString::fromLatin1(kPack)));
+        REQUIRE(pos.recvSetLine(0, {{u"cost"_s, u"6.00"_s}}));
+        REQUIRE(pos.recvSetHeader({{u"total"_s, u"6.00"_s}}));
+        REQUIRE(pos.recvReceive(false));
+    };
+    SlipPrinter printer;
+    app::PosData data = store();
+    PosService pos(std::move(data), nullptr);
+    pos.setPrinter(&printer);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+
+    receiveOne(pos, u"S-1"_s);   // no slip chosen: nothing printed
+    CHECK(std::ranges::none_of(printer.reports, [](const auto &p) { return p.first.id == "invoice-received"; }));
+
+    pos.shared()->settings.receivingSlip = "here";   // this screen's receipt printer
+    receiveOne(pos, u"S-2"_s);
+    REQUIRE_FALSE(printer.reports.empty());
+    const auto &[slip, where] = printer.reports.back();
+    CHECK(slip.id == "invoice-received");
+    CHECK(where == pos.shared()->settings.receiptPrinterFor("Terminal"));
+    CHECK(reportHas(slip, "Acme Distributing North"));
+    CHECK(reportHas(slip, "S-2"));
+    CHECK(reportHas(slip, "Ties out"));
+    CHECK(reportHas(slip, "$6.00"));
+
+    pos.shared()->settings.receivingSlip = "office";   // a printer by id
+    receiveOne(pos, u"S-3"_s);
+    CHECK(printer.reports.back().second == "office");
+}

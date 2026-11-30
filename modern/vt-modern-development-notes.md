@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 11:23 ET — Bob (Claude) — Receive retail prints an 'Invoice received' slip
+- **What:** Server: changed. Store Settings > Inventory: Receive retail: print a slip when an invoice is received (receivingSlip): No slip / This screen's receipt printer ('here': receiptPrinterFor(terminal), a tablet's per Terminals) / a printer by name. recvReceive -> recvSlip: 'Invoice received' with vendor, invoice #, invoice date, received by, at (screen), lines, units into stock, allowances / prepaid / store use / delivery / credits / other when there are any, invoice total, the total on the paper, Ties out / Off by / No total typed, note, Signed line. Test in test_retail_receiving.cpp.
+- **Why:** Owner 2026-11-30 11:22 AM: 'I would like a slip to print out that an invoice is completed. If on tablet it should print to a receipt printer. Set up in settings for receiving option to choose a printer or no printer.'
+- **Files:** `modern/app/pos_admin_fields.cpp`, `modern/app/pos_admin_records.cpp`, `modern/app/pos_admin_save.cpp`, `modern/app/pos_admin_shared.hh`, `modern/app/pos_json.cpp`, `modern/app/pos_receiving.cpp`, `modern/app/pos_service.hh`, `modern/core/settings.hh`, `modern/tests/test_retail_receiving.cpp`
+- **Next person must know:** Off until chosen in Store Settings > Inventory. Edits of a received invoice don't print a slip yet.
+
 ### 2026-11-30 08:53 ET — Bob (Claude) — Scanner: confirmed the register's window had lost the keyboard
 - **What:** Server: changed. focusWatch: after taking the window back, focus the page and stop there (no more 'from nothing' every 2 s).
 - **Why:** Owner's ~/.vt-run.log.1 from the 2026-11-30 opening: 'Keyboard focus: the page took it back from nothing' every 2 s: the page couldn't get the keyboard because the register's window wasn't the active one (an inactive window has no focus item). Most likely the guest screen's window after a guest touched it (phone entry). Owner: the guest screen still takes phone entry after a scan: it's by touch, which a window that doesn't take the keyboard still gets.

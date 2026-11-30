@@ -706,6 +706,8 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             }
         if (record.contains(u"labelPrinter"_s))
             s_->settings.labelPrinter = ss(record.value(u"labelPrinter"_s).toString());
+        if (record.contains(u"receivingSlip"_s))
+            s_->settings.receivingSlip = ss(record.value(u"receivingSlip"_s).toString());
         if (record.contains(u"targetFoodCostPercent"_s))
             s_->settings.targetFoodCostPercent = std::clamp(record.value(u"targetFoodCostPercent"_s).toInt(), 5, 90);
         if (record.contains(u"stockCountShowsExpected"_s))

@@ -629,6 +629,16 @@ QVariantList PosService::adminFields(const QString &panel)
                          o.append(QVariantMap{{u"value"_s, qs(pc.id)}, {u"text"_s, qs(pc.name)}});
                      return o;
                  })(tr("The first label printer"))),
+            with(field(u"receivingSlip"_s, tr("Receive retail: print a slip when an invoice is received"), u"enum"_s,
+                       tr("A slip with the vendor, invoice #, who received it, units and the total, and whether it tied "
+                          "out. This screen's receipt printer: wherever it's received, a tablet's too (Terminals).")),
+                 u"options"_s, ([this] {
+                     QVariantList o{QVariantMap{{u"value"_s, QString()}, {u"text"_s, tr("No slip")}},
+                                    QVariantMap{{u"value"_s, u"here"_s}, {u"text"_s, tr("This screen's receipt printer")}}};
+                     for (const PrinterConfig &pc : s_->settings.printers)
+                         o.append(QVariantMap{{u"value"_s, qs(pc.id)}, {u"text"_s, qs(pc.name)}});
+                     return o;
+                 })()),
             asRows(field(u"wasteReasons"_s, tr("Reasons for waste"), u"text"_s, tr("Log Waste asks which one.")),
                    tr("+ Add a reason")),
             // Responsible service (pos_over_service.cpp): standard drinks per guest at ring-in.

@@ -1438,7 +1438,7 @@ QJsonObject toJson(const PosSettings &s)
         {u"serverId"_s, qs(s.serverId)},
         {u"checkoutNeedsClosedChecks"_s, s.checkoutNeedsClosedChecks},
         {u"blindDrawerCount"_s, s.blindDrawerCount},
-        {u"bankBeforeSales"_s, s.bankBeforeSales}, {u"askCardTerminalTotal"_s, s.askCardTerminalTotal}, {u"openingTillCents"_s, qint64(s.openingTillCents)},
+        {u"bankBeforeSales"_s, s.bankBeforeSales}, {u"askCardTerminalTotal"_s, s.askCardTerminalTotal}, {u"receivingSlip"_s, qs(s.receivingSlip)}, {u"openingTillCents"_s, qint64(s.openingTillCents)},
         {u"openingChangeCents"_s, qint64(s.openingChangeCents)},
         {u"askReasons"_s, s.askReasons}, {u"stockCountShowsExpected"_s, s.stockCountShowsExpected},
         {u"targetFoodCostPercent"_s, s.targetFoodCostPercent},
@@ -1769,6 +1769,7 @@ PosSettings settingsFromJson(const QJsonObject &o)
     s.blindDrawerCount = o.value(u"blindDrawerCount").toBool();
     s.bankBeforeSales = o.value(u"bankBeforeSales").toBool();
     s.askCardTerminalTotal = o.value(u"askCardTerminalTotal").toBool();
+    s.receivingSlip = ss(o.value(u"receivingSlip").toString());
     s.openingTillCents = std::clamp<qint64>(o.value(u"openingTillCents").toInteger(0), 0, 10'000'000);
     s.openingChangeCents = std::clamp<qint64>(o.value(u"openingChangeCents").toInteger(0), 0, 10'000'000);
     s.askReasons = o.value(u"askReasons").toBool(true);

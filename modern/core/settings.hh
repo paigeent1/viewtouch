@@ -377,6 +377,9 @@ struct PosSettings {
     // terminal's total (its batch report), and the slip shows it against the cards rung since the
     // drawer opened.
     bool askCardTerminalTotal = false;
+    // Receive retail (owner 2026-11-30): a slip when an invoice is received. "" none, "here" the receipt
+    // printer of the screen it was received on (a tablet's too: Terminals), else a printer id.
+    std::string receivingSlip;
     std::int64_t openingTillCents = 0;
     std::int64_t openingChangeCents = 0;
     // Voids of sent items and discounts / comps made on a screen ask why,

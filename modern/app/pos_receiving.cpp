@@ -1184,6 +1184,53 @@ bool PosService::recvConfirmCancel()
 
 // Receive: the invoice finished, its stock on hand. Not tying out (or no total typed) asks first; the same
 // vendor and invoice # received before offers to open that one and add to it.
+// The slip when an invoice is received (PosSettings::receivingSlip, owner 2026-11-30).
+void PosService::recvSlip(const Receipt &r, const recv::Totals &t, std::optional<std::int64_t> off)
+{
+    const std::string &where = s_->settings.receivingSlip;
+    if (where.empty() || !s_->printer)
+        return;
+    const std::string printer = where == "here" ? receiptPrinter() : where;
+    const auto money = [&](std::int64_t cents) { return ss(format(Money::fromCents(cents))); };
+    core::Report slip;
+    slip.id = "invoice-received";
+    slip.title = ss(tr("Invoice received"));
+    slip.subtitle = ss(QDateTime::currentDateTime().toString(u"ddd MMM d, h:mm AP"_s));
+    slip.columns = {"", ""};
+    slip.line({ss(tr("Vendor")), r.vendorName});
+    slip.line({ss(tr("Invoice #")), r.invoice});
+    slip.line({ss(tr("Invoice date")), ss(QDate::fromString(qs(r.date), Qt::ISODate).toString(u"M/d/yyyy"_s))});
+    slip.line({ss(tr("Received by")), user() ? user()->name : ss(terminal_)});
+    slip.line({ss(tr("At")), ss(terminal_)});
+    int items = 0;
+    for (const Line &l : r.lines)
+        items += recv::itemKind(l.kind) ? 1 : 0;
+    slip.line({ss(tr("Lines")), std::to_string(items)});
+    slip.line({ss(tr("Units into stock")), ss(qtyText(t.units))});
+    if (t.allowances)
+        slip.line({ss(tr("Allowances")), money(t.allowances)});
+    if (t.prepaid)
+        slip.line({ss(tr("Prepaid tax")), money(t.prepaid)});
+    if (t.storeUse)
+        slip.line({ss(tr("Store use")), money(t.storeUse)});
+    if (t.delivery)
+        slip.line({ss(tr("Delivery")), money(t.delivery)});
+    if (t.credits)
+        slip.line({ss(tr("Credits / returns")), money(t.credits)});
+    if (t.other)
+        slip.line({ss(tr("Other")), money(t.other)});
+    slip.total({ss(tr("Invoice total")), money(t.total)});
+    if (r.typedTotal >= 0)
+        slip.line({ss(tr("Total on the paper")), money(r.typedTotal)});
+    slip.line({!off ? ss(tr("No total typed")) : *off == 0 ? ss(tr("Ties out")) : ss(tr("Off by")),
+               off && *off != 0 ? money(*off) : std::string()});
+    if (!r.note.empty())
+        slip.line({ss(tr("Note")), r.note});
+    slip.line({"", ""});
+    slip.line({ss(tr("Signed: ____________________")), ""});
+    s_->printer->printReport(s_->settings, slip, printer);
+}
+
 bool PosService::recvReceive(bool anyway)
 {
     RecvView &v = recvView();
@@ -1237,6 +1284,7 @@ bool PosService::recvReceive(bool anyway)
     const recv::Totals t = r.totals();
     const auto off = r.offBy();
     recvKeep(r);
+    recvSlip(r, t, off);
     logChange(tr("Inventory"), tr("Invoice #%1 from %2").arg(qs(r.invoice), qs(r.vendorName)), tr("Received"), QString(),
               tr("%1 units in stock, invoice %2").arg(qtyText(t.units), format(Money::fromCents(t.total))));
     const QString done = !off ? tr("Invoice #%1 from %2 received: %3 units in stock, %4.").arg(qs(r.invoice), qs(r.vendorName), qtyText(t.units), format(Money::fromCents(t.total)))
