@@ -99,6 +99,18 @@ for r in rows(BOOK, "PLU"):
                                       "mfg": clean(r.get("MANUF")).upper(), "pg": clean(r.get("PROD_GRP")).upper(),
                                       "sg": clean(r.get("SUBGROUP")).upper()})
 
+# Each item's purchase unit (ILSA's Inv_Info: PURCH_PLU, UNITS_IN_PUR_UNIT): a pack's carton and how many packs
+# are in it, a cigar's box... As ViewTouch's Parent UPC link (owner 2026-11-30: none were linked).
+purch = {}
+for r in rows(BOOK, "Inv_Info"):
+    u, p = code(r.get("PLU_NUM")), code(r.get("PURCH_PLU"))
+    try:
+        n = float((r.get("UNITS_IN_PUR_UNIT") or "0").strip() or 0)
+    except ValueError:
+        n = 0
+    if u and p and p != u and n > 1:
+        purch[u] = (p, n)
+
 cats, items, dups, inhouse, tobacco_cats = {}, [], [], [], set()
 used, clashes = set(), 0
 for (d, _), g in sorted(groups.items()):
@@ -113,6 +125,9 @@ for (d, _), g in sorted(groups.items()):
         used.update(barcodes)
         item = {"id": "ilsa-" + x["upc"], "name": x["name"], "price": x["price"],
                 "taxClass": "merchandise" if x["tax"] == "1" else "none", "family": cid, "barcodes": barcodes}
+        if x["upc"] in purch:   # its purchase unit: ViewTouch's Parent UPC and how many are in it
+            parent, n = purch[x["upc"]]
+            item["recipe"] = [{"ingredient": "__parent__:" + parent, "qty": n}]
         if x["cost"] > 0:   # ILSA's LAST_COST; 0 / blank: no cost (never sent as 0)
             item["cost"] = x["cost"]
         if x["mfg"] and x["mfg"] != "GENERAL" and not x["mfg"].isdigit():
@@ -170,6 +185,7 @@ lines = [f"ILSA items read: {sum(len(g) for g in groups.values()) + sum(skipped.
          + (f"; {clashes} codes were on two ILSA items and kept on the first only" if clashes else ""),
          f"Same name in the same department (for your review): {len(dups)} groups, {sum(r[2] for r in dups)} items",
          f"In-house UPCs ({INHOUSE}...): {len(inhouse)} items; {sum(1 for r in inhouse if r[6])} have a same-name item with a maker's UPC (candidates to free); {sum(1 for r in inhouse if r[4] == 'never')} never sold",
+         f"Purchase-unit links (Inv_Info, Parent UPC): {sum(1 for i in items if 'recipe' in i)}",
          f"Departments with ID-check (age) items: {', '.join(sorted(tobacco_cats)) or 'none'}",
          "Items per category:"] + [f"  {cats[c]['name']}: {n}" for c, n in sorted(by_cat.items(), key=lambda kv: -kv[1])]
 open(os.path.join(OUT, "summary.txt"), "w").write("\n".join(lines) + "\n")

@@ -195,8 +195,9 @@ void IlsaSync::run(bool byHand)
         exported = exportedNow();
         if (pulled != 0 && pulled != kSameBook) {
             error = tr("Couldn't get the price book: %1").arg(lastLines(out, 2));
-        } else if (exported.isEmpty() || exported == synced) {
-            // Nothing new (a book already synced, even if someone pulled it by hand since).
+        } else if (exported.isEmpty() || (exported == synced && !byHand)) {
+            // Nothing new (a book already synced, even if someone pulled it by hand since). Sync now by hand
+            // runs it again anyway (owner 2026-11-30: the new pack / carton links from a book already synced).
         } else if (runTool(u"vt-ilsa-items"_s, {}, 10 * 60 * 1000, &out) != 0) {
             error = tr("Couldn't convert the price book: %1").arg(lastLines(out, 2));
         } else {

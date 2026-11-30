@@ -2047,6 +2047,7 @@ QVariantMap PosService::syncPriceBook(const QVariantMap &file)
     QVariantList rows;
     const std::vector<core::scandata::FillRule> scanRules = core::scandata::parseRules(
         s_->scanData.fillRules.empty() ? core::scandata::defaultRulesText() : s_->scanData.fillRules);
+    int links = 0;   // Parent UPC links from ILSA's purchase units (Inv_Info)
     int added = 0, prices = 0, costs = 0, barcodes = 0, names = 0, departments = 0, taxes = 0, gone = 0, conflicts = 0,
         skipped = 0;
     const auto row = [&](const QString &kind, const MenuItem &m, const QString &upc, const QString &before, const QString &after) {
@@ -2203,6 +2204,18 @@ QVariantMap PosService::syncPriceBook(const QVariantMap &file)
                 row(u"barcode"_s, m, upcOf(f), QString(), qs(b));
                 changed = true;
             }
+            // Its purchase unit (owner 2026-11-30: no pack was linked to its carton): ILSA's, on an item with
+            // no Parent UPC link yet. A link set here is never changed.
+            const auto parentOf = [](const MenuItem &x) {
+                return std::ranges::find_if(x.recipe, [](const RecipeLine &rl) { return rl.ingredientId.starts_with("__parent__:"); });
+            };
+            if (const auto fp = parentOf(f); fp != f.recipe.end() && parentOf(m) == m.recipe.end()) {
+                m.recipe.push_back(*fp);
+                ++links;
+                row(u"link"_s, m, upcOf(f), QString(),
+                    tr("%1 in %2").arg(fp->quantity).arg(qs(fp->ingredientId.substr(11))));
+                changed = true;
+            }
             if (qs(m.name) != qs(f.name)) {
                 ++names;
                 row(u"name"_s, m, upcOf(f), qs(m.name), qs(f.name));
@@ -2258,14 +2271,16 @@ QVariantMap PosService::syncPriceBook(const QVariantMap &file)
     // One save of what changed, one new menu for every screen.
     if (settingsDirty)
         settingsChanged();
-    if (added || prices || costs || barcodes) {
+    if (links)
+        change(QString(), tr("Parent UPC"), QString(), tr("%1 items linked to their carton / box (ILSA)").arg(links));
+    if (added || prices || costs || barcodes || links) {
         menuChanged();
         emit notice(tr("ILSA price book: %1 new items, %2 price changes.").arg(added).arg(prices));
     }
     return {{u"ok"_s, true}, {u"exported"_s, file.value(u"exported"_s)}, {u"items"_s, int(fileItems.size())},
             {u"added"_s, added}, {u"prices"_s, prices}, {u"costs"_s, costs}, {u"barcodes"_s, barcodes}, {u"names"_s, names},
             {u"departments"_s, departments}, {u"taxes"_s, taxes}, {u"gone"_s, gone}, {u"conflicts"_s, conflicts},
-            {u"skipped"_s, skipped}, {u"rows"_s, rows}};
+            {u"skipped"_s, skipped}, {u"links"_s, links}, {u"rows"_s, rows}};
 }
 
 // Several items at once (the Menu Builder's Select): the same change to

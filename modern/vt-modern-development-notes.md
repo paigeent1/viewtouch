@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 13:01 ET — Bob (Claude) — ILSA sync links packs to cartons (and sticks to boxes) from Inv_Info
+- **What:** Server: changed. vt-ilsa-items reads the price book's Inv_Info (PLU_NUM, PURCH_PLU, UNITS_IN_PUR_UNIT > 1) and puts each item's purchase unit in its JSON as a __parent__:<PURCH_PLU> recipe line with that count; its summary says how many. PosService::syncPriceBook gives an item here that has no Parent UPC link ILSA's (never changes a link set here): row kind 'link', 'links' in the result, one Changes line. IlsaSync::run(byHand): Sync now converts and applies even when the book was already synced (the 15-minute run still skips it). Test in test_ilsa_sync.cpp.
+- **Why:** Owner 2026-11-30 12:56-1:00 PM: BHDAN had no cigarette pack linked to its carton (0 of 2,396; cigar sticks mostly unlinked too), so buydowns gave packs the carton's amount; 'Get linked upc from ILSA database'; 'Did all items get unlinked in ILSA import' (no: the import never read Inv_Info). ILSA's Inv_Info in Dropbox POS project/ilsa-pricebook has 13,500 purchase units (SHIELD BLUE BX -> 814057001213 x 10).
+- **Files:** `modern/app/ilsa_sync.cpp`, `modern/app/pos_menu_builder.cpp`, `modern/tests/test_ilsa_sync.cpp`, `scripts/bin/vt-ilsa-items`
+- **Next person must know:** Apply on BHDAN: install, then Site Setup > ILSA sync > Sync now. Then re-import the ILSA buydowns (the pack's tenth now comes from its link).
+
 ### 2026-11-30 12:55 ET — Bob (Claude) — Buydowns from ILSA: a pack without a carton link gets a tenth
 - **What:** Server: changed. buydownImportIlsa: an item's Part/Ctn is its pack/carton link's when it has one; else, when the buydown uses part of the carton (ILSA's USE_PART_OF_CARTON), a tenth, unless the item is a carton (another item's Parent UPC, or CTN / CARTON in its name). Re-importing the same file replaces the buydowns by ILSA ID with the corrected parts. Test in test_buydowns.cpp.
 - **Why:** Owner 2026-11-30 12:54 PM (Price Check photo): SHIELD BLUE BX $9.14, sale price $5.14: 'Buydown is not using pack .40. It's using carton 4.00' (the pack has no carton link in ViewTouch, so it got the whole carton amount).

@@ -283,3 +283,40 @@ TEST_CASE("ILSA sync: the cost follows ILSA; an empty ILSA cost keeps ViewTouch'
     // The same book again: nothing more.
     CHECK(pos.syncPriceBook(file)[u"costs"_s].toInt() == 0);
 }
+
+TEST_CASE("ILSA sync: an item's purchase unit (Inv_Info) becomes its Parent UPC link, never over one set here", "[ilsasync]")
+{
+    test::RecordingSink sink;
+    PosService pos{test::seedPosData(true), &sink};
+    auto &s = *pos.shared();
+    core::MenuCategory cigars;
+    cigars.id = "cigars";
+    cigars.name = "CIGARS";
+    s.settings.menuCategories.push_back(cigars);
+    s.menu.push_back(here("shield-pk", "SHIELD BLUE BX", 914, {"814057001206"}));
+    s.menu.push_back(here("shield-ctn", "SHIELD BLUE BX CTN", 8500, {"814057001213"}));
+    core::MenuItem mine = here("own-pk", "MINE BX", 900, {"100"});
+    mine.recipe = {{"__parent__:200", 20}};   // set here: kept
+    s.menu.push_back(mine);
+    const auto linked = [](const QString &plu, const QString &name, const QString &parent, double n) {
+        QVariantMap m = ilsaItem(plu, name, 9.14, u"ilsa-cigars"_s, {plu});
+        m[u"recipe"_s] = QVariantList{QVariantMap{{u"ingredient"_s, u"__parent__:"_s + parent}, {u"qty"_s, n}}};
+        return m;
+    };
+    const QVariantMap r = pos.syncPriceBook(book({linked(u"814057001206"_s, u"SHIELD BLUE BX"_s, u"814057001213"_s, 10),
+                                                  ilsaItem(u"814057001213"_s, u"SHIELD BLUE BX CTN"_s, 85.00, u"ilsa-cigars"_s, {u"814057001213"_s}),
+                                                  linked(u"100"_s, u"MINE BX"_s, u"300"_s, 10)}));
+    REQUIRE(r[u"ok"_s].toBool());
+    CHECK(r[u"links"_s].toInt() == 1);
+    const core::MenuItem *pk = byId(pos, "shield-pk");
+    REQUIRE(pk);
+    CHECK(std::ranges::any_of(pk->recipe, [](const core::RecipeLine &rl) {
+        return rl.ingredientId == "__parent__:814057001213" && rl.quantity == 10;
+    }));
+    const core::MenuItem *own = byId(pos, "own-pk");
+    REQUIRE(own);
+    CHECK(own->recipe.size() == 1);
+    CHECK(own->recipe[0].ingredientId == "__parent__:200");   // not changed
+    // Again: nothing more to link.
+    CHECK(pos.syncPriceBook(book({linked(u"814057001206"_s, u"SHIELD BLUE BX"_s, u"814057001213"_s, 10)}))[u"links"_s].toInt() == 0);
+}
