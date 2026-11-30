@@ -163,6 +163,13 @@ ApplicationWindow {
         repeat: true
         running: !root.editing && !root.pageCovered
         onTriggered: {
+            // The register's window lost the keyboard (to the guest screen's window, say): the scanner
+            // types into whichever window has it (BHDAN 2026-11-30, after Open the store).
+            if (root.visible && !root.active && Qt.platform.os !== "android") {
+                console.info("Keyboard focus: the register's window took it back from",
+                             Qt.application.state === Qt.ApplicationActive ? "another ViewTouch window" : "outside ViewTouch")
+                root.requestActivate()
+            }
             const f = root.activeFocusItem
             if (f === pageView) return
             if (root.typingIn && root.reallyShown(root.typingIn)) return   // someone typing in a box

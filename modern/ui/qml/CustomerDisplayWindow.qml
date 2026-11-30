@@ -11,6 +11,9 @@ Window {
     visible: true
     color: "#0f1318"
     title: qsTr("ViewTouch — Customer Display")
+    // Guests only touch this screen: it never takes the keyboard, so a keyboard-mode barcode scanner
+    // keeps typing into the register's window (BHDAN 2026-11-28 and 11-30: scans stopped until a restart).
+    flags: Qt.Window | Qt.WindowDoesNotAcceptFocus
     CustomerDisplay { anchors.fill: parent; pos: win.pos; controller: win.controller }
     // Guests only touch this screen: no mouse pointer left where they touched. Touches and
     // clicks pass through (it takes no buttons); the POS screen keeps its pointer.
