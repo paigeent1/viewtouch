@@ -591,6 +591,18 @@ Item {
         if (words.indexOf("carton") >= 0 || words.indexOf("ctn") >= 0 || words.indexOf("cigarette") >= 0) return ["ctn", "pk"]
         return words.indexOf("box") >= 0 || words.indexOf("cigar") >= 0 ? ["box", "ea"] : ["ctn", "pk"]
     }
+    // The singles that come in this item (their Parent UPC is one of its barcodes; owner 2026-11-30: the child's
+    // UPC on the box's card, a button to go to it and back).
+    readonly property var childItems: {
+        if (!editingItem || !(draft.id ?? "")) return []
+        const strip = c => String(c ?? "").trim().replace(/^0+/, "")
+        const mine = (String(draft.upc ?? "") + "," + String(draft.altupc ?? "")).split(",").map(strip).filter(c => c.length >= 4)
+        if (mine.length === 0) return []
+        return allItems.filter(x => x.id !== draft.id && mine.indexOf(strip(x.parentUpc)) >= 0)
+    }
+    function goToItem(item) {
+        if (item) leave(() => { categoryId = item.family; editItem(item) })
+    }
     readonly property var parentItem: editingItem && String(draft.parentUpc ?? "").trim() !== ""
                                       ? findExistingItemByBarcode(draft.parentUpc) : null
     onParentItemChanged: childCost()
@@ -2091,6 +2103,38 @@ Item {
                                                 : upc !== "" ? qsTr("No item has this UPC yet: add the box first.") : ""
                                             color: w.parentItem ? "#7ee2a8" : "#f5b940"
                                             font.pixelSize: 14
+                                        }
+                                        TouchButton {
+                                            objectName: "builderGoParent"
+                                            visible: !!w.parentItem
+                                            implicitHeight: 38
+                                            font.pixelSize: 13
+                                            text: qsTr("Go to the box / carton ›")
+                                            onClicked: w.goToItem(w.parentItem)
+                                        }
+                                        // What comes in it: each single, its UPC and count, a button to it.
+                                        Repeater {
+                                            model: w.childItems
+                                            delegate: RowLayout {
+                                                required property var modelData
+                                                Layout.fillWidth: true
+                                                spacing: 10
+                                                Label {
+                                                    Layout.fillWidth: true
+                                                    wrapMode: Text.WordWrap
+                                                    text: qsTr("Comes in it: %1 × %2  ·  UPC %3  ·  %4").arg(modelData.packSize || "1")
+                                                          .arg(modelData.name).arg(modelData.upc ?? "").arg(modelData.price)
+                                                    color: "#7ee2a8"
+                                                    font.pixelSize: 14
+                                                }
+                                                TouchButton {
+                                                    objectName: "builderGoChild"
+                                                    implicitHeight: 38
+                                                    font.pixelSize: 13
+                                                    text: qsTr("Go to it ›")
+                                                    onClicked: w.goToItem(modelData)
+                                                }
+                                            }
                                         }
                                         Label {
                                             visible: w.addKind === "child"

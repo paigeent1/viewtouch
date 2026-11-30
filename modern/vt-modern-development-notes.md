@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 15:35 ET — Bob (Claude) — Menu Builder: a box's singles on its card, buttons between box and single
+- **What:** Tablet app: changed. Server: changed. Item card, Parent / Child Packaging: a single's card has 'Go to the box / carton ›'; a box's card lists each item that comes in it (count × name · UPC · price) with 'Go to it ›'. Going asks first if the card has unsaved changes (leave()).
+- **Why:** Owner 2026-11-30 3:35 PM: 'child/sub upc should be on this screen and have a button to switch to it and vice versa'.
+- **Files:** `modern/ui/qml/WidgetMenuBuilder.qml`
+
 ### 2026-11-30 15:35 ET — Bob (Claude) — Menu Builder: no false 'Not saved yet' after a Parent UPC is taken off
 - **What:** Tablet app: changed. Server: changed. The item card's unsaved check ignores Subunit Count in Parent when there's no Parent UPC (the server keeps no count without a link, so the saved card came back with none and the draft's 25 looked like a change).
 - **Why:** Owner 2026-11-30 3:34 PM: took EL RELOJ OCHO 8X53 BX25's parent off, saved with admin, still 'Not saved yet'. The save itself worked.
