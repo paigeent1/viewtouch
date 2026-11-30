@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 13:33 ET — Bob (Claude) — ILSA sync's result line counts the carton / box links
+- **What:** Server: changed. IlsaSync::writeLogs: 'link' rows are changes (sync-log.csv: 'linked to its carton / box (Parent UPC)') and the result line says 'N linked to their carton / box'; before, a run that only linked said 'no changes'.
+- **Why:** Owner 2026-11-30 1:33 PM (photo): Sync now on 713 said 'Last run Mon 1:33 PM: no changes': the line never counted links.
+- **Files:** `modern/app/ilsa_sync.cpp`
+
 ### 2026-11-30 13:01 ET — Bob (Claude) — ILSA sync links packs to cartons (and sticks to boxes) from Inv_Info
 - **What:** Server: changed. vt-ilsa-items reads the price book's Inv_Info (PLU_NUM, PURCH_PLU, UNITS_IN_PUR_UNIT > 1) and puts each item's purchase unit in its JSON as a __parent__:<PURCH_PLU> recipe line with that count; its summary says how many. PosService::syncPriceBook gives an item here that has no Parent UPC link ILSA's (never changes a link set here): row kind 'link', 'links' in the result, one Changes line. IlsaSync::run(byHand): Sync now converts and applies even when the book was already synced (the 15-minute run still skips it). Test in test_ilsa_sync.cpp.
 - **Why:** Owner 2026-11-30 12:56-1:00 PM: BHDAN had no cigarette pack linked to its carton (0 of 2,396; cigar sticks mostly unlinked too), so buydowns gave packs the carton's amount; 'Get linked upc from ILSA database'; 'Did all items get unlinked in ILSA import' (no: the import never read Inv_Info). ILSA's Inv_Info in Dropbox POS project/ilsa-pricebook has 13,500 purchase units (SHIELD BLUE BX -> 814057001213 x 10).
