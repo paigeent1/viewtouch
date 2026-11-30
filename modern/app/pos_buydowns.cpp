@@ -628,6 +628,26 @@ bool PosService::buydownImportIlsa(const QVariantMap &file)
     const std::string nowText = buydownNow();
     int added = 0, replaced = 0, over = 0, empty = 0;
     std::set<std::string> missing;
+    // Part of a carton (owner 2026-11-30: SHIELD BLUE BX got the carton's $4.00, not a pack's $0.40): the
+    // pack/carton link when the item has one; else, when ILSA says Use Part of Carton, a pack is a tenth
+    // (10 packs to a carton) unless the item is a carton itself (another item's Parent UPC, or CTN / CARTON
+    // in its name).
+    std::set<std::string> parents;
+    for (const MenuItem &x : s_->menu)
+        for (const RecipeLine &rl : x.recipe)
+            if (rl.ingredientId.starts_with("__parent__:"))
+                parents.insert(rl.ingredientId.substr(11));
+    const auto partOf = [&](const Buydown &bd, const MenuItem &m) {
+        if (const double p = buydown::partCtnFor(m); p > 0 || !bd.usePartCtn)
+            return p;
+        const QString name = qs(m.name).toUpper();
+        if (name.contains(u"CTN"_s) || name.contains(u"CARTON"_s))
+            return 0.0;
+        for (const std::string &code : m.barcodes)
+            if (parents.contains(code))
+                return 0.0;
+        return 0.1;
+    };
     for (const QVariant &v : file.value(u"buydowns"_s).toList()) {
         Buydown b = buydownFromJson(QJsonObject::fromVariantMap(v.toMap()));
         if (b.name.empty())
@@ -646,7 +666,7 @@ bool PosService::buydownImportIlsa(const QVariantMap &file)
             }
             if (buydown::entryFor(b, *m))
                 continue;
-            b.items.push_back({m->barcodes.empty() ? i.upc : m->barcodes.front(), m->id, buydown::partCtnFor(*m), m->name});
+            b.items.push_back({m->barcodes.empty() ? i.upc : m->barcodes.front(), m->id, partOf(b, *m), m->name});
         }
         if (b.items.empty()) {
             ++empty;   // none of its items are in this store

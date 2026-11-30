@@ -417,3 +417,31 @@ TEST_CASE("Buydowns from ILSA (vt-ilsa-buydowns): added at once, replaced by ILS
     REQUIRE(list.size() == 1);
     CHECK(list[0].amount.cents() == 450);
 }
+
+TEST_CASE("Buydowns from ILSA: a pack with no carton link gets a tenth when ILSA uses part of the carton", "[buydowns]")
+{
+    app::PosData d = store(false);
+    core::MenuItem lone = d.menu.back();
+    lone.id = "lone-pk";
+    lone.name = "SHIELD BLUE BX";
+    lone.barcodes = {"814057001206"};
+    lone.recipe = {{"__retail__", 1.0}};
+    d.menu.push_back(lone);
+    PosService pos(std::move(d), nullptr);
+    std::int64_t clock = at(2026, 11, 30);
+    pos.shared()->setClock([&] { return clock; });
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.buydownsOpen(true));
+    const QVariantMap f{{u"format"_s, u"viewtouch-buydowns-ilsa"_s},
+                        {u"buydowns"_s, QVariantList{QVariantMap{
+                            {u"name"_s, u"SHIELD 4Q26"_s}, {u"amount"_s, 400}, {u"usePartCtn"_s, true},
+                            {u"start"_s, u"2026-10-01 00:00"_s}, {u"end"_s, u"2026-12-31 23:00"_s}, {u"ilsaId"_s, u"1000"_s},
+                            {u"items"_s, QVariantList{QVariantMap{{u"upc"_s, u"814057001206"_s}},
+                                                      QVariantMap{{u"upc"_s, QString::fromLatin1(kCarton)}}}}}}}};
+    REQUIRE(pos.buydownImportIlsa(f));
+    const auto &list = pos.shared()->settings.buydowns;
+    REQUIRE(list.size() == 1);
+    REQUIRE(list[0].items.size() == 2);
+    CHECK(list[0].items[0].partCtn == 0.1);   // the lone pack: $0.40 of $4.00
+    CHECK(list[0].items[1].partCtn == 0.0);   // the carton (another item's Parent UPC): all of it
+}
