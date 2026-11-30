@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 15:48 ET — Bob (Claude) — Not a bug: BHDAN isn't on 716 yet (the link-following build)
+- **What:** No code change. Correction to the 15:46 note's OPEN BUG. BHDAN has no ~/ilsa-sync/links.json, which every 716+ sync of a new book writes, so its 3:16 PM sync ran the older code that never takes links off. sync-log.csv has the row the 716 bootstrap needs (2026-11-30 13:33, EL RELOJ OCHO 8X53 BX25, link, '25 in 708694423418'), so 716+ would have removed it. The owner took it off by hand anyway; after the install nothing changes for it (ILSA has none, the item has none).
+- **Why:** Owner's grep 2026-11-30 3:48 PM.
+- **Files:** (none)
+- **Next person must know:** After 721+ is installed on BHDAN, other links ILSA changed since 1:33 PM are followed at the next new book.
+
 ### 2026-11-30 15:46 ET — Bob (Claude) — Status: buydown sync set up at the ILSA computer and HCA; an open link bug
 - **What:** No code change. Done at the stores 2026-11-30: the new ViewTouch_ILSA_Sync.ps1 (sends PRC_ADJ / PRCNAMEADJ) copied into C:\ViewTouchSync on the ILSA computer at 2:54 PM; BHDAN's ILSA-buydowns-20261130-1241.vtbuydowns.json copied to HCA's ~/ilsa-buydowns at 2:52 PM (applied by HCA's ILSA sync once it runs 721 or later). Builds 721-726 waiting to be installed (vt-update-stores --not-here, then vt-server on BHDAN between customers). Owner took EL RELOJ OCHO 8X53 BX25's wrong Parent UPC (AF S/G ROS MAG BX24) off by hand on BHDAN.
 - **Why:** Owner 2026-11-30 3:46 PM: 'are development notes all up to date?'
