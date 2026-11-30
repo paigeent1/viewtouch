@@ -475,3 +475,29 @@ TEST_CASE("Tax exempt customer: no tax but on cigarettes; off the check, taxed a
             line = true;
     CHECK(line);
 }
+
+TEST_CASE("Cigarettes are never discounted: a cigarette category's items, whatever their own setting", "[discounts]")
+{
+    app::PosData d = store("BH", "HCA", true);
+    core::MenuCategory cigars;
+    cigars.id = "cigars";
+    cigars.name = "PREMIUM CIGARS";
+    cigars.scope = "retail";
+    cigars.retailOnly = true;
+    cigars.taxClass = "merchandise";
+    d.settings.menuCategories.push_back(cigars);
+    core::MenuItem cigar = retailItem("robusto", "ROBUSTO TEST", "077777000038", 1000, 6.25);
+    cigar.family = "cigars";
+    d.menu.push_back(cigar);
+    for (core::MenuItem &m : d.menu)
+        m.noDiscount = false;   // as the ILSA sync made them (owner 2026-11-30: a carton got 10% off)
+    PosService bh(std::move(d), nullptr);
+    REQUIRE(bh.loginWithPin(u"1234"_s));
+    REQUIRE(bh.startCheck(core::CheckType::Quick));
+    core::Check &c = bh.shared()->open.begin()->second;
+    REQUIRE(bh.addItem(u"pack"_s));      // CIGARETTES category
+    REQUIRE(bh.addItem(u"robusto"_s));   // a cigar
+    CHECK(c.lines.at(0).noDiscount);
+    CHECK_FALSE(c.lines.at(1).noDiscount);
+    CHECK(c.totals(bh.shared()->settings.tax).discountable.cents() == 1000);   // the cigar only
+}

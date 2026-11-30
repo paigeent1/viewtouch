@@ -286,6 +286,18 @@ void PosService::stampNewLine(OrderLine &l) const
         static const QRegularExpression ctn(u"\\b(CTN\\d*|CARTON)\\b"_s, QRegularExpression::CaseInsensitiveOption);
         l.carton = !l.isComment() && ctn.match(qs(l.name)).hasMatch();
     }
+    // Cigarettes are never discounted (owner 2026-11-30: a 10% off the check took 10% off a carton too; ILSA
+    // left it out): a carton, an item in a cigarette category or a category marked No discounts, whatever
+    // the item's own setting.
+    if (!l.isComment() && !l.isGiftCard() && !l.noDiscount) {
+        bool cig = l.carton;
+        if (const MenuItem *item = cig ? nullptr : findItem(qs(l.itemId)))
+            for (const MenuCategory &cat : s_->categories())
+                if (cat.id == item->family)
+                    cig = cat.noDiscount || qs(cat.name).contains(u"cigarette"_s, Qt::CaseInsensitive);
+        if (cig)
+            l.noDiscount = true;
+    }
     // Its cost now, frozen: later cost changes never alter this sale.
     l.costKnown = false;
     l.unitCost = Money();

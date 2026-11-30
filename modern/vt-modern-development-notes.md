@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 18:51 ET — Bob (Claude) — Cigarettes are never discounted (a check discount left a carton in)
+- **What:** Tablet app: no change. Server: changed. PosService::stampNewLine: a new line is No discounts when it's a carton (CTN / CARTON), its item's category name has 'cigarette' in it, or that category is marked No discounts, whatever the item's own setting (the ILSA sync's items had it off). Percent / dollar check discounts, staff meals and preferential prices then leave cigarettes out (Totals::discountable). Test in test_transfers.cpp.
+- **Why:** Owner 2026-11-30 6:50 PM: BHDAN check #123 (4:59 PM, card): 10% off the check took $38.20 off MACAN 68 ROB BX20 $239.99 + MARLBORO BLK BX CTN $141.99; ILSA took $24.00 (the cigar only). 'cigarettes are never discounted!' The $14.20 was the whole day's difference with ILSA.
+- **Files:** `modern/app/pos_inventory.cpp`, `modern/tests/test_transfers.cpp`
+- **Next person must know:** Today's check #123 stays as it was closed. A category of cigarette papers or tubes with 'cigarette' in its name would also be No discounts (and kept taxed for tax-exempt customers): rename it if that's wrong.
+
 ### 2026-11-30 18:44 ET — Bob (Claude) — Test fix: the tax-exempt test's cigar
 - **What:** Tablet app: no change. Server: no change (test only). tests/test_transfers.cpp: the tax-exempt test's cigar is 'robusto' (its own id and UPC); the store fixture already has an item 'cigar' in the cigarettes family, so findItem gave that one and the line was rightly kept taxed. The code was right; build 733's one extra failure was this.
 - **Why:** 733 checks: 29 failing cases, the 28 known + this test.
