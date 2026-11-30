@@ -2055,6 +2055,13 @@ Item {
                                                 horizontalAlignment: Text.AlignHCenter
                                                 onTextEdited: w.set("singleUnit", text)
                                             }
+                                            Item { Layout.fillWidth: true }
+                                        }
+                                        // The count and its cost on a row of their own: one row ran past the right edge
+                                        // of the Pi's screen (owner 2026-11-30).
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 12
 
                                             Label { text: qsTr("Subunit Count in Parent:") }
                                             TextField {
@@ -2091,6 +2098,7 @@ Item {
                                                     }
                                                 }
                                             }
+                                            Item { Layout.fillWidth: true }
                                         }
                                         // What it's linked to: the box's name and price (or that no item has that UPC).
                                         Label {

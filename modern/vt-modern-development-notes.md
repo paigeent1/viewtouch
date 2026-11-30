@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 15:39 ET — Bob (Claude) — Menu Builder: Parent / Child Packaging on two rows (fits the screen)
+- **What:** Tablet app: changed. Server: changed. Item card: Parent Master UPC + Units on one row, Subunit Count in Parent + Compute Subunit Cost on the next; the one row ran past the right edge of BHDAN's screen.
+- **Why:** Owner 2026-11-30 3:39 PM (photo): 'Right margin past screen' (Compute Subunit Cost cut off).
+- **Files:** `modern/ui/qml/WidgetMenuBuilder.qml`
+
 ### 2026-11-30 15:38 ET — Bob (Claude) — Mass Updates: touch a description for the item's card
 - **What:** Tablet app: changed. Server: changed. WidgetMassUpdates.qml: the Description cell is underlined like Cost / Price; touching it opens that item's card in the Menu Builder (menuBuilderOpen + menuBuilderFromCoach, jumpTo menu-builder). Mass Updates… on the Menu Builder goes back.
 - **Why:** Owner 2026-11-30 3:38 PM: 'how do I get to item screen from here' (from Mass Updates).
