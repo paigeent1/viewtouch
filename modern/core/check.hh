@@ -274,6 +274,9 @@ struct CheckEvent {
                         // | reopen | transfer | move | merge | unpay | undiscount
     Money amount;       // what it was worth: the item voided, the discount, the payment taken back
     std::string reason; // why (a void's or comp's reason, from the store's list)
+    // A discount's payment: its amount kept to what that discount takes off now (a percent off the sale grows
+    // with items rung after it; owner 2026-11-30: the exceptions report showed only the first item's 10%).
+    std::int64_t paymentId = 0;
 
     bool operator==(const CheckEvent &) const = default;
 };

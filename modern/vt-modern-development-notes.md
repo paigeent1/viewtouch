@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 18:55 ET — Bob (Claude) — Exceptions: a discount's amount is what it takes off now
+- **What:** Tablet app: no change. Server: changed. CheckEvent::paymentId (JSON 'paymentId'): set on the discount event of a tender discount, item / subtotal percent (discountPercent), and typed custom discount. PosService::changed() keeps each such event's amount to Totals::discountBy for its payment while the check is open, so the Exceptions report, EOD exception slips and Exceptions search show the discount actually taken. Test in test_transfers.cpp.
+- **Why:** Owner 2026-11-30 6:54 PM: 'why does the exception report only show the discount on the cigar box?' The SUBTOTAL 10% was noted at $24.00 when only the cigar was rung; the carton rung after took it to $38.20 on the check.
+- **Files:** `modern/app/pos_json.cpp`, `modern/app/pos_service.cpp`, `modern/core/check.hh`, `modern/tests/test_transfers.cpp`
+- **Next person must know:** Checks closed before this keep the amount noted when the discount was pressed (check #123 still shows $24.00).
+
 ### 2026-11-30 18:51 ET — Bob (Claude) — Cigarettes are never discounted (a check discount left a carton in)
 - **What:** Tablet app: no change. Server: changed. PosService::stampNewLine: a new line is No discounts when it's a carton (CTN / CARTON), its item's category name has 'cigarette' in it, or that category is marked No discounts, whatever the item's own setting (the ILSA sync's items had it off). Percent / dollar check discounts, staff meals and preferential prices then leave cigarettes out (Totals::discountable). Test in test_transfers.cpp.
 - **Why:** Owner 2026-11-30 6:50 PM: BHDAN check #123 (4:59 PM, card): 10% off the check took $38.20 off MACAN 68 ROB BX20 $239.99 + MARLBORO BLK BX CTN $141.99; ILSA took $24.00 (the cigar only). 'cigarettes are never discounted!' The $14.20 was the whole day's difference with ILSA.

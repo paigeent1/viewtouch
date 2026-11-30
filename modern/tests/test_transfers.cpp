@@ -501,3 +501,22 @@ TEST_CASE("Cigarettes are never discounted: a cigarette category's items, whatev
     CHECK_FALSE(c.lines.at(1).noDiscount);
     CHECK(c.totals(bh.shared()->settings.tax).discountable.cents() == 1000);   // the cigar only
 }
+
+TEST_CASE("A percent off the sale: its exception amount follows the items rung after it", "[discounts][exceptions]")
+{
+    app::PosData d = store("BH", "HCA", true);
+    d.settings.askReasons = false;
+    core::MenuItem cigar = retailItem("robusto", "ROBUSTO TEST", "077777000038", 1000, 6.25);
+    cigar.family = "cigars";
+    d.menu.push_back(cigar);
+    PosService bh(std::move(d), nullptr);
+    REQUIRE(bh.loginWithPin(u"1234"_s));
+    REQUIRE(bh.startCheck(core::CheckType::Quick));
+    core::Check &c = bh.shared()->open.begin()->second;
+    REQUIRE(bh.addItem(u"robusto"_s));
+    REQUIRE(bh.discountPercent(1000, false));   // SUBTOTAL DISCOUNT 10%
+    REQUIRE(bh.addItem(u"robusto"_s));
+    const auto ev = std::ranges::find(c.events, std::string("discount"), &core::CheckEvent::kind);
+    REQUIRE(ev != c.events.end());
+    CHECK(ev->amount.cents() == 200);   // 10% of both, not of the first only
+}

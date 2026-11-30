@@ -925,6 +925,14 @@ void PosService::changed(Check &check)
     applySystemDiscounts(check);   // money off by how many are on it (pos_system_discounts.cpp)
     applyCustomerPricing(check);   // a customer's own prices (pos_customer_price.cpp)
     applyTaxExempt(check);         // a tax-exempt customer: no tax but on cigarettes (same file)
+    // Each discount's exception event: what it takes off now (a percent off the sale covers items rung after it).
+    if (check.status == CheckStatus::Open && std::ranges::any_of(check.events, [](const CheckEvent &e) { return e.paymentId != 0; })) {
+        const Totals t = check.totals(s_->settings.tax);
+        for (CheckEvent &e : check.events)
+            if (e.kind == "discount" && e.paymentId != 0)
+                if (const auto it = t.discountBy.find(e.paymentId); it != t.discountBy.end())
+                    e.amount = it->second;
+    }
     if (s_->sink)
         s_->sink->saveCheck(check);
     emit checkChanged();
@@ -2445,7 +2453,10 @@ bool PosService::tender(const QString &tenderId, std::optional<std::int64_t> amo
     emit entryChanged();
     const Totals after = c->totals(s_->settings.tax);
     if (t->kind == TenderKind::Discount)   // for the audit trail and the exceptions report
+    {
         noteEvent(*c, tr("Discount: %1").arg(qs(t->name)), "discount", after.discounts - before.discounts, takeReason());
+        c->events.back().paymentId = c->payments.back().id;
+    }
     if (after.change.cents() > 0)
         emit notice(tr("Change due: %1").arg(format(after.change)));
     else
@@ -2508,6 +2519,7 @@ bool PosService::discountPercent(qint64 percentBp, bool item)
     emit entryChanged();
     const Totals after = c->totals(s_->settings.tax);
     noteEvent(*c, tr("Discount: %1").arg(qs(t.name)), "discount", after.discounts - before.discounts, takeReason());
+    c->events.back().paymentId = p.id;
     emit notice(tr("%1: %2 off").arg(qs(t.name), format(after.discounts - before.discounts)));
     changed(*c);
     return true;
@@ -2546,6 +2558,7 @@ bool PosService::customDiscount(bool percent)
     emit entryChanged();
     const Totals after = c->totals(s_->settings.tax);
     noteEvent(*c, tr("Discount: %1").arg(qs(t.name)), "discount", after.discounts - before.discounts, takeReason());
+    c->events.back().paymentId = p.id;
     emit notice(tr("%1 applied").arg(qs(t.name)));
     changed(*c);
     return true;
