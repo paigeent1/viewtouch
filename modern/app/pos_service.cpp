@@ -311,12 +311,68 @@ const PosService::CodeIndex &PosService::codeIndex() const
 }
 
 namespace {
+char upcCheck(const std::string &eleven)
+{
+    int sum = 0;
+    for (int i = 0; i < 11; ++i)
+        sum += (eleven[10 - i] - '0') * (i % 2 == 0 ? 3 : 1);
+    return char('0' + (10 - sum % 10) % 10);
+}
+
+// A UPC-E (the short code on a cigarette pack: "0 287842 1") as its UPC-A, the 12 digits it stands for
+// (BHDAN 2026-11-30: a Parliament pack came up not on file, its item has 028200007841). A scanner sends
+// it as 8 digits (number system, 6, check digit), 7 (no check digit) or 6 (the middle only).
+std::string upcEToA(const std::string &code)
+{
+    std::string ns = "0", x;
+    char check = 0;
+    if (code.size() == 8 && (code[0] == '0' || code[0] == '1')) {
+        ns = code.substr(0, 1);
+        x = code.substr(1, 6);
+        check = code[7];
+    } else if (code.size() == 7 && (code[0] == '0' || code[0] == '1')) {
+        ns = code.substr(0, 1);
+        x = code.substr(1, 6);
+    } else if (code.size() == 6) {
+        x = code;
+    } else {
+        return {};
+    }
+    std::string maker, product;
+    switch (x[5]) {
+    case '0': case '1': case '2':
+        maker = std::string() + x[0] + x[1] + x[5] + "00";
+        product = std::string("00") + x[2] + x[3] + x[4];
+        break;
+    case '3':
+        maker = std::string() + x[0] + x[1] + x[2] + "00";
+        product = std::string("000") + x[3] + x[4];
+        break;
+    case '4':
+        maker = std::string() + x[0] + x[1] + x[2] + x[3] + "0";
+        product = std::string("0000") + x[4];
+        break;
+    default:
+        maker = x.substr(0, 5);
+        product = std::string("0000") + x[5];
+    }
+    const std::string eleven = ns + maker + product;
+    const char want = upcCheck(eleven);
+    if (check && check != want)
+        return {};   // not a UPC-E after all
+    return eleven + want;
+}
+
 // The barcode a scanner's other reading of `scanned` is stored as (PosService::sameBarcode): a
-// UPC-A read as an EAN-13 (0 in front), either way round, or a UPC-A without its check digit.
+// UPC-A read as an EAN-13 (0 in front), either way round, a UPC-A without its check digit, or a UPC-E
+// (its UPC-A, and that with a 0 in front).
 std::vector<std::string> otherReadings(const std::string &scanned)
 {
     if (scanned.empty() || !std::ranges::all_of(scanned, [](char ch) { return ch >= '0' && ch <= '9'; }))
         return {};
+    if (scanned.size() >= 6 && scanned.size() <= 8)
+        if (const std::string a = upcEToA(scanned); !a.empty())
+            return {a, "0" + a};
     if (scanned.size() == 13 && scanned[0] == '0')
         return {scanned.substr(1)};
     if (scanned.size() == 12)
@@ -395,6 +451,13 @@ QStringList PosService::barcodeList(const QString &text)
     return out;
 }
 
+std::string PosService::upcEAsA(const std::string &code)
+{
+    if (code.size() < 6 || code.size() > 8 || !std::ranges::all_of(code, [](char ch) { return ch >= '0' && ch <= '9'; }))
+        return {};
+    return upcEToA(code);
+}
+
 bool PosService::sameBarcode(const std::string &stored, const std::string &scanned)
 {
     if (stored.empty() || scanned.empty())
@@ -411,6 +474,11 @@ bool PosService::sameBarcode(const std::string &stored, const std::string &scann
         return scanned.compare(1, 12, stored) == 0;
     if (stored.size() == 13 && scanned.size() == 12 && stored[0] == '0')
         return stored.compare(1, 12, scanned) == 0;
+    // A UPC-E scanned (6 to 8 digits): the UPC-A it stands for (stored as 12, or 13 with a 0 in front).
+    if (scanned.size() >= 6 && scanned.size() <= 8 && (stored.size() == 12 || stored.size() == 13)) {
+        if (const std::string a = upcEToA(scanned); !a.empty())
+            return stored == a || stored == "0" + a;
+    }
     // 11 digits: a UPC-A without its check digit.
     if (scanned.size() == 11 && stored.size() == 12 && stored.compare(0, 11, scanned) == 0) {
         int sum = 0;

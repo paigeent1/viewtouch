@@ -719,6 +719,8 @@ public:
     // another way (13 digits with a 0 in front: a scanner reading it as an
     // EAN-13; 11 digits: the check digit left off).
     static bool sameBarcode(const std::string &stored, const std::string &scanned);
+    // A UPC-E (6, 7 or 8 digits, as a scanner sends it) as the 12-digit UPC-A it stands for; "" if it isn't one.
+    static std::string upcEAsA(const std::string &code);
     // An item's place in the label tree below its category: brand, then product group, sub group (when it
     // has them). The Labels screen's tree and Menu Builder's tree of a price book department.
     static QStringList labelPathBelowCategory(const core::MenuItem &m);
@@ -2302,7 +2304,9 @@ private:
     core::recv::Line recvLineFor(const core::MenuItem &m, double perUom, const QString &vendorId) const;
     bool recvAddCode(const std::string &itemId, const QString &code);
     void recvLearn(const core::recv::Receipt &r);
-    void recvSlip(const core::recv::Receipt &r, const core::recv::Totals &t, std::optional<std::int64_t> off);
+    // edit: a received invoice changed (its slip says what changed).
+    void recvSlip(const core::recv::Receipt &r, const core::recv::Totals &t, std::optional<std::int64_t> off,
+                  const core::recv::Edit *edit = nullptr);
     void recvKeep(core::recv::Receipt r);
     static std::string recvCodeKey(const core::recv::FileLine &f);
     void recvApplySavedMap(const core::Vendor &vendor);

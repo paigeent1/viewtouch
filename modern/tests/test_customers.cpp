@@ -655,6 +655,13 @@ TEST_CASE("Price book: maker, product group, sub group and department group; fil
     CHECK(pos.itemForCode(u"0016165009116"_s, true).isEmpty());   // a typed item number: exact only
     CHECK(PosService::sameBarcode("0016165009116", "016165009116"));   // stored as EAN-13, scanned as UPC-A
     CHECK_FALSE(PosService::sameBarcode("016165009116", "01616500911X"));
+    // A UPC-E as the scanner sends it (BHDAN 2026-11-30, Parliament: "0 287842 1" is 028200007841).
+    CHECK(PosService::sameBarcode("028200007841", "02878421"));    // 8 digits
+    CHECK(PosService::sameBarcode("028200007841", "0287842"));     // no check digit
+    CHECK(PosService::sameBarcode("028200007841", "287842"));      // the middle only
+    CHECK(PosService::sameBarcode("0028200007841", "02878421"));   // stored as EAN-13
+    CHECK_FALSE(PosService::sameBarcode("028200007841", "02878429"));   // a wrong check digit
+    CHECK_FALSE(PosService::sameBarcode("028200007841", "02878431"));
 
     // Item Look Up and Labels: found by name; an item added later is found too (the list is made again).
     REQUIRE(pos.findRetailLabels(u"zen"_s));

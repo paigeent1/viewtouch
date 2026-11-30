@@ -628,4 +628,31 @@ TEST_CASE("Receive retail: a slip when an invoice is received, on the printer ch
     pos.shared()->settings.receivingSlip = "office";   // a printer by id
     receiveOne(pos, u"S-3"_s);
     CHECK(printer.reports.back().second == "office");
+
+    // Changed after receiving: an "Invoice changed" slip, what was and what is.
+    const std::int64_t id = pos.retailReceipts().back().id;
+    REQUIRE(pos.recvOpen(u"list"_s));
+    REQUIRE(pos.recvShowReceived(id));
+    REQUIRE(pos.recvEditReceived(id));
+    REQUIRE(pos.recvSetLine(0, {{u"qty"_s, u"2"_s}}));
+    REQUIRE(pos.recvReceive(true));
+    const core::Report &changed = printer.reports.back().first;
+    CHECK(changed.title == "Invoice changed");
+    CHECK(reportHas(changed, "S-3"));
+    CHECK(reportHas(changed, "1 -> 2"));
+    CHECK(reportHas(changed, "$12.00"));
+}
+
+TEST_CASE("Receive retail: a pack's UPC-E scanned finds the item by its UPC-A", "[receiving]")
+{
+    app::PosData data = store();
+    data.menu.push_back(retailItem("parl", "PARLIAMENT LT BX", "028200007841", 1703, 10.0));
+    PosService pos(std::move(data), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    CHECK(pos.itemForCode(u"02878421"_s).value(u"id"_s) == u"parl"_s);   // at the register
+    REQUIRE(pos.recvOpen(u"receive"_s));
+    REQUIRE(pos.recvSetHeader({{u"vendor"_s, u"acme-n"_s}, {u"invoice"_s, u"E-1"_s}, {u"date"_s, u"11/30/2026"_s}}));
+    REQUIRE(pos.recvScan(u"02878421"_s));
+    REQUIRE(lines(pos).size() == 1);
+    CHECK(lines(pos)[0].toMap()[u"itemId"_s].toString() == u"parl"_s);
 }

@@ -353,6 +353,14 @@ PosService::RecvFound PosService::recvResolve(const QString &code, const QString
         f.item = &s_->menu[std::size_t(at)];
         return f;
     }
+    // A pack's UPC-E (8 digits from the scanner): the UPC-A on file (BHDAN 2026-11-30).
+    if (const std::string a = upcEAsA(c); !a.empty()) {
+        for (const std::string &k : {a, "0" + a})
+            if (const std::int64_t at = x.upc.find(k); at >= 0) {
+                f.item = &s_->menu[std::size_t(at)];
+                return f;
+            }
+    }
     if (const VendorItem *v = vendorItemByNumber(ss(vendorId), c)) {
         f.vendorItem = v;
         if (const MenuItem *m = findItem(qs(v->itemId)); m && !v->itemId.empty())
@@ -1185,7 +1193,7 @@ bool PosService::recvConfirmCancel()
 // Receive: the invoice finished, its stock on hand. Not tying out (or no total typed) asks first; the same
 // vendor and invoice # received before offers to open that one and add to it.
 // The slip when an invoice is received (PosSettings::receivingSlip, owner 2026-11-30).
-void PosService::recvSlip(const Receipt &r, const recv::Totals &t, std::optional<std::int64_t> off)
+void PosService::recvSlip(const Receipt &r, const recv::Totals &t, std::optional<std::int64_t> off, const recv::Edit *edit)
 {
     const std::string &where = s_->settings.receivingSlip;
     if (where.empty() || !s_->printer)
@@ -1194,13 +1202,21 @@ void PosService::recvSlip(const Receipt &r, const recv::Totals &t, std::optional
     const auto money = [&](std::int64_t cents) { return ss(format(Money::fromCents(cents))); };
     core::Report slip;
     slip.id = "invoice-received";
-    slip.title = ss(tr("Invoice received"));
+    slip.title = edit ? ss(tr("Invoice changed")) : ss(tr("Invoice received"));
     slip.subtitle = ss(QDateTime::currentDateTime().toString(u"ddd MMM d, h:mm AP"_s));
     slip.columns = {"", ""};
     slip.line({ss(tr("Vendor")), r.vendorName});
     slip.line({ss(tr("Invoice #")), r.invoice});
     slip.line({ss(tr("Invoice date")), ss(QDate::fromString(qs(r.date), Qt::ISODate).toString(u"M/d/yyyy"_s))});
-    slip.line({ss(tr("Received by")), user() ? user()->name : ss(terminal_)});
+    slip.line({edit ? ss(tr("Changed by")) : ss(tr("Received by")), user() ? user()->name : ss(terminal_)});
+    if (edit) {   // what changed: the totals before and after, each line changed
+        slip.line({ss(tr("Received first by")), r.by});
+        slip.line({ss(tr("Total was")), money(edit->totalBefore)});
+        slip.line({ss(tr("Units were")), ss(qtyText(edit->unitsBefore))});
+        for (const recv::EditLine &l : edit->lines)
+            slip.line({"   " + l.name + ": " + ss(qtyText(l.qtyBefore)) + " -> " + ss(qtyText(l.qtyAfter)),
+                       money(l.extAfter - l.extBefore)});
+    }
     slip.line({ss(tr("At")), ss(terminal_)});
     int items = 0;
     for (const Line &l : r.lines)
@@ -1284,7 +1300,7 @@ bool PosService::recvReceive(bool anyway)
     const recv::Totals t = r.totals();
     const auto off = r.offBy();
     recvKeep(r);
-    recvSlip(r, t, off);
+    recvSlip(r, t, off);   // (as received)
     logChange(tr("Inventory"), tr("Invoice #%1 from %2").arg(qs(r.invoice), qs(r.vendorName)), tr("Received"), QString(),
               tr("%1 units in stock, invoice %2").arg(qtyText(t.units), format(Money::fromCents(t.total))));
     const QString done = !off ? tr("Invoice #%1 from %2 received: %3 units in stock, %4.").arg(qs(r.invoice), qs(r.vendorName), qtyText(t.units), format(Money::fromCents(t.total)))
@@ -1362,6 +1378,7 @@ bool PosService::recvFinishEdit()
                     moved += n;
                 }
         }
+        recvSlip(now_, now_.totals(), now_.offBy(), &e);
         now_.edits.push_back(e);
         *it = now_;
         if (s_->sink)
