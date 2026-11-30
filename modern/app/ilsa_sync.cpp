@@ -218,7 +218,7 @@ void IlsaSync::run(bool byHand)
     QPointer<IlsaSync> self(this);
     const QString synced = firstLineOf(QDir(logDir_).filePath(u"last-synced.txt"_s));
     // The tools and the 30 MB file on a worker thread: the screen keeps going.
-    QThreadPool::globalInstance()->start([self, synced, byHand] {
+    QThreadPool::globalInstance()->start([self, synced, byHand, logDir = logDir_] {
         QString out, error, exported;
         QVariantMap file;
         const int pulled = runTool(u"vt-ilsa-pricebook"_s, {u"--exit-status"_s}, 5 * 60 * 1000, &out);
@@ -242,23 +242,39 @@ void IlsaSync::run(bool byHand)
             const QString book = QDir::home().filePath(u"ilsa-pricebook/latest"_s);
             if (!file.isEmpty() && QFileInfo::exists(book + u"/PRC_ADJ.csv"_s)) {
                 QString bdOut;
-                if (runTool(u"vt-ilsa-buydowns"_s, {book}, 5 * 60 * 1000, &bdOut) == 0) {
-                    const QFileInfoList made = QDir(QDir::home().filePath(u"ilsa-buydowns"_s))
-                                                   .entryInfoList({u"*.vtbuydowns.json"_s}, QDir::Files, QDir::Time);
-                    if (QFile b(made.isEmpty() ? QString() : made.first().absoluteFilePath()); b.open(QIODevice::ReadOnly))
-                        file.insert(u"ilsaBuydowns"_s, QJsonDocument::fromJson(b.readAll()).object().toVariantMap());
-                }
+                runTool(u"vt-ilsa-buydowns"_s, {book}, 5 * 60 * 1000, &bdOut);
             }
         }
-        QMetaObject::invokeMethod(self, [self, file, exported, error, byHand] {
+        // The newest buydown file in ~/ilsa-buydowns not applied yet: made above, or put there from another
+        // store (owner 2026-11-30: "push buydowns to hca. I am not there").
+        QVariantMap buydowns;
+        QString buydownStamp;
+        if (error.isEmpty()) {
+            const QFileInfoList made = QDir(QDir::home().filePath(u"ilsa-buydowns"_s))
+                                           .entryInfoList({u"*.vtbuydowns.json"_s}, QDir::Files, QDir::Time);
+            if (!made.isEmpty()) {
+                buydownStamp = made.first().fileName() + u' ' + QString::number(made.first().lastModified().toSecsSinceEpoch());
+                if (QFile b(made.first().absoluteFilePath());
+                    buydownStamp != firstLineOf(QDir(logDir).filePath(u"buydowns-applied.txt"_s)) && b.open(QIODevice::ReadOnly))
+                    buydowns = QJsonDocument::fromJson(b.readAll()).object().toVariantMap();
+            }
+        }
+        QMetaObject::invokeMethod(self, [self, file, exported, error, byHand, buydowns, buydownStamp] {
             if (!self)
                 return;
-            if (!error.isEmpty())
+            if (!error.isEmpty()) {
                 self->finish(error, true);
-            else if (file.isEmpty())
-                self->finish(tr("No new price book."), false);
-            else
-                self->apply(file, exported, byHand);
+            } else if (file.isEmpty()) {
+                if (!self->pos_ || (!byHand && !self->on()))
+                    self->finish(tr("Off."), false);
+                else
+                    self->finish(tr("No new price book.") + self->applyBuydowns(buydowns, buydownStamp), false);
+            } else {
+                QVariantMap withBuydowns = file;
+                withBuydowns.insert(u"ilsaBuydowns"_s, buydowns);
+                withBuydowns.insert(u"ilsaBuydownStamp"_s, buydownStamp);
+                self->apply(withBuydowns, exported, byHand);
+            }
         });
     });
 }
@@ -287,12 +303,8 @@ void IlsaSync::apply(const QVariantMap &file, const QString &exported, bool byHa
     QVariantMap withLast = file;
     withLast.insert(u"lastLinks"_s, lastLinks);
     const QVariantMap result = pos_->syncPriceBook(withLast);
-    QString buydownLine;
-    if (result.value(u"ok"_s).toBool() && file.contains(u"ilsaBuydowns"_s)) {
-        const QVariantMap bd = pos_->buydownImportIlsa(file.value(u"ilsaBuydowns"_s).toMap(), true)
-                                   ? QVariantMap{{u"ok"_s, true}} : QVariantMap{};
-        buydownLine = bd.isEmpty() ? tr("; buydowns not read") : tr("; buydowns from ILSA brought up to date");
-    }
+    const QString buydownLine = result.value(u"ok"_s).toBool()
+        ? applyBuydowns(file.value(u"ilsaBuydowns"_s).toMap(), file.value(u"ilsaBuydownStamp"_s).toString()) : QString();
     if (result.value(u"ok"_s).toBool()) {
         QDir().mkpath(logDir_);
         if (QFile f(dir.filePath(u"links.json"_s)); f.open(QIODevice::WriteOnly | QIODevice::Truncate))
@@ -309,6 +321,18 @@ void IlsaSync::apply(const QVariantMap &file, const QString &exported, bool byHa
     if (stamp.open(QIODevice::WriteOnly | QIODevice::Truncate))
         stamp.write((exported + u'\n').toUtf8());
     finish(line + buydownLine, false);   // writeLogs wrote its line
+}
+
+QString IlsaSync::applyBuydowns(const QVariantMap &buydowns, const QString &stamp)
+{
+    if (buydowns.isEmpty() || !pos_)
+        return {};
+    if (!pos_->buydownImportIlsa(buydowns, true))
+        return tr("; buydowns not read");
+    QDir().mkpath(logDir_);
+    if (QFile f(QDir(logDir_).filePath(u"buydowns-applied.txt"_s)); f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        f.write((stamp + u'\n').toUtf8());
+    return tr("; buydowns from ILSA brought up to date");
 }
 
 void IlsaSync::finish(const QString &result, bool logIt)

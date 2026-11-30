@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 14:49 ET — Bob (Claude) — ILSA sync applies the newest buydown file once, new book or not
+- **What:** Tablet app: no change. Server: changed. Each ILSA sync run (every 15 min, or Sync now) applies the newest ~/ilsa-buydowns/*.vtbuydowns.json not applied yet (name + time in ~/ilsa-sync/buydowns-applied.txt), even when there's no new price book; bySync, so nobody has to be signed in. A file copied to HCA from BHDAN is picked up by itself.
+- **Why:** Owner 2026-11-30 2:47 PM: 'push buydowns to hca. I am not there' (nobody at HCA to press Import…).
+- **Files:** `modern/app/ilsa_sync.cpp`, `modern/app/ilsa_sync.hh`
+- **Next person must know:** Copy BHDAN's file: scp ~/ilsa-buydowns/<newest> pi@HCA:ilsa-buydowns/ (OTHER_STORES has HCA's address).
+
 ### 2026-11-30 14:45 ET — Bob (Claude) — ILSA sync brings ILSA's buydowns to every store
 - **What:** Tablet app: no change. Server: changed. ILSA computer: tools/ilsa-windows/ViewTouch_ILSA_Sync.ps1 also exports PRC_ADJ and PRCNAMEADJ with the price book. IlsaSync (each Pi's): when the book has PRC_ADJ.csv, runs vt-ilsa-buydowns on ~/ilsa-pricebook/latest and applies the newest ~/ilsa-buydowns file with buydownImportIlsa(file, bySync=true) (no sign-in or price book PIN for the sync itself; changed by 'ILSA sync'): added, or replaced by ILSA ID, ended ones left out. The run's line ends '; buydowns from ILSA brought up to date'.
 - **Why:** Owner 2026-11-30 2:43 PM: 'Get HCA synced to bhdan on pricebook and buydowns.' HCA already syncs ILSA's price book itself (31,689 items, the same 12,601 carton / box links), but had 0 buydowns.

@@ -53,6 +53,8 @@ private:
     void run(bool byHand);
     void apply(const QVariantMap &file, const QString &exported, bool byHand);
     void finish(const QString &result, bool logIt);
+    // The ILSA buydowns (a vt-ilsa-buydowns file) into the store's; stamp noted so the file is applied once.
+    QString applyBuydowns(const QVariantMap &buydowns, const QString &stamp);
 
     PosService *pos_;
     QTimer timer_;
