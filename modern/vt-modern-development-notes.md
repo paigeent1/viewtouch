@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-11-30 16:46 ET — Bob (Claude) — Mass Updates -> item card: opens the item, not the mode choice
+- **What:** Tablet app: changed. Server: changed. WidgetMenuBuilder.qml: an item sent to open (menuBuilderOpen) before the item list has loaded is now found by id as well as name when the list arrives, and with menuBuilderFromCoach it skips the mode choice (waitingDirect: choosingScope false, builderScope from the item).
+- **Why:** Owner 2026-11-30 4:38 PM (video): touching a description in Mass Updates opened the Menu Builder's 'Choose Menu Builder Mode' screen, not the item. The 31,000 items weren't loaded yet; the wait matched names only.
+- **Files:** `modern/ui/qml/WidgetMenuBuilder.qml`
+
 ### 2026-11-30 16:35 ET — Bob (Claude) — Tax exempt customers: resale, nonprofit, out of state (never cigarettes)
 - **What:** Tablet app: changed. Server: changed. Customer record: taxExempt ('resale' | 'nonprofit' | 'outOfState'), taxExemptCert, taxExemptExpires (YYYY-MM-DD, blank never); set by a manager on the customer form (certificate required; logged in the change log); synced to the other stores (customer_sync fields). PosService::applyTaxExempt (in changed(), pos_customer_price.cpp): while that customer is on an open check and the certificate is good, each line but cigarettes (a category named *cigarette*, or a carton) is sold without tax: OrderLine::exemptFrom keeps its class, taxClass None meanwhile; put back when the customer comes off or it has expired. Check::taxExempt / taxExemptCert. One 'taxExempt' event a check with the tax not charged (kept up to date): Exceptions report section 'Tax exempt sales (tax not charged)', the EOD exception slips ('tax exempt'). Sales Summary: 'Tax exempt sales, resale (n)' etc. after the tax lines. Test in test_transfers.cpp.
 - **Why:** Owner 2026-11-30 4:28 PM: 'where are we on tax exempt sales?' (none built). Answers: exempt customer on file; resale, nonprofits / churches and out of state, all tied to a customer; cigarettes never exempt (sales tax prepaid at the distributor); on the EOD exception report and a tax report total.

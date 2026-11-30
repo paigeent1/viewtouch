@@ -280,9 +280,10 @@ Item {
         const open = zone && zone.controller ? zone.controller.take("menuBuilderOpen") : undefined
         if (open) {
             const i = allItems.find(x => x.id === open || x.name.toLowerCase() === String(open).toLowerCase())
+            const direct = zone.controller.take("menuBuilderFromCoach") === true
             if (i) {
-                // From the profit coach (Change the Price…, Open It): straight to the item, in its mode.
-                if (zone.controller.take("menuBuilderFromCoach") === true) {
+                // From the profit coach (Change the Price…, Open It), Mass Updates: straight to the item, in its mode.
+                if (direct) {
                     choosingScope = false
                     builderScope = scopeOfItem(i)
                 }
@@ -292,7 +293,8 @@ Item {
                 const price = zone.controller.take("menuBuilderPrice")
                 if (price !== undefined) set("price", String(price))
             } else {
-                waitingFor = String(open)   // not here yet: opened when it is
+                waitingFor = String(open)   // not here yet (31,000 items still coming): opened when it is
+                waitingDirect = direct
             }
             return
         }
@@ -723,6 +725,7 @@ Item {
     }
     // A new item, once saved, is the one shown.
     property string waitingFor: ""
+    property bool waitingDirect: false   // straight to it, in its mode, past the mode choice
     // Duplicate: the item that wasn't there before is the one shown.
     property var idsBefore: null
     property string syncPrice: ""
@@ -743,9 +746,15 @@ Item {
         }
         if (waitingFor === "")
             return
-        const added = allItems.find(i => i.name.toLowerCase() === waitingFor.toLowerCase())
+        // (By id too: Mass Updates sends the item's id; owner 2026-11-30, it showed the mode choice instead.)
+        const added = allItems.find(i => i.id === waitingFor || i.name.toLowerCase() === waitingFor.toLowerCase())
         if (added) {
             waitingFor = ""
+            if (waitingDirect) {
+                waitingDirect = false
+                choosingScope = false
+                builderScope = scopeOfItem(added)
+            }
             categoryId = added.family
             const backToSingle = boxFirst
             editItem(added)
