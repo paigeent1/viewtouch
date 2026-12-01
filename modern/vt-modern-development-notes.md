@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 10:04 ET — Bob (Claude) — Tablets wait 30 s for a quiet server (guest-screen video stalls)
+- **What:** Tablet app: changed. Server: no change. RemoteSession silentMs_ 10 s -> 30 s: a tablet reconnects only after 30 s without hearing from the server.
+- **Why:** Owner 2026-12-01: BHDAN 1 kept dropping ('the server was silent for 10-11 s'). BHDAN's log: each drop right after the guest screen starts IMG_4685.mp4 (1080p, 'No HW decoder found'); ~20% of video starts drop a tablet in both the 11-30 run (20 of 108, before any focus grabs) and today's (159 of 689). Not the 11-30 focus change.
+- **Files:** `modern/net/remote_session.hh`
+- **Next person must know:** The real fix: starting a guest-screen video shouldn't stall the server's thread for ~10 s (Qt 6.12 FFmpeg, software decode). Not yet known whether it predates Qt 6.12 (11-25). Owner may move the video off as a test.
+
 ### 2026-12-01 09:43 ET — Bob (Claude) — Label Utility no longer pulled behind the register
 - **What:** Tablet app: changed. Server: changed. Main.qml focusWatch takes the keyboard back to the register's window only when it's not the Label Utility that has it (LayoutController::labelUtilityOpen, pgrep vt[_-]label[_-]utility, asked only when another program is in front). The 11-30 scanner fix had it raise the register every 2 s over any window, so the utility seemed to crash (it was hidden behind, still running: the terminal launch 'hung').
 - **Why:** Owner 2026-12-01 9:38 AM: 'label utility is working on tablet but crashes on the main screen when launched'; run from a terminal it printed nothing and kept running.

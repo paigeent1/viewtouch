@@ -313,7 +313,9 @@ private:
     void startDownload(const UpdateTicket &ticket);
     void openUpdate();
     static bool silentInstall();   // Android, the device owner (Updater.kt): installs asking no one
-    qint64 silentMs_ = 10'000;   // a server that pings, heard from no longer than this: gone
+    // A server that pings, heard from no longer than this: gone. 30 s (was 10): BHDAN goes quiet ~10 s each time
+    // the guest screen starts a video, and dropped BHDAN 1 ~20% of those times (owner 2026-12-01).
+    qint64 silentMs_ = 30'000;
     qint64 heard_ = 0;           // when the server last said anything
     qint64 lastWatch_ = 0;       // the watchdog's last look (a long gap: this app was asleep)
     QString lastDrop_;           // why the connection was lost (told to the server on the way back)
