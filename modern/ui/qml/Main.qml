@@ -165,7 +165,9 @@ ApplicationWindow {
         onTriggered: {
             // The register's window lost the keyboard (to the guest screen's window, say): the scanner
             // types into whichever window has it (BHDAN 2026-11-30, after Open the store).
-            if (root.visible && !root.active && Qt.platform.os !== "android") {
+            // Not from the Label Utility (owner 2026-12-01: it kept vanishing behind the register, "crashed").
+            if (root.visible && !root.active && Qt.platform.os !== "android"
+                    && !(Qt.application.state !== Qt.ApplicationActive && root.controller.labelUtilityOpen())) {
                 console.info("Keyboard focus: the register's window took it back from",
                              Qt.application.state === Qt.ApplicationActive ? "another ViewTouch window" : "outside ViewTouch")
                 root.requestActivate()

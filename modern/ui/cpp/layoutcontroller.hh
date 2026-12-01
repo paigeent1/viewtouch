@@ -116,6 +116,8 @@ public:
     Q_INVOKABLE QVariantMap siteSettings() const;
     // Saves what's given (siteName, serverAddr, serverPort, scanner, scannerBaud, tablets). Admins.
     Q_INVOKABLE bool saveSiteSettings(const QVariantMap &values);
+    // A program ViewTouch opened beside it (the Label Utility) is running: the register leaves the keyboard to it.
+    Q_INVOKABLE bool labelUtilityOpen() const;
     // A site tool, in the background (the status line says how it went). Admins.
     //   check-tablets, push-tablets, scan-tvs, learn-touch, guest-on, guest-off, restart,
     //   touch-map (tie each touchscreen to its monitor again), register:<output> (that monitor is the

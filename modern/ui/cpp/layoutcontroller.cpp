@@ -248,6 +248,11 @@ void LayoutController::screenOn()
     setStatus(tr("Type your PIN to go on"));
 }
 
+bool LayoutController::labelUtilityOpen() const
+{
+    return QProcess::execute(u"pgrep"_s, {u"-f"_s, u"vt[_-]label[_-]utility"_s}) == 0;
+}
+
 void LayoutController::idleTimeout()
 {
     // The label utility is open (by its file name or the /usr/local/bin/vt-label-utility launcher): stay logged in.

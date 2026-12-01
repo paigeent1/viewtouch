@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 09:43 ET — Bob (Claude) — Label Utility no longer pulled behind the register
+- **What:** Tablet app: changed. Server: changed. Main.qml focusWatch takes the keyboard back to the register's window only when it's not the Label Utility that has it (LayoutController::labelUtilityOpen, pgrep vt[_-]label[_-]utility, asked only when another program is in front). The 11-30 scanner fix had it raise the register every 2 s over any window, so the utility seemed to crash (it was hidden behind, still running: the terminal launch 'hung').
+- **Why:** Owner 2026-12-01 9:38 AM: 'label utility is working on tablet but crashes on the main screen when launched'; run from a terminal it printed nothing and kept running.
+- **Files:** `modern/ui/cpp/layoutcontroller.cpp`, `modern/ui/cpp/layoutcontroller.hh`, `modern/ui/qml/Main.qml`
+
 ### 2026-12-01 09:08 ET — Bob (Claude) — Z report at End of Day; discounts tallied; no item + subtotal discount together
 - **What:** Tablet app: changed. Server: changed. End of Day prints buildXReport(true): 'Z REPORT', 'Day closed and totals reset. <time>', the Sales Summary and every drawer's count (as the X report). Sales Summary: 'Discounts & comps' has how many in the column left of the amount, then '  Item discounts (items)' (items discounted) and '  Subtotal discounts (sales)' (sales), from Totals::discountBy; staff meals as before. PosService::discountClash: a subtotal discount (SUBTOTAL %, a whole-check discount tender, $ Off / % Off) is refused on a sale with an item discount, and an item discount on a sale with a subtotal discount (staff meals not counted). Tests: test_transfers, test_pos_m4 (Z REPORT), test_tax_included (amount in column 2).
 - **Why:** Owner 2026-12-01 9:06 AM (photo of the End of Day Sales Summary): rename it Z Report, 'Day closed and totals reset' at the header, tally discounts with the count left of the amount, item and subtotal discounts apart, no subtotal discount on a sale with an item discount ('This will eliminate erroneous double discounting'), and the drawer counts like the X report.
