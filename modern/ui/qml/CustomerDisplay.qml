@@ -165,9 +165,15 @@ Rectangle {
                     script: {
                         idle.next()
                         videoCap.restart()
-                        // The same video again (the only one that can show): from the start.
-                        if (slide.video && videoSlide.item)
-                            videoSlide.item.play(slide.videoUrl)
+                        // A video: played in the one player kept for the whole time (from the start); a picture or
+                        // a message: the player paused, not thrown away (owner 2026-12-01: a new player for each
+                        // video start stalled the store's server ~10 s and dropped tablets).
+                        if (videoSlide.item) {
+                            if (slide.video)
+                                videoSlide.item.play(slide.videoUrl)
+                            else
+                                videoSlide.item.rest()
+                        }
                     }
                 }
                 NumberAnimation { target: slide; property: "opacity"; to: 1; duration: 350 }
@@ -194,7 +200,8 @@ Rectangle {
                 Loader {
                     id: videoSlide
                     anchors.fill: parent
-                    active: slide.video && !idle.videoOff && !d.usePage
+                    active: !idle.videoOff && !d.usePage
+                    visible: slide.video
                     source: active ? "GuestVideoSlide.qml" : ""
                     onStatusChanged: if (status === Loader.Error) { idle.videoOff = true; fade.restart() }
                     onLoaded: {
@@ -202,7 +209,8 @@ Rectangle {
                         item.muted = Qt.binding(() => idle.quiet)
                         item.finished.connect(() => fade.restart())
                         item.failed.connect(() => idle.videoFailed())
-                        item.play(slide.videoUrl)
+                        if (slide.video)
+                            item.play(slide.videoUrl)
                     }
                 }
                 ColumnLayout {

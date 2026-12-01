@@ -139,6 +139,9 @@ if [ -n "${SERIAL_SCANNER:-}" ]; then export VT_SERIAL_SCANNER="$SERIAL_SCANNER"
 export VT_SERIAL_SCANNER_BAUD="${SERIAL_SCANNER_BAUD:-9600}"
 # May this computer become another one's standby (vt-site STANDBY_ALLOWED)? Not set: yes, as before.
 export VT_STANDBY_ALLOWED="${STANDBY_ALLOWED:-yes}"
+# The Pi 5 has no H.264 decoder in hardware: no looking for one each time a guest-screen video starts
+# (2026-12-01: each start stalled the server; "No HW decoder found"). Set to a list to try some.
+export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="${QT_FFMPEG_DECODING_HW_DEVICE_TYPES-}"
 # Its messages go to ~/.vt-run.log (the run before in ~/.vt-run.log.1): what it said if it stops.
 if [ -f "$HOME/.vt-run.log" ]; then mv -f "$HOME/.vt-run.log" "$HOME/.vt-run.log.1" || echo "Note: couldn't keep the last run's log."; fi
 BIN="$VT_BUILD/vtmodern"

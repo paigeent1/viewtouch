@@ -20,10 +20,20 @@ Item {
         if (String(player.source) === String(url) && player.playbackState === MediaPlayer.PlayingState
                 && player.position < 1500)
             return
-        player.stop()
-        player.source = url
+        if (String(player.source) === String(url)) {
+            player.position = 0   // the same file again: from the start, not opened anew
+        } else {
+            player.stop()
+            player.source = url
+        }
         player.play()
         started.restart()
+    }
+    // A picture or a message showing now: paused, the file kept open (no new player each time).
+    function rest() {
+        started.stop()
+        if (player.playbackState === MediaPlayer.PlayingState)
+            player.pause()
     }
     MediaPlayer {
         id: player

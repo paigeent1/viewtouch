@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 10:09 ET — Bob (Claude) — Guest screen: one video player kept, not a new one per video start
+- **What:** Tablet app: changed. Server: changed. CustomerDisplay.qml: the video Loader stays loaded while videos are on (active: !videoOff && !usePage; visible: slide.video), so one MediaPlayer/AudioOutput lives the whole time; a picture or message slide pauses it (GuestVideoSlide.rest()); the same file again plays from position 0 without reopening. vt-server exports QT_FFMPEG_DECODING_HW_DEVICE_TYPES empty (no hardware-decoder probing on the Pi 5). Tablets' 30 s tolerance (87e9101) stays.
+- **Why:** Owner 2026-12-01: BHDAN 1 dropped ~1 in 5 times IMG_4685.mp4 started; login sluggish. Helper's review: the network server runs on the GUI thread; since 9873dd6 (11-06) every video start built and later destroyed a whole player (file open, codec probe, audio sink) on that thread; BHDAN's move to Qt 6.12 (between 11-13 and 11-25, date never logged; its own FFmpeg and audio stack) the likely reason it's now ~10 s. Tablet timeout unchanged since the baseline; 11-22 (7c17ab6) made tablets report their drops, so they're newly visible.
+- **Files:** `modern/ui/qml/CustomerDisplay.qml`, `modern/ui/qml/GuestVideoSlide.qml`, `scripts/bin/vt-server`
+- **Next person must know:** Not confirmed which step stalls (file open/probe, audio sink, or the old player's teardown). If drops continue: run with QT_LOGGING_RULES='qt.multimedia.*=true' and a timed QT_MESSAGE_PATTERN, or gdb -p during a stall. Bigger fixes: PosServer on its own QThread, or the customer display as its own process; 720p guest videos. WidgetGuestMessages.qml has the same per-video Loader (tablet guest screens): not changed. BHDAN's Qt 6.12 date: ~/vt-backups/before-qt-6.12.0-<date>.
+
 ### 2026-12-01 10:04 ET — Bob (Claude) — Tablets wait 30 s for a quiet server (guest-screen video stalls)
 - **What:** Tablet app: changed. Server: no change. RemoteSession silentMs_ 10 s -> 30 s: a tablet reconnects only after 30 s without hearing from the server.
 - **Why:** Owner 2026-12-01: BHDAN 1 kept dropping ('the server was silent for 10-11 s'). BHDAN's log: each drop right after the guest screen starts IMG_4685.mp4 (1080p, 'No HW decoder found'); ~20% of video starts drop a tablet in both the 11-30 run (20 of 108, before any focus grabs) and today's (159 of 689). Not the 11-30 focus change.
