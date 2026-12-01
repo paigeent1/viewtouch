@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 14:34 ET — Bob (Claude) — Look Up Checks: each receipt shows from its top
+- **What:** Tablet app: changed. Server: changed. WidgetReceiptLookup.qml: the receipt preview scrolls back to the top whenever another receipt is shown.
+- **Why:** Owner 2026-12-01 2:33 PM (video): touching Rcpt #161 showed blank white paper until he scrolled it; the preview kept the previous receipt's scroll position.
+- **Files:** `modern/ui/qml/WidgetReceiptLookup.qml`
+
 ### 2026-12-01 13:58 ET — Bob (Claude) — vt-update-stores: both tablet apps of the build, or it stops
 - **What:** Tablet app: no change. Server: no change (script only). Step 2 needs ViewTouch-b<N>-arm64-v8a.apk and -armeabi-v7a.apk of this build (N = commit count of the code it installs); it downloads each into a temp folder and stops with 'Couldn't download the b<N> <abi> app' if one is missing. It used to fall back to any older file of that kind, silently, and copied that to the other stores.
 - **Why:** Owner 2026-12-01 1:57 PM: tablets stayed on 737 though both servers run 745 and HCA's are signed out. Both Pis had b745 armeabi-v7a but no b745 arm64-v8a, so every 64-bit Lenovo was told 'up to date'.

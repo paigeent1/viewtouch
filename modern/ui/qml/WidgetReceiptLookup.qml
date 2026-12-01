@@ -64,6 +64,9 @@ Item {
                                                              Math.floor(paper.width * 100 / (cols * mono.advanceWidth("0")))))
                         color: "#3b2a6b"
                         wrapMode: Text.NoWrap
+                        // Another receipt: from its top (owner 2026-12-01, video: a short receipt after a long one
+                        // showed blank paper, still scrolled down where the long one ended).
+                        onTextChanged: paper.contentY = 0
                     }
                 }
             }
