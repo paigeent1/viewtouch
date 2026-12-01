@@ -88,11 +88,20 @@ CONC=$(ask_run conclusion)
 # 2. Here.
 echo "[2/4] The apps here..."
 mkdir -p "$APKS"
+# Both apps of THIS build, or stop: an old file kept in their place told every 64-bit tablet "up to date"
+# (2026-12-01: no b745 arm64 app on either Pi). The build number is the commit count.
+BUILD=$(git -C "$VT_REPO" rev-list --count "$SHA")
 for abi in arm64-v8a armeabi-v7a; do
-    gh run download "$ID" -R "$REPO_GH" -n "ViewTouch-android-$abi" -D "$APKS" 2>/dev/null \
-        || [ -n "$(ls "$APKS"/*-"$abi".apk 2>/dev/null)" ] || { echo "Couldn't download the $abi app."; exit 1; }
+    f="$APKS/ViewTouch-b$BUILD-$abi.apk"
+    if [ ! -s "$f" ]; then
+        tmp=$(mktemp -d)
+        gh run download "$ID" -R "$REPO_GH" -n "ViewTouch-android-$abi" -D "$tmp" 2>&1 | tail -2 || true
+        mv -f "$tmp"/*.apk "$APKS"/ 2>/dev/null || true
+        rm -rf "$tmp"
+    fi
+    [ -s "$f" ] || { echo "Couldn't download the b$BUILD $abi app (run $ID): nothing was changed. Tell Bob."; exit 1; }
 done
-NEW=$(ls -t "$APKS"/*arm64-v8a.apk | head -1); NEW_ARM=$(ls -t "$APKS"/*armeabi-v7a.apk | head -1)
+NEW="$APKS/ViewTouch-b$BUILD-arm64-v8a.apk"; NEW_ARM="$APKS/ViewTouch-b$BUILD-armeabi-v7a.apk"
 echo "      $(basename "$NEW"), $(basename "$NEW_ARM")"
 git -C "$VT_REPO" pull -q --ff-only myfork main || { echo "This Pi's code couldn't be updated (local changes?)."; exit 1; }
 if [ "$MODE" = nothere ]; then

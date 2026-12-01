@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 13:58 ET — Bob (Claude) — vt-update-stores: both tablet apps of the build, or it stops
+- **What:** Tablet app: no change. Server: no change (script only). Step 2 needs ViewTouch-b<N>-arm64-v8a.apk and -armeabi-v7a.apk of this build (N = commit count of the code it installs); it downloads each into a temp folder and stops with 'Couldn't download the b<N> <abi> app' if one is missing. It used to fall back to any older file of that kind, silently, and copied that to the other stores.
+- **Why:** Owner 2026-12-01 1:57 PM: tablets stayed on 737 though both servers run 745 and HCA's are signed out. Both Pis had b745 armeabi-v7a but no b745 arm64-v8a, so every 64-bit Lenovo was told 'up to date'.
+- **Files:** `scripts/bin/vt-update-stores`
+- **Next person must know:** Fixed by hand today: the b745 arm64 app downloaded on BHDAN and copied to HCA; tablets see it at their next connect (Reboot on the PIN screen).
+
 ### 2026-12-01 10:15 ET — Bob (Claude) — Receipt: '2 @ $28.49' above an item rung more than once
 - **What:** Tablet app: no change. Server: changed. print/tickets.cpp receipt(): a line with quantity over 1 prints '  2 @ $28.49' (the line's total / quantity) under its UPC and above its name; the name no longer has '2 x ' in front; the total stays on the right.
 - **Why:** Owner 2026-12-01 10:15 AM (photos of check #132 '2 x CHEYENNE CGR LT CTN $56.98' beside ILSA's '2.000 @ 28.49'): 'Item price should be listed as 2@item price'.
