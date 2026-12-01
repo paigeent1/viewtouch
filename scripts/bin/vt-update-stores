@@ -94,9 +94,12 @@ BUILD=$(git -C "$VT_REPO" rev-list --count "$SHA")
 for abi in arm64-v8a armeabi-v7a; do
     f="$APKS/ViewTouch-b$BUILD-$abi.apk"
     if [ ! -s "$f" ]; then
+        # The zip itself, the app taken out of it: 'gh run download' refuses the arm64 one ("would result in
+        # path traversal", 2026-12-01), which is how an old 64-bit app was kept for weeks.
         tmp=$(mktemp -d)
-        gh run download "$ID" -R "$REPO_GH" -n "ViewTouch-android-$abi" -D "$tmp" 2>&1 | tail -2 || true
-        mv -f "$tmp"/*.apk "$APKS"/ 2>/dev/null || true
+        aid=$(gh api "repos/$REPO_GH/actions/runs/$ID/artifacts" -q ".artifacts[] | select(.name == \"ViewTouch-android-$abi\") | .id" | head -1)
+        [ -n "$aid" ] && gh api "repos/$REPO_GH/actions/artifacts/$aid/zip" > "$tmp/a.zip" 2>/dev/null \
+            && unzip -q -o -j "$tmp/a.zip" '*.apk' -d "$tmp" && mv -f "$tmp"/*.apk "$APKS"/ || true
         rm -rf "$tmp"
     fi
     [ -s "$f" ] || { echo "Couldn't download the b$BUILD $abi app (run $ID): nothing was changed. Tell Bob."; exit 1; }

@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 14:34 ET — Bob (Claude) — vt-update-stores: tablet apps fetched as zips (gh refused the arm64 one)
+- **What:** Tablet app: no change. Server: no change (script only). Step 2 takes each app's artifact id from the run (gh api .../runs/ID/artifacts), downloads its zip (gh api .../artifacts/AID/zip) and unzips the .apk with -j; still stops if ViewTouch-b<N>-<abi>.apk isn't there after.
+- **Why:** Owner 2026-12-01 2:21 PM: 'gh run download ... -n ViewTouch-android-arm64-v8a' failed with 'would result in path traversal'; that's why the arm64 app never updated (the old fallback hid it).
+- **Files:** `scripts/bin/vt-update-stores`
+
 ### 2026-12-01 14:34 ET — Bob (Claude) — Look Up Checks: each receipt shows from its top
 - **What:** Tablet app: changed. Server: changed. WidgetReceiptLookup.qml: the receipt preview scrolls back to the top whenever another receipt is shown.
 - **Why:** Owner 2026-12-01 2:33 PM (video): touching Rcpt #161 showed blank white paper until he scrolled it; the preview kept the previous receipt's scroll position.
