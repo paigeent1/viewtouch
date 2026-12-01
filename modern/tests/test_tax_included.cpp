@@ -179,7 +179,7 @@ TEST_CASE("Prices include tax: reports count sales without tax", "[reports][tax]
     // a: 10.00 = 9.32 + 0.68; b: 12.00 paid = 11.18 + 0.82 (the comped beer's 4.66 a discount).
     const Report sales = salesSummary(closed, ctx, nullptr);
     CHECK(cell(sales, "Item sales") == "$25.16");          // 9.32 + 4.66 + 11.18
-    CHECK(cell(sales, "Discounts & comps") == "-$4.66");
+    CHECK(cell(sales, "Discounts & comps", 2) == "-$4.66");   // (how many in column 1)
     CHECK(cell(sales, "Net sales") == "$20.50");            // 9.32 + 11.18
     CHECK(cell(sales, "Alcohol tax") == "$0.68");
     CHECK(cell(sales, "Food tax") == "$0.82");

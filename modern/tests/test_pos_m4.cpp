@@ -232,7 +232,7 @@ TEST_CASE("End of day: blockers, then close, archive, and start over", "[m4][day
     CHECK(t.pos.currentDay().id == 2);
     CHECK(t.pos.closedToday().empty());
     CHECK_FALSE(t.pos.drawerInfo()[u"exists"_s].toBool());
-    CHECK(t.printer.reports.back() == "Sales Summary");
+    CHECK(t.printer.reports.back() == "Z REPORT");   // the sales and the drawers (owner 2026-12-01)
 
     // Yesterday's reports are kept; today's start empty.
     const QVariantList days = t.pos.days();

@@ -99,6 +99,9 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
     std::map<std::string, std::int64_t> exemptChecks;
     std::map<std::string, Money> byTender;           // tender name -> amount
     std::vector<std::string> tenderOrder;
+    // Discounts tallied (owner 2026-12-01): how many, item discounts (and the items) apart from subtotal ones.
+    std::int64_t discountCount = 0, itemDiscountItems = 0, subtotalDiscountSales = 0;
+    Money itemDiscounts, subtotalDiscounts;
     int guests = 0, voidCount = 0;
     Money voidValue;
 
@@ -128,13 +131,32 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
             exemptSales[c.taxExempt] += ex;
             ++exemptChecks[c.taxExempt];
         }
+        bool subtotalOnThis = false;
         for (const Payment &p : c.payments) {
-            if (p.kind == TenderKind::Discount)
+            if (p.kind == TenderKind::Discount) {
+                const auto by = t.discountBy.find(p.id);
+                const Money off = by == t.discountBy.end() ? Money() : by->second;
+                if (off.cents() == 0)
+                    continue;
+                ++discountCount;
+                if (p.staffMeal)
+                    continue;   // its own line below
+                if (p.lineId != 0) {
+                    itemDiscounts += off;
+                    const OrderLine *l = c.line(p.lineId);
+                    itemDiscountItems += l ? std::max(1, l->quantity) : 1;
+                } else {
+                    subtotalDiscounts += off;
+                    subtotalOnThis = true;
+                }
                 continue;
+            }
             if (!byTender.contains(p.tenderName))
                 tenderOrder.push_back(p.tenderName);
             byTender[p.tenderName] += p.amount;
         }
+        if (subtotalOnThis)
+            ++subtotalDiscountSales;
         for (const OrderLine &l : c.lines) {
             if (l.voided) {
                 OrderLine live = l;
@@ -149,7 +171,12 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
     r.line({"Checks", count(std::int64_t(closed.size()))});
     r.line({"Guests", count(guests)});
     r.line({"Item sales", ctx.money(items)});
-    r.line({"Discounts & comps", ctx.money(-discounts)});
+    // How many in the column left of the amount (owner 2026-12-01).
+    r.line({"Discounts & comps", count(discountCount), ctx.money(-discounts)});
+    if (itemDiscounts.cents() != 0)
+        r.line({"  Item discounts (items)", count(itemDiscountItems), ctx.money(-itemDiscounts)});
+    if (subtotalDiscounts.cents() != 0)
+        r.line({"  Subtotal discounts (sales)", count(subtotalDiscountSales), ctx.money(-subtotalDiscounts)});
     if (staffMeals.cents() > 0)
         r.line({"  of which staff meals (" + count(staffMealChecks) + ")", ctx.money(-staffMeals)});
     if (buydowns.cents() != 0)   // manufacturer buydowns and promotions on the lines (core/buydown.hh)

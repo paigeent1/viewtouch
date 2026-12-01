@@ -1614,7 +1614,7 @@ bool PosService::endOfDay()
         s_->sink->saveDay(s_->day, reports);
     s_->pastDays.insert(s_->pastDays.begin(), PastDay{s_->day, reports});
     if (s_->printer)
-        s_->printer->printReport(s_->settings, buildReport(u"sales"_s), receiptPrinter());
+        s_->printer->printReport(s_->settings, buildXReport(true), receiptPrinter());   // the Z report
     // The day's summary PDF (the reports, then the exception tickets as pictures) into the End of Day
     // archive beside the database, write-once: nothing to staple, nothing on the desktop.
     archiveEndOfDay();
@@ -1734,12 +1734,15 @@ std::vector<PosPrinter::ExceptionTicket> PosService::exceptionTickets() const
     return out;
 }
 
-core::Report PosService::buildXReport() const
+core::Report PosService::buildXReport(bool closing) const
 {
     Report x;
-    x.id = "x";
-    x.title = "X REPORT";
-    x.subtitle = "Mid-shift: nothing is closed or reset. " + ss(clockText(now()));
+    x.id = closing ? "z" : "x";
+    // End of Day prints the same as a Z report (owner 2026-12-01): the sales and every drawer's count, so the
+    // full End of Day report isn't needed to look the day over.
+    x.title = closing ? "Z REPORT" : "X REPORT";
+    x.subtitle = closing ? "Day closed and totals reset. " + ss(clockText(now()))
+                         : "Mid-shift: nothing is closed or reset. " + ss(clockText(now()));
     for (const QString &id : {u"sales"_s, u"drawer"_s}) {
         const Report part = buildReport(id);
         x.section(part.title);

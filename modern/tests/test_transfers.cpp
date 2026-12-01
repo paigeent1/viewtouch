@@ -520,3 +520,25 @@ TEST_CASE("A percent off the sale: its exception amount follows the items rung a
     REQUIRE(ev != c.events.end());
     CHECK(ev->amount.cents() == 200);   // 10% of both, not of the first only
 }
+
+TEST_CASE("An item discount and a subtotal discount never on the same sale; the Sales Summary tallies them", "[discounts]")
+{
+    app::PosData d = store("BH", "HCA", true);
+    d.settings.askReasons = false;
+    core::MenuItem cigar = retailItem("robusto", "ROBUSTO TEST", "077777000038", 1000, 6.25);
+    cigar.family = "cigars";
+    d.menu.push_back(cigar);
+    PosService bh(std::move(d), nullptr);
+    REQUIRE(bh.loginWithPin(u"1234"_s));
+    REQUIRE(bh.startCheck(core::CheckType::Quick));
+    core::Check &c = bh.shared()->open.begin()->second;
+    REQUIRE(bh.addItem(u"robusto"_s));
+    REQUIRE(bh.discountPercent(1000, true));         // ITEM DISCOUNT 10%
+    REQUIRE(bh.addItem(u"robusto"_s));
+    CHECK_FALSE(bh.discountPercent(1000, false));    // SUBTOTAL DISCOUNT: refused
+    const core::Report r = core::salesSummary({c}, core::ReportContext{bh.shared()->settings, "today"}, nullptr);
+    const std::vector<std::string> row = r.find("Discounts & comps");
+    REQUIRE(row.size() == 3);
+    CHECK(row[1] == "1");
+    CHECK(r.find("  Item discounts (items)").size() == 3);
+}

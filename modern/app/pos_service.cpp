@@ -2436,6 +2436,9 @@ bool PosService::tender(const QString &tenderId, std::optional<std::int64_t> amo
         emit entryChanged();
         return chargeHouseAccount(*c, *t, amount);
     }
+    if (t->kind == TenderKind::Discount && !t->staffMeal)
+        if (const QString clash = discountClash(*c, false); !clash.isEmpty())
+            return fail(clash);
     if (t->kind == TenderKind::Discount && !t->staffMeal && !haveReason("comp", qs(t->name)))
         return false;
     if (t->kind == TenderKind::Discount && !require(perm::Discount, tr("Discounts and comps")))
@@ -2465,6 +2468,23 @@ bool PosService::tender(const QString &tenderId, std::optional<std::int64_t> amo
     return true;
 }
 
+// Item discounts and a discount off the whole sale don't go on the same sale (owner 2026-12-01: "This will
+// eliminate erroneous double discounting"): why not, or empty. A staff meal isn't counted.
+QString PosService::discountClash(const Check &c, bool item) const
+{
+    for (const Payment &p : c.payments) {
+        if (p.kind != TenderKind::Discount || p.staffMeal)
+            continue;
+        if (!item && p.lineId != 0)
+            return tr("This sale has an item discount, so a subtotal discount isn't allowed (Undo Payment takes the "
+                      "item discount off).");
+        if (item && p.lineId == 0)
+            return tr("This sale has a subtotal discount, so an item discount isn't allowed (Undo Payment takes the "
+                      "subtotal discount off).");
+    }
+    return {};
+}
+
 bool PosService::discountPercent(qint64 percentBp, bool item)
 {
     Check *c = current();
@@ -2478,6 +2498,8 @@ bool PosService::discountPercent(qint64 percentBp, bool item)
     }
     if (percentBp > 10000)
         return fail(tr("A discount is 100% at most."));
+    if (const QString clash = discountClash(*c, item); !clash.isEmpty())
+        return fail(clash);
     const bool comp = percentBp == 10000;
     const QString pct = comp ? tr("Comp") : tr("%1% off").arg(double(percentBp) / 100.0);
     const Totals before = c->totals(s_->settings.tax);
@@ -2536,6 +2558,8 @@ bool PosService::customDiscount(bool percent)
                             : tr("Type the amount off, then $ Off."));
     if (percent && typed > 100)
         return fail(tr("A discount is 100% at most."));
+    if (const QString clash = discountClash(*c, false); !clash.isEmpty())
+        return fail(clash);
     const Totals before = c->totals(s_->settings.tax);
     if (before.discountable - before.discounts <= Money())
         return fail(tr("Nothing in this sale can be discounted."));

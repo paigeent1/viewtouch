@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 09:08 ET — Bob (Claude) — Z report at End of Day; discounts tallied; no item + subtotal discount together
+- **What:** Tablet app: changed. Server: changed. End of Day prints buildXReport(true): 'Z REPORT', 'Day closed and totals reset. <time>', the Sales Summary and every drawer's count (as the X report). Sales Summary: 'Discounts & comps' has how many in the column left of the amount, then '  Item discounts (items)' (items discounted) and '  Subtotal discounts (sales)' (sales), from Totals::discountBy; staff meals as before. PosService::discountClash: a subtotal discount (SUBTOTAL %, a whole-check discount tender, $ Off / % Off) is refused on a sale with an item discount, and an item discount on a sale with a subtotal discount (staff meals not counted). Tests: test_transfers, test_pos_m4 (Z REPORT), test_tax_included (amount in column 2).
+- **Why:** Owner 2026-12-01 9:06 AM (photo of the End of Day Sales Summary): rename it Z Report, 'Day closed and totals reset' at the header, tally discounts with the count left of the amount, item and subtotal discounts apart, no subtotal discount on a sale with an item discount ('This will eliminate erroneous double discounting'), and the drawer counts like the X report.
+- **Files:** `modern/app/pos_day.cpp`, `modern/app/pos_service.cpp`, `modern/app/pos_service.hh`, `modern/core/report.cpp`, `modern/tests/test_pos_m4.cpp`, `modern/tests/test_tax_included.cpp`, `modern/tests/test_transfers.cpp`
+- **Next person must know:** Item-after-subtotal is refused too (the same double discount the other way); say if he wants only the one way.
+
 ### 2026-12-01 08:59 ET — Bob (Claude) — Unpaired tablet goes offline at once
 - **What:** Tablet app: changed. Server: no change. RemoteSession: on the server's 'unpaired' it drops the connection and is offline right away (welcomed_ false, onlineChanged), not reconnecting. 738's checks: 'Unpairing a device disconnects it and keeps it out' failed on online() still true.
 - **Why:** Follow-up to 738 (tablets don't unpair themselves over a restarting server).

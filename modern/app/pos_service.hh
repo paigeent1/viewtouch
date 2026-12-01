@@ -1188,6 +1188,7 @@ public:
     // selected (else the last rung) item when `item`, else on the whole sale. Items marked
     // No discounts (cigarettes at the state minimum) are never discounted either way.
     bool discountPercent(qint64 percentBp, bool item);
+    QString discountClash(const core::Check &c, bool item) const;   // item and sale discounts never together
     // Cancel Sale: the sale in progress is cancelled (asks why), kept as Cancel #n for the day:
     // not a sale, nothing taken out of stock (put back if it was), an exception. Payments must be
     // taken back first.
@@ -1394,7 +1395,7 @@ public:
     // X report: today's sales and the drawers so far on the receipt printer; nothing closes or resets
     // (End of day is the Z). Anyone who may open the drawer.
     bool xReport();
-    core::Report buildXReport() const;
+    core::Report buildXReport(bool closing = false) const;   // closing: the Z report End of Day prints
     std::vector<PosPrinter::ExceptionTicket> exceptionTickets() const;
     const core::BusinessDay &currentDay() const { return s_->day; }
     const std::vector<core::Check> &closedToday() const { return s_->closedToday; }
