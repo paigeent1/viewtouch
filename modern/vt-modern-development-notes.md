@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 15:16 ET — Bob (Claude) — Status: BHDAN's changes to HCA were going to BHDAN itself
+- **What:** No code change. BHDAN's Store Settings > Other stores had HCA at pi@192.168.1.81 (BHDAN's own address), so vt-send-transfers failed from 11-27 ('Host key verification failed', then 'Permission denied'). Owner set it to pi@192.168.6.81 at 3:15 PM; the 3 waiting files (changes-20261127-134222-168-ilsa.json, -20261127-141223-959-, -20261128-123659-375-) went to HCA.
+- **Why:** Owner 2026-12-01 3:11 PM: 'How do I reset host key'.
+- **Files:** (none)
+- **Next person must know:** Check HCA's Other stores has BHDAN at pi@192.168.1.81. A store address that answers as this same Pi should be refused in Store Settings (not done).
+
 ### 2026-12-01 14:34 ET — Bob (Claude) — vt-update-stores: tablet apps fetched as zips (gh refused the arm64 one)
 - **What:** Tablet app: no change. Server: no change (script only). Step 2 takes each app's artifact id from the run (gh api .../runs/ID/artifacts), downloads its zip (gh api .../artifacts/AID/zip) and unzips the .apk with -j; still stops if ViewTouch-b<N>-<abi>.apk isn't there after.
 - **Why:** Owner 2026-12-01 2:21 PM: 'gh run download ... -n ViewTouch-android-arm64-v8a' failed with 'would result in path traversal'; that's why the arm64 app never updated (the old fallback hid it).
