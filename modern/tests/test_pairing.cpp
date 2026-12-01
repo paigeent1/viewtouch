@@ -182,6 +182,9 @@ TEST_CASE("Unpairing a device disconnects it and keeps it out", "[pairing]")
     stranger.setCredentials(forged);
     stranger.connectTo(creds.host, creds.port);
     CHECK_FALSE(stranger.waitForWelcome(8000));
+    QSignalSpy strangerRejected(&stranger, &net::RemoteSession::rejected);
+    if (!stranger.isRejected())
+        strangerRejected.wait(15000);   // 4 refused handshakes in a row, 2 s apart
     CHECK(stranger.isRejected());
 }
 

@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 08:21 ET — Bob (Claude) — Tablets don't unpair themselves over a restarting server
+- **What:** Tablet app: changed. Server: changed. RemoteSession: a refused key now takes 4 refused handshakes in a row (2 s apart, about 8 s), any other connection failure (server not there: restarting) starting the count again; it was 2, and a restart closing two handshakes made the tablet delete its pairing. PosServer::dropRevoked: a terminal removed in Manager -> Terminals is sent {t: unpaired} before the connection closes, and the tablet goes to the pairing screen at once on it. test_pairing: the forged-key device waits for its 4 refusals.
+- **Why:** Owner 2026-12-01 8:19 AM (photo): BHDAN 1 showed 'Join a ViewTouch store: Buttheads Tobacco Emporium no longer accepts this terminal (it was removed in Manager -> Terminals)'. He didn't remove it; last night's vt-update-stores restarted BHDAN.
+- **Files:** `modern/net/pos_server.cpp`, `modern/net/remote_session.cpp`, `modern/tests/test_pairing.cpp`
+- **Next person must know:** If BHDAN 1 is still listed in Manager -> Terminals, the server never removed it: the old tablet app misread the restart. Re-pair it (Pair a Device) under the name BHDAN 1.
+
 ### 2026-11-30 18:55 ET — Bob (Claude) — Exceptions: a discount's amount is what it takes off now
 - **What:** Tablet app: no change. Server: changed. CheckEvent::paymentId (JSON 'paymentId'): set on the discount event of a tender discount, item / subtotal percent (discountPercent), and typed custom discount. PosService::changed() keeps each such event's amount to Totals::discountBy for its payment while the check is open, so the Exceptions report, EOD exception slips and Exceptions search show the discount actually taken. Test in test_transfers.cpp.
 - **Why:** Owner 2026-11-30 6:54 PM: 'why does the exception report only show the discount on the cigar box?' The SUBTOTAL 10% was noted at $24.00 when only the cigar was rung; the carton rung after took it to $38.20 on the check.

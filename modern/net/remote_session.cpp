@@ -89,11 +89,15 @@ RemoteSession::RemoteSession(QString terminalName, QObject *parent)
     connect(&socket_, &QSslSocket::readyRead, this, &RemoteSession::onReadyRead);
     connect(&socket_, &QSslSocket::disconnected, this, &RemoteSession::onDisconnected);
     connect(&socket_, &QSslSocket::errorOccurred, this, [this](QAbstractSocket::SocketError e) {
-        // A refused key shows as a failed handshake. Twice in a row counts
-        // (once could be a server restarting mid-handshake).
+        // A refused key shows as a failed handshake: 4 tries in a row (about 8 s), any other failure (the
+        // server not there: restarting) starting the count again. A server restarting closes handshakes too:
+        // twice in a row unpaired BHDAN 1 overnight (owner 2026-12-01: "I did not remove BHDAN 1"). Removed
+        // in Manager -> Terminals, the server says so ("unpaired"): no counting.
         const bool refused = e == QAbstractSocket::SslHandshakeFailedError
                              || (e == QAbstractSocket::RemoteHostClosedError && !encrypted_ && !welcomed_);
-        if (refused && !welcomed_ && ++refusals_ >= 2) {
+        if (!refused && !welcomed_)
+            refusals_ = 0;
+        if (refused && !welcomed_ && ++refusals_ >= 4) {
             qCWarning(lcRemote) << "the server refused this device's key";
             rejected_ = true;
             reconnect_.stop();
@@ -497,6 +501,14 @@ void RemoteSession::handle(const QJsonObject &m)
 {
     const QString type = m.value(u"t").toString();
     heard_ = QDateTime::currentMSecsSinceEpoch();
+    if (type == u"unpaired") {   // removed in Manager -> Terminals
+        qCWarning(lcRemote) << "the server unpaired this device";
+        rejected_ = true;
+        reconnect_.stop();
+        emit notice(tr("This terminal is not paired with the server. Pair it again."));
+        emit rejected();
+        return;
+    }
     if (type == u"ping") {
         serverPings_ = true;
         send({{u"t"_s, u"pong"_s}});

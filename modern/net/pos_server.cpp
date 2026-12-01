@@ -1385,13 +1385,15 @@ void PosServer::dropRevoked()
 {
     // abort() can drop the connection at once: pick them out first.
     QList<QPointer<QSslSocket>> revoked;
+    QList<QPointer<QSslSocket>> unpaired;   // told so first: the screen then asks to be paired again
     for (auto &c : connections_) {
         const core::TerminalConfig *t = c->terminalId.isEmpty() ? nullptr
                                                                 : shared_->settings.pairedTerminal(c->terminalId.toStdString());
         if (!c->terminalId.isEmpty() && !t) {
             qCInfo(lcServer).noquote() << "device unpaired; disconnecting"
                                        << (c->session ? c->session->terminalName() : c->terminalId);
-            revoked << c->socket;
+            c->channel->send({{u"t"_s, u"unpaired"_s}});
+            unpaired << c->socket;
         } else if (t && c->session && c->billboard != (t->screen == "billboard")) {
             // Made a billboard, or a billboard no longer (Manager -> Terminals): it connects again
             // and gets the session for what it is now (a billboard never keeps a full session).
@@ -1402,6 +1404,12 @@ void PosServer::dropRevoked()
     for (const QPointer<QSslSocket> &s : revoked) {
         if (s)
             s->abort();
+    }
+    for (const QPointer<QSslSocket> &s : unpaired) {
+        if (s) {
+            s->flush();
+            s->disconnectFromHost();   // once "unpaired" has gone out
+        }
     }
 }
 
