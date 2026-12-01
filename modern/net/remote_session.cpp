@@ -504,7 +504,10 @@ void RemoteSession::handle(const QJsonObject &m)
     if (type == u"unpaired") {   // removed in Manager -> Terminals
         qCWarning(lcRemote) << "the server unpaired this device";
         rejected_ = true;
+        welcomed_ = false;   // offline from here: no reconnecting with a key the server no longer takes
         reconnect_.stop();
+        socket_.abort();
+        emit onlineChanged();
         emit notice(tr("This terminal is not paired with the server. Pair it again."));
         emit rejected();
         return;

@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 08:59 ET — Bob (Claude) — Unpaired tablet goes offline at once
+- **What:** Tablet app: changed. Server: no change. RemoteSession: on the server's 'unpaired' it drops the connection and is offline right away (welcomed_ false, onlineChanged), not reconnecting. 738's checks: 'Unpairing a device disconnects it and keeps it out' failed on online() still true.
+- **Why:** Follow-up to 738 (tablets don't unpair themselves over a restarting server).
+- **Files:** `modern/net/remote_session.cpp`
+
 ### 2026-12-01 08:47 ET — Bob (Claude) — Receipt: no Cartons line; Look Up Checks header centered; opened/closed on one line
 - **What:** Tablet app: changed. Server: changed. Receipt and the order screen's totals: the Cartons line / row is gone (a carton counts as one item in Items). renderText(doc, width, onScreen): Look Up Checks' text (TicketPrinter::receiptText) sets big lines (store name, TOTAL) across the whole width in ordinary letters, so they're centered and TOTAL's amount sits at the right edge like the others. The 'Opened ... - closed ...' line gives the closing time alone when it's the same day, so it fits on one line on paper and screen.
 - **Why:** Owner 2026-12-01 8:46 AM (photo, check #128 SHIELD RED 100BX CTN): screen said 'Cartons: 0', paper 'Cartons: 1': 'Eliminate carton on screen and receipts. A carton counts as an item. Look at header alignment' (the store name and Quick 128 / TOTAL sat off on the screen's copy).
