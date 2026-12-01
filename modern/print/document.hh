@@ -63,7 +63,8 @@ std::size_t displayWidth(const std::string &s);
 // Every row fits `width` (a line too wide for its columns is split onto
 // rows of its own); line breaks and control characters in the text don't
 // reach the printer; typographic marks become plain ones.
-std::string renderText(const Document &doc, int width);
+// onScreen: as a screen shows it (Look Up Checks): big lines in ordinary letters across the whole width.
+std::string renderText(const Document &doc, int width, bool onScreen = false);
 // ESC/POS for Epson-compatible printers. `accents`: the PC858 character set
 // (accented letters, ñ ¿ ¡, £ €); else plain letters (é -> e, € -> EUR) for
 // printers without it.

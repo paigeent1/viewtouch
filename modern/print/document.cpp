@@ -366,14 +366,15 @@ std::string plainLetters(const std::string &s)
     return printable(s, false);
 }
 
-std::string renderText(const Document &doc, int width)
+std::string renderText(const Document &doc, int width, bool onScreen)
 {
     std::string out;
     for (const Document::Line &l : doc.lines) {
         if (l.kind == Document::Kind::Image)   // pictures are for thermal printers
             continue;
-        // Double-width text takes two columns per character.
-        const std::size_t w = std::size_t(std::max(8, l.big ? width / 2 : width));
+        // Double-width text takes two columns per character (on paper; a screen shows it in ordinary
+        // letters, so centered across the whole width: owner 2026-12-01, the store's name sat off center).
+        const std::size_t w = std::size_t(std::max(8, l.big && !onScreen ? width / 2 : width));
         for (const std::string &row : layoutLine(l, w, true))
             out += row + "\n";
     }

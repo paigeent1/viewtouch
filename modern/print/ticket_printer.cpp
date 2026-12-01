@@ -159,7 +159,7 @@ QString TicketPrinter::receiptText(const PosSettings &settings, const Check &che
     const i18n::Scope language(i18n::printLanguage(QString::fromStdString(settings.language)));
     const PrinterConfig *p = receiptPrinter(settings, {});
     const TicketContext ctx = context(settings);
-    return QString::fromStdString(renderText(gift ? giftReceipt(check, ctx) : receipt(check, ctx), p ? p->width : 42));
+    return QString::fromStdString(renderText(gift ? giftReceipt(check, ctx) : receipt(check, ctx), p ? p->width : 42, true));
 }
 
 void TicketPrinter::printGiftReceipt(const PosSettings &settings, const Check &check, const std::string &printerId)

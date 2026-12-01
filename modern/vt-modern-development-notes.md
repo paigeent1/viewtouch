@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 08:47 ET — Bob (Claude) — Receipt: no Cartons line; Look Up Checks header centered; opened/closed on one line
+- **What:** Tablet app: changed. Server: changed. Receipt and the order screen's totals: the Cartons line / row is gone (a carton counts as one item in Items). renderText(doc, width, onScreen): Look Up Checks' text (TicketPrinter::receiptText) sets big lines (store name, TOTAL) across the whole width in ordinary letters, so they're centered and TOTAL's amount sits at the right edge like the others. The 'Opened ... - closed ...' line gives the closing time alone when it's the same day, so it fits on one line on paper and screen.
+- **Why:** Owner 2026-12-01 8:46 AM (photo, check #128 SHIELD RED 100BX CTN): screen said 'Cartons: 0', paper 'Cartons: 1': 'Eliminate carton on screen and receipts. A carton counts as an item. Look at header alignment' (the store name and Quick 128 / TOTAL sat off on the screen's copy).
+- **Files:** `modern/print/document.cpp`, `modern/print/document.hh`, `modern/print/ticket_printer.cpp`, `modern/print/tickets.cpp`, `modern/tests/test_buydowns.cpp`, `modern/tests/test_kits.cpp`, `modern/ui/qml/WidgetOrderList.qml`
+
 ### 2026-12-01 08:21 ET — Bob (Claude) — Tablets don't unpair themselves over a restarting server
 - **What:** Tablet app: changed. Server: changed. RemoteSession: a refused key now takes 4 refused handshakes in a row (2 s apart, about 8 s), any other connection failure (server not there: restarting) starting the count again; it was 2, and a restart closing two handshakes made the tablet delete its pairing. PosServer::dropRevoked: a terminal removed in Manager -> Terminals is sent {t: unpaired} before the connection closes, and the tablet goes to the pairing screen at once on it. test_pairing: the forged-key device waits for its 4 refusals.
 - **Why:** Owner 2026-12-01 8:19 AM (photo): BHDAN 1 showed 'Join a ViewTouch store: Buttheads Tobacco Emporium no longer accepts this terminal (it was removed in Manager -> Terminals)'. He didn't remove it; last night's vt-update-stores restarted BHDAN.

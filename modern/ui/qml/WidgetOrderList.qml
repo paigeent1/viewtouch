@@ -771,9 +771,7 @@ Item {
             Cell { text: w.totals.items ?? ""; visible: (w.totals.taxIncluded ?? false) && (w.totals.hasDiscount ?? false) }
             Cell { text: qsTr("Discount"); visible: (w.totals.taxIncluded ?? false) && (w.totals.hasDiscount ?? false); Layout.fillWidth: true }
             Cell { text: w.totals.discounts ?? ""; visible: (w.totals.taxIncluded ?? false) && (w.totals.hasDiscount ?? false) }
-            // How many cartons and items on the check (owner 2026-11-30: as ILSA's register showed them).
-            Cell { text: qsTr("Cartons"); visible: (w.totals.itemCount ?? 0) !== 0; Layout.fillWidth: true }
-            Cell { objectName: "cartonCount"; text: String(w.totals.cartonCount ?? 0); visible: (w.totals.itemCount ?? 0) !== 0 }
+            // How many items on the check (owner 2026-11-30); a carton is an item (2026-12-01: no Cartons row).
             Cell { text: qsTr("Items"); visible: (w.totals.itemCount ?? 0) !== 0; Layout.fillWidth: true }
             Cell { objectName: "itemCount"; text: String(w.totals.itemCount ?? 0); visible: (w.totals.itemCount ?? 0) !== 0 }
             Cell { text: qsTr("Subtotal"); Layout.fillWidth: true }

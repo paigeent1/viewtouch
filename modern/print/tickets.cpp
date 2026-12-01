@@ -169,7 +169,15 @@ Document receipt(const Check &check, const TicketContext &ctx)
     d.columns(ctx.tr("Server: %1", {serverFirstLastInitial(check.serverName)}), ctx.tr("Guests: %1", {std::to_string(check.guests)}));
     {
         const std::string op = check.openedAt ? ctx.dateTime(check.openedAt) : ctx.dateTime(ctx.now);
-        const std::string cl = check.closedAt ? " - " + ctx.tr("closed %1", {ctx.dateTime(check.closedAt)}) : "";
+        // Closed the same day: its time alone, so the line fits (owner 2026-12-01: it wrapped on the screen).
+        const auto dayOf = [&ctx](std::int64_t at) {   // dateTime less its time: the day
+            const std::string all = ctx.dateTime(at), t = ctx.time ? ctx.time(at) : std::string();
+            return !t.empty() && all.ends_with(t) ? all.substr(0, all.size() - t.size()) : all;
+        };
+        const std::string closed = !check.closedAt ? std::string()
+            : ctx.time && dayOf(check.closedAt) == dayOf(check.openedAt ? check.openedAt : ctx.now) ? ctx.time(check.closedAt)
+                                                                                                    : ctx.dateTime(check.closedAt);
+        const std::string cl = check.closedAt ? " - " + ctx.tr("closed %1", {closed}) : "";
         d.text(ctx.tr("Opened %1", {op}) + cl);
     }
     // The customer: none by default (Store Settings > Receipts > Customer on receipts); a delivery
@@ -315,9 +323,8 @@ Document receipt(const Check &check, const TicketContext &ctx)
         d.center(ctx.tr("Thank you!"));
     for (const std::string &l : footer)
         d.center(l);
-    // How many cartons and items, as ILSA printed them (owner 2026-11-30).
+    // How many items (owner 2026-11-30); a carton is an item (2026-12-01: no Cartons line, it read 0 on a carton).
     d.blank();
-    d.text(ctx.tr("Cartons: %1", {std::to_string(check.cartonCount())}));
     d.text(ctx.tr("Items: %1", {std::to_string(check.itemCount())}));
     // The ID check: the customer's copy says only that it was checked; the date of birth only on a
     // reprint asked for with it (the store's copy).

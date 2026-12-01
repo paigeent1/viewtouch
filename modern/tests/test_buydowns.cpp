@@ -446,7 +446,7 @@ TEST_CASE("Buydowns from ILSA: a pack with no carton link gets a tenth when ILSA
     CHECK(list[0].items[1].partCtn == 0.0);   // the carton (another item's Parent UPC): all of it
 }
 
-TEST_CASE("× times key: the number typed is the next item's quantity; Cartons and Items counted", "[buydowns]")
+TEST_CASE("× times key: the number typed is the next item's quantity; cartons and items counted", "[buydowns]")
 {
     PosService pos(store(), nullptr);
     std::int64_t clock = at(2026, 11, 30);
