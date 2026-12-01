@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 18:41 ET — Bob (Claude) — Upstream review 2026-12-01: 41 new upstream commits, two security holes shared
+- **What:** Tablet app: no change. Server: no change. Docs only: new modern/docs/upstream-reviews/2026-12-01.md reviewing upstream fac7dc5..0ec9eb4 (41 commits, 2026-11-14 to 11-24, incl. Version 0.22, seven security commits, VT Ai). modern/docs/UPSTREAM_REVIEW.md: last reviewed upstream commit 0ec9eb4a (2026-11-24); Loss Watch/Find My Printers/profit coach noted as on main.
+- **Why:** Twice-monthly scheduled upstream review (review only, nothing ported).
+- **Files:** `modern/docs/UPSTREAM_REVIEW.md`, `modern/docs/upstream-reviews/2026-12-01.md`
+- **Next person must know:** Same code as upstream's fixed holes: main.cpp steps down on an unsigned UDP 'main, newer term' reply (upstream 50cfaae5); PosService::storeImage sends any file a picture path names, e.g. the database (5166c486); openCheck with nobody logged in and the standby replicaKey never renewed (74694b69); employee-save 'PIN in use' not counted as a wrong PIN (13c6bb32). Fork has no owner role: any manager can change the Stripe key, admins' PINs, pay and roles. Awaiting the owner's decision before porting.
+
 ### 2026-12-01 15:16 ET — Bob (Claude) — Status: BHDAN's changes to HCA were going to BHDAN itself
 - **What:** No code change. BHDAN's Store Settings > Other stores had HCA at pi@192.168.1.81 (BHDAN's own address), so vt-send-transfers failed from 11-27 ('Host key verification failed', then 'Permission denied'). Owner set it to pi@192.168.6.81 at 3:15 PM; the 3 waiting files (changes-20261127-134222-168-ilsa.json, -20261127-141223-959-, -20261128-123659-375-) went to HCA.
 - **Why:** Owner 2026-12-01 3:11 PM: 'How do I reset host key'.
