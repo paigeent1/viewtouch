@@ -214,10 +214,12 @@ Document receipt(const Check &check, const TicketContext &ctx)
         }
             continue;
         }
-        const std::string qty = std::abs(l.quantity) > 1 ? std::to_string(std::abs(l.quantity)) + " x " : "";
         if (!l.upc.empty())
             d.text("  " + l.upc);   // small print above the description: the code it was rung in with
-        d.columns(qty + l.displayName(), ctx.money(l.total()));
+        // More than one: "2 @ $28.49" above the name, as ILSA prints it (owner 2026-12-01).
+        if (const int n = std::abs(l.quantity); n > 1)
+            d.text("  " + std::to_string(n) + " @ " + ctx.money(Money::fromCents(l.total().cents() / l.quantity)));
+        d.columns(l.displayName(), ctx.money(l.total()));
         if (l.isReturn() && !l.returnReason.empty())   // an item return: why
             d.text("  " + ctx.tr("Returned: %1", {l.returnReason}));
         // A fee says what it is (fee laws: it mustn't look like a tip).

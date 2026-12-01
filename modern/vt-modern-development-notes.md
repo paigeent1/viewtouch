@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 10:15 ET — Bob (Claude) — Receipt: '2 @ $28.49' above an item rung more than once
+- **What:** Tablet app: no change. Server: changed. print/tickets.cpp receipt(): a line with quantity over 1 prints '  2 @ $28.49' (the line's total / quantity) under its UPC and above its name; the name no longer has '2 x ' in front; the total stays on the right.
+- **Why:** Owner 2026-12-01 10:15 AM (photos of check #132 '2 x CHEYENNE CGR LT CTN $56.98' beside ILSA's '2.000 @ 28.49'): 'Item price should be listed as 2@item price'.
+- **Files:** `modern/print/tickets.cpp`
+
 ### 2026-12-01 10:09 ET — Bob (Claude) — Guest screen: one video player kept, not a new one per video start
 - **What:** Tablet app: changed. Server: changed. CustomerDisplay.qml: the video Loader stays loaded while videos are on (active: !videoOff && !usePage; visible: slide.video), so one MediaPlayer/AudioOutput lives the whole time; a picture or message slide pauses it (GuestVideoSlide.rest()); the same file again plays from position 0 without reopening. vt-server exports QT_FFMPEG_DECODING_HW_DEVICE_TYPES empty (no hardware-decoder probing on the Pi 5). Tablets' 30 s tolerance (87e9101) stays.
 - **Why:** Owner 2026-12-01: BHDAN 1 dropped ~1 in 5 times IMG_4685.mp4 started; login sluggish. Helper's review: the network server runs on the GUI thread; since 9873dd6 (11-06) every video start built and later destroyed a whole player (file open, codec probe, audio sink) on that thread; BHDAN's move to Qt 6.12 (between 11-13 and 11-25, date never logged; its own FFmpeg and audio stack) the likely reason it's now ~10 s. Tablet timeout unchanged since the baseline; 11-22 (7c17ab6) made tablets report their drops, so they're newly visible.
