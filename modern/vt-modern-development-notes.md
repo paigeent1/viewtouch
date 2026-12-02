@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 19:10 ET — Bob (Claude) — Close the Day signs out to the sign-in screen
+- **What:** Tablet app: changed. Server: changed. WidgetEndOfDay.qml: after the second tap of Close the Day it notes the day's number; when pos.day comes back with a new number (the day closed), it runs the logout command.
+- **Why:** Owner 2026-12-01 7:10 PM (photo: Business day #9 page after closing): 'Close day should return to login screen after close.'
+- **Files:** `modern/ui/qml/WidgetEndOfDay.qml`
+
 ### 2026-12-01 19:10 ET — Bob (Claude) — Drawer count asks for the change fund when the drawer started without one
 - **What:** Tablet app: no change. Server: changed. PosService::changeFundOf(d): an open drawer with no change fund of its own, in a store that keeps one (openingChangeCents), is counted for the store's amount: drawerInfo's changeFundCents (so the count sheet has the change fund section, as at opening), and closeDrawer sets the drawer's change fund to it when the change is counted (over/short and the next drawer's carry-over follow). Test in test_opening.cpp.
 - **Why:** Owner 2026-12-01 7:08 PM: 'EOD when counting drawer should be prompting for till and change fund like opening.' A drawer opened without its change fund (Start Drawer with an amount, Not now, or carried over from such a drawer) had none, so the count asked for the till only.

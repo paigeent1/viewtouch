@@ -14,6 +14,15 @@ Item {
     readonly property color ink: zone.st.textColor ?? "white"
     readonly property real unit: Math.max(14, Math.min(30, w.width * 0.04))
     property bool armed: false
+    // Closed (a new day's number): back to the sign-in screen (owner 2026-12-01: it stayed on the new day's page).
+    property string closingDay: ""
+    onDayChanged: {
+        if (closingDay !== "" && String(day.id ?? "") !== closingDay) {
+            closingDay = ""
+            if (zone && zone.controller)
+                zone.controller.command("logout")
+        }
+    }
 
     Timer { id: disarm; interval: 3000; onTriggered: w.armed = false }
 
@@ -190,6 +199,7 @@ Item {
                     return
                 }
                 w.armed = false
+                w.closingDay = String(w.day.id ?? "")
                 w.pos.endOfDay()
             }
         }
