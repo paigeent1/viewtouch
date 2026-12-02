@@ -114,6 +114,22 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             if (label.isEmpty())
                 return fail(tr("Give the reader a name."));
             list[index].label = ss(label);
+        } else if (const QString address = record.value(u"address"_s).toString().trimmed().toLower(); !address.isEmpty()) {
+            // A PAX terminal on the store's network (or the practice one): kept
+            // with the readers, its id "pax:" and its address.
+            const QString label = record.value(u"label"_s).toString().trimmed();
+            if (label.isEmpty())
+                return fail(tr("Give the terminal a name."));
+            if (address != u"simulated" && !QRegularExpression(u"^[a-z0-9.-]+:\\d{1,5}$"_s).match(address).hasMatch())
+                return fail(tr("Type the terminal's address and port, like 192.168.1.50:10009 (or simulated)."));
+            const std::string id = "pax:" + ss(address);
+            if (std::ranges::any_of(list, [&](const PosSettings::StripeReader &r) { return r.id == id; }))
+                return fail(tr("That terminal is already here."));
+            list.push_back({id, ss(label), address == u"simulated" ? "pax-simulated" : "pax"});
+            settingsChanged();
+            emit s_->adminChanged();
+            emit notice(tr("PAX terminal added: %1. Choose it for a screen in Terminals.").arg(label));
+            return true;
         } else {
             // A new reader: pairing with Stripe takes a moment; it shows up when it's done.
             if (s_->settings.stripeSecretKey.empty())

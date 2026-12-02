@@ -281,8 +281,10 @@ void PosService::requestReaderToken()
 PosService::RefundStart PosService::refundCardPayment(const Check &c, const Payment &p)
 {
     // Practice payments, and cards typed in by hand, just come off.
-    if (p.processor != "stripe" || p.reference.empty() || c.training)
+    if ((p.processor != "stripe" && p.processor != "pax") || p.reference.empty() || c.training)
         return RefundStart::NotNeeded;
+    if (p.processor == "pax")
+        return refundPaxPayment(c, p);
     if (!s_->stripeRefund || s_->settings.stripeSecretKey.empty()) {
         fail(tr("Refunding a card needs the store's Stripe key (Store Settings), or refund it in the Stripe Dashboard."));
         return RefundStart::CantNow;
@@ -409,7 +411,7 @@ bool PosService::startCounterCharge(const QString &tenderId)
     const QString reader = counterReaderId();
     if (reader.isEmpty())
         return fail(tr("This screen has no card reader beside it (Manager -> Terminals)."));
-    if (s_->settings.stripeSecretKey.empty())
+    if (!reader.startsWith(u"pax:"_s) && s_->settings.stripeSecretKey.empty())
         return fail(tr("The store's Stripe key isn't set (Manager -> Store Settings)."));
     if (!counter_.isEmpty())
         return fail(tr("The card reader is already taking a card."));
@@ -424,6 +426,8 @@ bool PosService::startCounterCharge(const QString &tenderId)
 bool PosService::startCounter(const QVariantMap &charge)
 {
     const QString reader = counterReaderId();
+    if (reader.startsWith(u"pax:"_s))
+        return startPax(charge);
     // A tab's hold: set aside, charged when the tab closes (raised then if need be).
     const bool hold = charge.value(u"hold"_s).toBool();
     const qint64 total = charge.value(u"amountCents"_s).toLongLong() + charge.value(u"tipCents"_s).toLongLong();
@@ -544,6 +548,14 @@ bool PosService::cancelCounterCharge()
     if (counter_.isEmpty())
         return true;
     const QString reader = counter_.value(u"reader"_s).toString();
+    if (reader.startsWith(u"pax:"_s)) {
+        // The terminal stops waiting; a card approved just before still goes
+        // on the check when its answer comes (startPax).
+        if (s_->paxCancel)
+            s_->paxCancel(reader.mid(4));
+        counterDone(tr("Card payment canceled."));
+        return true;
+    }
     const QString pi = counter_.value(u"paymentIntent"_s).toString();
     if (pi.isEmpty()) {   // not on the reader yet
         counterDone(tr("Card payment canceled."));
@@ -636,6 +648,164 @@ void PosService::pairCounterReader(const QVariantMap &record)
             use(location.value(u"id").toString());
         });
     });
+}
+
+} // namespace vt::app
+
+// --- a PAX terminal beside the register, run from the store's computer ------------
+//
+// Like the Stripe reader beside a register above, but the store's computer
+// speaks to the terminal itself over the store's network (net/pax_terminal.cpp):
+// one request, one answer (approved, declined or canceled). The reader's id
+// is "pax:" and its address ("simulated", or "host:port").
+
+namespace vt::app {
+
+namespace {
+
+int paxSeq = 0;   // which card a PAX answer is for
+
+} // namespace
+
+QString PosService::paxAddress() const
+{
+    const QString here = counterReaderId();
+    if (here.startsWith(u"pax:"_s))
+        return here.mid(4);
+    for (const PosSettings::StripeReader &r : s_->settings.stripeReaders)
+        if (r.id.starts_with("pax:"))
+            return qs(r.id).mid(4);
+    return {};
+}
+
+void PosService::pax(const QVariantMap &request, std::function<void(const QVariantMap &)> done)
+{
+    const QString address = paxAddress();
+    if (!s_->paxCall || address.isEmpty()) {
+        done({{u"approved"_s, false}, {u"message"_s, tr("No PAX terminal is set up (Manager -> Card Readers).")}});
+        return;
+    }
+    QPointer<PosService> self(this);
+    s_->paxCall(address, request, [self, done = std::move(done)](const QVariantMap &answer) {
+        if (self)
+            done(answer);
+    });
+}
+
+bool PosService::startPax(const QVariantMap &charge)
+{
+    const QString reader = counterReaderId();
+    if (!s_->paxCall)
+        return fail(tr("This computer can't reach the card terminal."));
+    const bool hold = charge.value(u"hold"_s).toBool();
+    const qint64 amount = charge.value(u"amountCents"_s).toLongLong();
+    const qint64 tip = charge.value(u"tipCents"_s).toLongLong();
+    counter_ = charge;
+    counter_.insert(u"status"_s, u"waiting"_s);
+    counter_.insert(u"reader"_s, reader);
+    counter_.insert(u"readerLabel"_s, counterReaderLabel(reader));
+    counter_.insert(u"test"_s, false);
+    counter_.insert(u"paxSeq"_s, ++paxSeq);
+    emit sessionChanged();
+    // The answer may come after this screen is gone, or after Cancel: a card
+    // the terminal approved still goes on its check (the money was taken).
+    QPointer<PosService> self(this);
+    PosShared *shared = s_;
+    const QString terminal = terminal_;
+    const QVariantMap state = counter_;
+    s_->paxCall(reader.mid(4),
+                {{u"type"_s, hold ? u"auth"_s : u"sale"_s}, {u"amountCents"_s, amount + tip}, {u"tipCents"_s, tip},
+                 {u"invoice"_s, charge.value(u"checkId"_s)}, {u"description"_s, charge.value(u"description"_s)}},
+                [self, shared, terminal, state](const QVariantMap &answer) {
+        PosService *s = self.data();
+        if (!s || s->counter_.value(u"paxSeq"_s) != state.value(u"paxSeq"_s)) {
+            if (!answer.value(u"approved"_s).toBool())
+                return;   // nothing was taken
+            s = new PosService(shared, terminal, shared);
+            s->counterHeir_ = true;   // goes away once the card is on the check
+            s->counter_ = state;
+        }
+        s->paxAnswer(answer);
+    });
+    return true;
+}
+
+void PosService::paxAnswer(const QVariantMap &answer)
+{
+    const QVariantMap state = counter_;
+    if (!answer.value(u"approved"_s).toBool()) {
+        const QString why = answer.value(u"message"_s).toString();
+        return counterDone(answer.value(u"canceled"_s).toBool() ? tr("Card payment canceled.")
+                                                                 : tr("Card declined: %1").arg(why.isEmpty() ? tr("try another card") : why));
+    }
+    const QString reference = answer.value(u"reference"_s).toString();
+    const qint64 asked = state.value(u"amountCents"_s).toLongLong() + state.value(u"tipCents"_s).toLongLong();
+    const qint64 charged = answer.value(u"amountCents"_s).toLongLong() > 0 ? answer.value(u"amountCents"_s).toLongLong() : asked;
+    if (state.value(u"hold"_s).toBool()) {   // set aside, not charged
+        const bool held = addCardHold({{u"reference"_s, reference}, {u"processor"_s, u"pax"_s},
+                                       {u"brand"_s, answer.value(u"brand"_s)}, {u"last4"_s, answer.value(u"last4"_s)},
+                                       {u"amountCents"_s, charged}, {u"checkId"_s, state.value(u"checkId"_s)}});
+        return counterDone(held ? QString() : tr("The card wasn't held: take a payment when the tab closes."));
+    }
+    const QVariantMap paid{{u"reference"_s, reference}, {u"brand"_s, answer.value(u"brand"_s)},
+                           {u"last4"_s, answer.value(u"last4"_s)}, {u"amountCents"_s, charged},
+                           // a tip chosen on the customer display, plus one added on the terminal
+                           {u"tipCents"_s, state.value(u"tipCents"_s).toLongLong() + answer.value(u"tipCents"_s).toLongLong()},
+                           {u"checkId"_s, state.value(u"checkId"_s)}, {u"tenderId"_s, state.value(u"tenderId"_s)},
+                           {u"processor"_s, u"pax"_s}};
+    const bool ok = addCardPayment(paid);
+    counterDone(ok ? QString()
+                   : tr("The card was approved (%1) but isn't on the check: add it by hand or void it on the terminal.").arg(reference));
+}
+
+PosService::RefundStart PosService::refundPaxPayment(const Check &c, const Payment &p)
+{
+    if (paxAddress().isEmpty() || !s_->paxCall) {
+        fail(tr("Taking back this card needs its PAX terminal (Manager -> Card Readers), or void it on the terminal."));
+        return RefundStart::CantNow;
+    }
+    if (refunding_.contains(p.id)) {
+        fail(tr("That refund is on its way."));
+        return RefundStart::CantNow;
+    }
+    refunding_.insert(p.id);
+    emit notice(tr("Voiding %1 on the card terminal…").arg(format(p.amount + p.tip)));
+    // Finished by the store, even if this terminal is gone by then.
+    QPointer<PosService> self(this);
+    PosShared *shared = s_;
+    const std::int64_t checkId = c.id, paymentId = p.id;
+    const std::string who = user() ? user()->name : std::string();
+    const QString label = format(p.amount + p.tip);
+    s_->paxCall(paxAddress(),
+                {{u"type"_s, u"void"_s}, {u"reference"_s, qs(p.reference)},
+                 {u"amountCents"_s, qint64((p.amount + p.tip).cents())}, {u"invoice"_s, qint64(c.id)}},
+                [self, shared, checkId, paymentId, who, label](const QVariantMap &answer) {
+        if (self)
+            self->refunding_.erase(paymentId);
+        const auto it = shared->open.find(checkId);
+        if (!answer.value(u"approved"_s).toBool() || it == shared->open.end()) {
+            if (self)
+                self->fail(it == shared->open.end() ? tr("The check closed before the void came back: check the terminal.")
+                                                    : tr("The void didn't go through: %1").arg(answer.value(u"message"_s).toString()));
+            return;
+        }
+        Check &check = it->second;
+        const auto paid = std::ranges::find(check.payments, paymentId, &Payment::id);
+        if (paid == check.payments.end())
+            return;
+        const Payment removed = *paid;
+        check.removePayment(paymentId);
+        check.note(shared->now(), who, ss(tr("Card voided on the terminal: %1 %2").arg(cardText(removed), label)),
+                   "unpay", removed.amount);
+        if (shared->sink)
+            shared->sink->saveCheck(check);
+        emit shared->checksChanged();
+        if (self) {
+            emit self->notice(tr("Voided %1").arg(label));
+            emit self->checkChanged();
+        }
+    });
+    return RefundStart::Started;
 }
 
 } // namespace vt::app

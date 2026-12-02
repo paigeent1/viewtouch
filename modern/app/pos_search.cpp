@@ -275,7 +275,7 @@ QVariantMap PosService::checkSearch() const
                                         {u"refunded"_s, back.cents() ? format(back) : QString()},
                                         {u"refundable"_s, refundable}, {u"leftCents"_s, qint64(left.cents())},
                                         {u"left"_s, format(left)},
-                                        {u"how"_s, p.processor == "stripe" ? u"stripe"_s
+                                        {u"how"_s, p.processor == "stripe" ? u"stripe"_s : p.processor == "pax" ? u"pax"_s
                                                    : p.kind == TenderKind::Cash ? u"cash"_s : u"record"_s},
                                         // who took it, and when (empty on old payments)
                                         {u"by"_s, qs(p.takenByName)}, {u"byWhen"_s, p.at ? when(p.at) : QString()},

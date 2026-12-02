@@ -111,6 +111,7 @@ bool PosService::refundPayment(qint64 checkId, qint64 paymentId, qint64 cents, c
     r.by = approver;
     r.tenderName = paid.tenderName;
     r.method = paid.processor == "stripe" && !paid.reference.empty() ? "stripe"
+             : paid.processor == "pax" && !paid.reference.empty()    ? "pax"
              : paid.kind == TenderKind::Cash                         ? "cash"
                                                                      : "recorded";
     r.day = s_->day.id;
@@ -143,6 +144,34 @@ bool PosService::refundPayment(qint64 checkId, qint64 paymentId, qint64 cents, c
             }
             r.reference = ss(refundId);
             shared->recordRefund(r, found, QString(done).replace(u"%1"_s, refundId));
+        });
+        emit sessionChanged();
+        return true;
+    }
+    if (r.method == "pax") {
+        // Back to the card through the PAX terminal (a return against the
+        // original sale; the terminal may ask for the card again).
+        if (paxAddress().isEmpty() || !s_->paxCall)
+            return fail(tr("Refunding this card needs a PAX terminal (Manager -> Card Readers), or refund it on the terminal."));
+        s_->refundsUnderway.insert(key);
+        emit notice(tr("Refunding %1 on the card terminal…").arg(format(amount)));
+        const QString done = what(u"%1"_s);   // the reference goes in when it's known
+        QPointer<PosService> self(this);
+        s_->paxCall(paxAddress(),
+                    {{u"type"_s, u"return"_s}, {u"reference"_s, qs(paid.reference)}, {u"amountCents"_s, qint64(amount.cents())},
+                     {u"invoice"_s, qint64(checkId)}},
+                    [shared, self, key, r, found, done](const QVariantMap &answer) mutable {
+            shared->refundsUnderway.remove(key);
+            if (!answer.value(u"approved"_s).toBool()) {
+                if (self) {
+                    self->fail(tr("The refund didn't go through: %1").arg(answer.value(u"message"_s).toString()));
+                    emit self->sessionChanged();
+                }
+                return;
+            }
+            const QString reference = answer.value(u"reference"_s).toString();
+            r.reference = ss(reference);
+            shared->recordRefund(r, found, QString(done).replace(u"%1"_s, reference));
         });
         emit sessionChanged();
         return true;

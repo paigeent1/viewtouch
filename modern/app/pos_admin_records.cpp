@@ -300,7 +300,8 @@ QVariantList PosService::adminRecords(const QString &panel)
             for (const TerminalConfig &t : s_->settings.terminals)
                 if (t.cardReader == "counter:" + r.id)
                     screens << qs(t.name);
-            add({{u"id"_s, qs(r.id)}, {u"label"_s, qs(r.label)}, {u"deviceType"_s, qs(r.deviceType)}, {u"code"_s, QString()}},
+            add({{u"id"_s, qs(r.id)}, {u"label"_s, qs(r.label)}, {u"deviceType"_s, qs(r.deviceType)}, {u"code"_s, QString()},
+                 {u"address"_s, r.id.starts_with("pax:") ? qs(r.id).mid(4) : QString()}},
                 qs(r.label), screens.isEmpty() ? tr("%1 · no screen uses it yet").arg(qs(r.deviceType))
                                                : tr("%1 · for %2").arg(qs(r.deviceType), screens.join(u", "_s)));
         }
@@ -431,7 +432,7 @@ QVariantMap PosService::adminNewRecord(const QString &panel)
         return punchNewRecord();
     if (panel == u"cardReaders")
         return {{u"id"_s, QString()}, {u"label"_s, QString()}, {u"deviceType"_s, QString()}, {u"code"_s, QString()},
-                {u"line1"_s, QString()}, {u"city"_s, QString()}, {u"state"_s, QString()}, {u"postalCode"_s, QString()},
+                {u"address"_s, QString()}, {u"line1"_s, QString()}, {u"city"_s, QString()}, {u"state"_s, QString()}, {u"postalCode"_s, QString()},
                 {u"country"_s, u"US"_s}};
     if (panel == u"vendors")
         return {{u"id"_s, QString()}, {u"name"_s, QString()}, {u"phone"_s, QString()}, {u"account"_s, QString()},
