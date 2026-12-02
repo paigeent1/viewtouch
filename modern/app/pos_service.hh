@@ -2527,6 +2527,7 @@ private:
     core::DrawerSession &startTerminalDrawer(Money till, Money change, const std::string &terminal = {}, bool kick = true);
     void carryOver(qint64 countedId);   // a shift count: the next drawer starts with what was counted
     bool closeDrawer(core::DrawerSession &d);   // counted = keypad entry
+    Money changeFundOf(const core::DrawerSession &d) const;   // its own, else the store's (open, started without)
     Money expectedNow(const core::DrawerSession &d) const;
     void connectShared();
     core::Check *current();

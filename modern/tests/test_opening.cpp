@@ -200,3 +200,14 @@ TEST_CASE("Card terminal total at a count: cards against the batch, netted with 
     CHECK(last.cardDiffBefore.cents() == 319);
     CHECK(last.cardDiffShift().cents() == 0);
 }
+
+TEST_CASE("A drawer that started without its change fund is counted for the store's change fund", "[opening]")
+{
+    PosService pos(openingData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.skipOpening());
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());   // Start Drawer with a typed amount: no change fund on it
+    const QVariantMap info = pos.drawerInfo();
+    CHECK(info.value(u"changeFundCents"_s).toLongLong() == 20000);   // the count sheet asks for it
+}

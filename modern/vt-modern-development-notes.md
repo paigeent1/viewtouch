@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-01 19:10 ET — Bob (Claude) — Drawer count asks for the change fund when the drawer started without one
+- **What:** Tablet app: no change. Server: changed. PosService::changeFundOf(d): an open drawer with no change fund of its own, in a store that keeps one (openingChangeCents), is counted for the store's amount: drawerInfo's changeFundCents (so the count sheet has the change fund section, as at opening), and closeDrawer sets the drawer's change fund to it when the change is counted (over/short and the next drawer's carry-over follow). Test in test_opening.cpp.
+- **Why:** Owner 2026-12-01 7:08 PM: 'EOD when counting drawer should be prompting for till and change fund like opening.' A drawer opened without its change fund (Start Drawer with an amount, Not now, or carried over from such a drawer) had none, so the count asked for the till only.
+- **Files:** `modern/app/pos_day.cpp`, `modern/app/pos_service.hh`, `modern/tests/test_opening.cpp`
+
 ### 2026-12-01 18:41 ET — Bob (Claude) — Upstream review 2026-12-01: 41 new upstream commits, two security holes shared
 - **What:** Tablet app: no change. Server: no change. Docs only: new modern/docs/upstream-reviews/2026-12-01.md reviewing upstream fac7dc5..0ec9eb4 (41 commits, 2026-11-14 to 11-24, incl. Version 0.22, seven security commits, VT Ai). modern/docs/UPSTREAM_REVIEW.md: last reviewed upstream commit 0ec9eb4a (2026-11-24); Loss Watch/Find My Printers/profit coach noted as on main.
 - **Why:** Twice-monthly scheduled upstream review (review only, nothing ported).

@@ -1027,11 +1027,25 @@ bool PosService::countDrawerById(qint64 drawerId)
     return fail(tr("That drawer is not open."));
 }
 
+// The change fund a drawer is counted for: its own, else (an open drawer that started without one) the
+// store's, when the store keeps one under the drawer.
+Money PosService::changeFundOf(const DrawerSession &d) const
+{
+    if (d.changeFund.cents() > 0 || !d.open() || s_->settings.openingChangeCents <= 0)
+        return d.changeFund;
+    return Money::fromCents(s_->settings.openingChangeCents);
+}
+
 bool PosService::closeDrawer(DrawerSession &d)
 {
     if (entry_.isEmpty())
         return fail(d.employeeId.empty() ? tr("Count the cash, enter the amount, then Count Drawer.")
                                          : tr("Count the cash, enter the amount, then Check Out."));
+    // A drawer opened without its change fund (opened before the store set one, or carried over from such a
+    // drawer) while the store keeps one under the drawer: counted against the store's amount (owner
+    // 2026-12-01: the EOD count asked only for the till).
+    if (d.changeFund.cents() == 0 && changeCount_ >= 0 && s_->settings.openingChangeCents > 0)
+        d.changeFund = Money::fromCents(s_->settings.openingChangeCents);
     // The change fund under the drawer: counted on its own (Count Drawer's last line).
     if (d.changeFund.cents() > 0 && changeCount_ < 0)
         return fail(tr("Count the change fund under the drawer too (it started with %1).").arg(format(d.changeFund)));
@@ -1232,7 +1246,7 @@ QVariantMap PosService::drawerState() const
         for (const DrawerSession &o : s_->drawers) {
             if (o.open() && &o != latest)
                 others.append(QVariantMap{{u"id"_s, qint64(o.id)}, {u"name"_s, qs(o.name)},
-                                          {u"changeFundCents"_s, qint64(o.changeFund.cents())},
+                                          {u"changeFundCents"_s, qint64(changeFundOf(o).cents())},
                                           {u"openedBy"_s, qs(o.openedBy)}, {u"expected"_s, format(expectedNow(o))}});
         }
     }
@@ -1283,7 +1297,7 @@ QVariantMap PosService::drawerState() const
         {u"mode"_s, mode}, {u"others"_s, others}, {u"hasDrawer"_s, terminalHasDrawer()},
         {u"openedBy"_s, qs(d.openedBy)}, {u"opened"_s, clockText(d.openedAt)},
         {u"startingCash"_s, format(d.startingCash)}, {u"cashSales"_s, blind ? QString() : format(cash)},
-        {u"changeFund"_s, format(d.changeFund)}, {u"changeFundCents"_s, qint64(d.changeFund.cents())},
+        {u"changeFund"_s, format(changeFundOf(d))}, {u"changeFundCents"_s, qint64(changeFundOf(d).cents())},
         {u"changeCounted"_s, format(d.changeCounted)},
         {u"changeOverShortCents"_s, d.open() ? qint64(0) : qint64((d.changeCounted - d.changeFund).cents())},
         {u"changeOverShort"_s, d.open() ? QString() : format(d.changeCounted - d.changeFund)},
