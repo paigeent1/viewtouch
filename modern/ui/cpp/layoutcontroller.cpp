@@ -181,7 +181,9 @@ void LayoutController::restartSleep()
 namespace {
 // The Label Utility's window is open on this computer (Linux: a process running vt_label_utility.py
 // that isn't one of ViewTouch's own --print-job / --preview-job runs). Typing and clicking there
-// isn't seen by ViewTouch, so the screen would go to sleep under it (owner 2026-11-19).
+// isn't seen by ViewTouch, so the screen would go to sleep under it (owner 2026-11-19). Also a report's PDF
+// that ViewTouch opened in its own Chromium window (exportReport: chromium --app=file://...): the register
+// pulled itself back over it within 2 s, so the PDF flashed and vanished (owner 2026-12-02, BHDAN).
 bool labelUtilityOpen()
 {
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
@@ -197,6 +199,8 @@ bool labelUtilityOpen()
             continue;
         const QByteArray cmd = f.read(4096);
         if (cmd.contains("vt_label_utility.py") && !cmd.contains("--print-job") && !cmd.contains("--preview-job"))
+            return true;
+        if (cmd.contains("chromium") && cmd.contains("--app=file://"))
             return true;
     }
 #endif

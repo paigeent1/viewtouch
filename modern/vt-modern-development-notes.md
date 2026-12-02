@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-02 18:39 ET — Bob (Claude) — A report's PDF stays on screen (the register no longer pulls itself over it)
+- **What:** Tablet app: unchanged. Server: changed. layoutcontroller.cpp labelUtilityOpen() also counts ViewTouch's own report PDF window (a chromium process with --app=file://, opened by exportReport). So Main.qml's focusWatch leaves it in front while it's open (as for the Label Utility), and the screen doesn't go to sleep under it. Closing the PDF window gives the register the keyboard back within 2 s.
+- **Why:** Owner 2026-12-02 (BHDAN video): Reports > Exceptions > PDF: the Chromium window opened and vanished at once behind the register; focusWatch took the keyboard back from 'outside ViewTouch' every 2 s.
+- **Files:** (none)
+- **Next person must know:** While a report PDF is open, a scan goes to Chromium, not the register: close the PDF first. Label Utility and PDF share the one check (named labelUtilityOpen).
+
 ### 2026-12-02 12:37 ET — Bob (Claude) — PAX card terminal beside a register: practice mode (merged from pax-practice)
 - **What:** Tablet app: changed. Server: changed. Merged branch pax-practice (fe2a2d9, written in Kevin's other chat). New net/pax_terminal.* (PaxTerminal: one request, one answer per address; 'simulated' approves after 4 s, cents ending in 05 decline, Cancel works; a real host:port answers 'can't talk to a real PAX terminal yet'). PosShared::paxCall / paxCancel set in main.cpp. Manager > Card Readers takes a PAX address (reader id 'pax:<address>'); Terminals offers 'PAX terminal beside it'. pos_cards.cpp startPax / paxAnswer / refundPaxPayment (void on the terminal); holds (auth / postauth) and refunds (return) use the PAX when the payment's processor is 'pax'. An approval that arrives after Cancel or after the screen is gone still goes on its check (counterHeir_).
 - **Why:** Kevin chose Global Payments on a PAX terminal, semi-integrated (card numbers never reach ViewTouch); the Ingenico Lane/3000 support ends 2027-05-31. Practice mode lets the screens be tried before Global Payments says POSLink or UPA.
