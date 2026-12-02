@@ -145,6 +145,10 @@ QVariantList PosService::adminFields(const QString &panel)
             field(u"label"_s, tr("Name"), u"string"_s, tr("Which one it is: \"Front counter\", \"Bar\".")),
             with(field(u"deviceType"_s, tr("Model"), u"string"_s, tr("Filled in by Stripe.")), u"readonlyExisting"_s, true),
             with(field(u"id"_s, tr("Stripe reader id"), u"string"_s, tr("Filled in by Stripe.")), u"readonlyExisting"_s, true),
+            with(field(u"address"_s, tr("PAX terminal address"), u"string"_s,
+                       tr("New PAX terminal: its address on the store's network (like 192.168.1.50:10009), "
+                          "or simulated for practice. Leave the Stripe fields below empty.")),
+                 u"readonlyExisting"_s, true),
             field(u"code"_s, tr("Pairing code"), u"string"_s,
                   tr("New reader: on the reader, swipe from the left edge -> Settings -> Generate pairing code, "
                      "and type it here. In Stripe test mode, simulated-wpe pairs a simulated reader.")),
@@ -916,7 +920,8 @@ QVariantList PosService::adminFields(const QString &panel)
                                                {"simulated", "Simulated (practice)"}});
                      for (const PosSettings::StripeReader &r : s_->settings.stripeReaders)
                          o.append(QVariantMap{{u"value"_s, u"counter:"_s + qs(r.id)},
-                                              {u"text"_s, tr("Reader beside it: %1").arg(qs(r.label))}});
+                                              {u"text"_s, (r.id.starts_with("pax:") ? tr("PAX terminal beside it: %1")
+                                                                                    : tr("Reader beside it: %1")).arg(qs(r.label))}});
                      return o;
                  }()),
         };

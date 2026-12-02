@@ -144,6 +144,7 @@ if(Qt6_FOUND)
         net/layout_hub.hh net/layout_hub.cpp
         net/pos_server.hh net/pos_server.cpp
         net/stripe_api.hh net/stripe_api.cpp
+        net/pax_terminal.hh net/pax_terminal.cpp
         net/remote_session.hh net/remote_session.cpp net/update_download.hh net/update_download.cpp net/stress.hh net/stress.cpp
         net/tablet_care.hh net/tablet_care.cpp
         net/standby.hh net/standby.cpp

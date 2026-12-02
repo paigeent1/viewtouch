@@ -292,7 +292,7 @@ Document receipt(const Check &check, const TicketContext &ctx)
             d.text("  " + ctx.tr("Approval pending (taken offline)"));
         else if (p.offline == "declined" || p.offline == "seen")
             d.text("  " + ctx.tr("Declined once sent: not paid"));
-        if (p.processor == "stripe" && !p.reference.empty() && p.offline.empty())
+        if ((p.processor == "stripe" || p.processor == "pax") && !p.reference.empty() && p.offline.empty())
             d.text("  " + p.reference);
         if (p.tip.cents() != 0)
             d.columns("  " + ctx.tr("Tip"), ctx.money(p.tip));

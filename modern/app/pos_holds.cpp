@@ -99,11 +99,15 @@ bool PosService::addCardHold(const QVariantMap &r)
         return fail(tr("Holding a card needs the internet: try again, or take another payment when the tab closes."));
     const auto it = s_->open.find(r.value(u"checkId"_s).toLongLong());
     const bool onStripe = r.value(u"processor"_s).toString() == u"stripe";
+    const bool onPax = r.value(u"processor"_s).toString() == u"pax";
     // Nowhere to keep it (the tab closed meanwhile, or it holds another
     // card): let it go, so nothing stays set aside on the guest's card.
     const auto letGo = [&](const QString &why) {
         if (onStripe)
             stripe(u"POST"_s, u"/v1/payment_intents/%1/cancel"_s.arg(reference), {}, [](const QJsonObject &, const QString &) {});
+        if (onPax)
+            pax({{u"type"_s, u"void"_s}, {u"reference"_s, reference}, {u"amountCents"_s, r.value(u"amountCents"_s)}},
+                [](const QVariantMap &) {});
         return fail(why);
     };
     if (it == s_->open.end())
@@ -131,7 +135,7 @@ bool PosService::startCounterHold()
     const QString reader = counterReaderId();
     if (reader.isEmpty())
         return fail(tr("This screen has no card reader beside it (Manager -> Terminals)."));
-    if (s_->settings.stripeSecretKey.empty())
+    if (!reader.startsWith(u"pax:"_s) && s_->settings.stripeSecretKey.empty())
         return fail(tr("The store's Stripe key isn't set (Manager -> Store Settings)."));
     if (!counter_.isEmpty())
         return fail(tr("The card reader is already taking a card."));
@@ -181,6 +185,25 @@ bool PosService::chargeHold(std::int64_t percentBp, std::int64_t tipCents)
             emit notice(tr("The held card was charged %1 (%2) but isn't on the check: add it by hand or refund it in Stripe.")
                             .arg(format(captured), qs(hold.reference)));
     };
+    if (hold.processor == "pax") {
+        // The terminal charges the hold for the final amount (a post-auth);
+        // more than was held is the bank's call.
+        holdCharging_.insert(checkId);
+        emit notice(tr("Charging %1 to the held card…").arg(format(want)));
+        pax({{u"type"_s, u"postauth"_s}, {u"reference"_s, qs(hold.reference)}, {u"amountCents"_s, qint64(want.cents())},
+             {u"invoice"_s, checkId}},
+            [this, checkId, want, charged](const QVariantMap &answer) {
+            if (!answer.value(u"approved"_s).toBool()) {
+                holdCharging_.remove(checkId);
+                emit notice(tr("The held card couldn't be charged: %1. Take another payment.")
+                                .arg(answer.value(u"message"_s).toString()));
+                return;
+            }
+            const qint64 cents = answer.value(u"amountCents"_s).toLongLong();
+            charged(cents > 0 ? Money::fromCents(cents) : want);
+        });
+        return true;
+    }
     if (hold.processor != "stripe") {   // the simulated reader: the bank always agrees
         charged(want);
         return true;
@@ -244,6 +267,16 @@ void PosService::letHoldGo(Check &c, const QString &why)
                [this, label](const QJsonObject &, const QString &error) {
             if (!error.isEmpty())
                 emit notice(tr("The card held for %1 couldn't be let go (%2): the bank lets it go in a few days.").arg(label, error));
+        });
+    }
+    if (c.hold.processor == "pax") {
+        const QString label = qs(c.label);
+        pax({{u"type"_s, u"void"_s}, {u"reference"_s, qs(c.hold.reference)}, {u"amountCents"_s, qint64(c.hold.amount.cents())},
+             {u"invoice"_s, qint64(c.id)}},
+            [this, label](const QVariantMap &answer) {
+            if (!answer.value(u"approved"_s).toBool())
+                emit notice(tr("The card held for %1 couldn't be let go (%2): the bank lets it go in a few days.")
+                                .arg(label, answer.value(u"message"_s).toString()));
         });
     }
     noteEvent(c, tr("%1: %2").arg(why, cardOf(c.hold)), "hold");

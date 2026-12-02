@@ -443,6 +443,7 @@ Item {
             Label {
                 text: !w.refunding ? ""
                     : w.refunding.how === "stripe" ? qsTr("Back to the guest's card through Stripe (5–10 business days to show).")
+                    : w.refunding.how === "pax" ? qsTr("Back to the guest's card through the PAX terminal.")
                     : w.refunding.how === "cash" ? qsTr("Cash out of this drawer (or your bank), as a refund.")
                     : qsTr("Recorded here: give it back on the card machine it was taken on.")
                 opacity: 0.75

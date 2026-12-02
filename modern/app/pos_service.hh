@@ -375,6 +375,14 @@ public:
     // ("/v1/terminal/readers/tmr_1"), a form ("a=1&b[c]=2").
     std::function<void(const QString &method, const QString &path, const QString &form,
                        std::function<void(const QJsonObject &reply, const QString &error)>)> stripeCall;
+    // PAX terminals beside the registers (net/pax_terminal.cpp, set by main):
+    // an address ("simulated" or "host:port"), a request {type: sale | auth |
+    // postauth | void | return, amountCents, tipCents, reference, invoice},
+    // and exactly one answer {approved, canceled, message, reference, brand,
+    // last4, amountCents, tipCents}. paxCancel: stop waiting for the card.
+    std::function<void(const QString &address, const QVariantMap &request,
+                       std::function<void(const QVariantMap &answer)>)> paxCall;
+    std::function<void(const QString &address)> paxCancel;
     core::CustomerRecord *customer(const std::string &id);
     core::GiftCard *giftCard(const std::string &number);
     std::int64_t lastCheckId = 0;
@@ -1986,6 +1994,7 @@ public:
     QString counterReaderLabel(const QString &id) const;
     enum class RefundStart { NotNeeded, Started, CantNow };
     RefundStart refundCardPayment(const core::Check &c, const core::Payment &p);
+    RefundStart refundPaxPayment(const core::Check &c, const core::Payment &p);   // voided on the terminal
     // Phone orders and deliveries (pos_phone_orders.cpp).
     bool sameAsLastTime();
     bool sendOut(const QVariantList &checkIds, const QString &driverId);
@@ -2725,6 +2734,11 @@ private:
     void adoptCounterCharge(const QVariantMap &state);
     void counterPaid(const QString &paymentIntent);
     void counterDone(const QString &message);
+    // A PAX terminal beside this screen (its reader id is "pax:<address>").
+    bool startPax(const QVariantMap &charge);
+    void paxAnswer(const QVariantMap &answer);
+    QString paxAddress() const;   // this screen's PAX, else the store's first one; "" none
+    void pax(const QVariantMap &request, std::function<void(const QVariantMap &answer)> done);
     void stripe(const QString &method, const QString &path, const QString &form,
                 std::function<void(const QJsonObject &, const QString &)> done);
     // The last item taken off (or made fewer) on this terminal's check, for Undo.

@@ -2600,7 +2600,8 @@ bool PosService::removePayment()
     const Payment removed = chosen != c->payments.end() ? *chosen : c->payments.back();
     // A card taken on a Stripe reader: money back to the guest, a manager's
     // call; it comes off when Stripe says so.
-    if (removed.processor == "stripe" && !c->training && !require(perm::Manager, tr("Refunding a card")))
+    if ((removed.processor == "stripe" || removed.processor == "pax") && !c->training
+        && !require(perm::Manager, tr("Refunding a card")))
         return false;
     switch (refundCardPayment(*c, removed)) {
     case RefundStart::Started: return true;

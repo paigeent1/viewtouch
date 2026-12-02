@@ -10,6 +10,7 @@
 #include "serialscanner.hh"
 #include "app/i18n.hh"
 #include "net/stripe_api.hh"
+#include "net/pax_terminal.hh"
 #include "net/discovery.hh"
 #include "net/layout_hub.hh"
 #include "net/build_info.hh"
@@ -1686,6 +1687,13 @@ int runStore(const Args &cli, const Options &o)
                                    std::function<void(const QJsonObject &, const QString &)> done) {
         stripe.call(method, path, form, std::move(done));
     };
+    // PAX terminals beside the registers, spoken to from this computer.
+    vt::net::PaxTerminal paxTerminal;
+    shared->paxCall = [&paxTerminal](const QString &address, const QVariantMap &request,
+                                     std::function<void(const QVariantMap &)> done) {
+        paxTerminal.send(address, request, std::move(done));
+    };
+    shared->paxCancel = [&paxTerminal](const QString &address) { paxTerminal.cancel(address); };
 
     // Texts to guests ("your table is ready") go to the store's texting
     // service: a JSON POST of {to, message}, never blocking the screen.
