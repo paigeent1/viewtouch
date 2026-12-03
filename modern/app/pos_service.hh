@@ -1366,8 +1366,9 @@ public:
     // otherCents: Other in the till (a check taken but not rung as its own payment), added to the count.
     // keepGoing: a shift count, the drawer carries on with what was counted (a terminal's drawer).
     // cardCents: the card terminal's total (askCardTerminalTotal; -1: not typed).
+    // depositCents: the deposit taken out at close (counted with the till left in the drawer).
     bool countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change = {}, qint64 otherCents = 0,
-                           bool keepGoing = false, qint64 cardCents = -1);
+                           bool keepGoing = false, qint64 cardCents = -1, qint64 depositCents = 0);
     // The cards (with tips, less card refunds) rung in ViewTouch between two times.
     Money cardsRungBetween(std::int64_t from, std::int64_t to) const;
     // Open the store (PosSettings::bankBeforeSales): start this terminal's drawer with the till and
@@ -2762,6 +2763,7 @@ private:
     qint64 changeCount_ = -1;                                    // countDrawerPieces -> closeDrawer
     std::vector<std::pair<std::int64_t, int>> changeCountPieces_;
     qint64 countOther_ = 0;                                      // countDrawerPieces -> closeDrawer
+    qint64 countDeposit_ = 0;                                    // countDrawerPieces -> closeDrawer
     qint64 countCard_ = -1;                                      // countDrawerPieces -> closeDrawer
     using Pieces = std::vector<std::pair<std::int64_t, int>>;
     // Counts in the order of the store's bills and coins -> {pieces, total cents}; nullopt: a bad count.

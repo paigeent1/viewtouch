@@ -812,6 +812,11 @@ QVariantMap PosService::openingInfo() const
     if (terminalHasDrawer()) {
         if (s_->openDrawerFor(terminal_.toStdString()))
             return out;
+        // Counted at close today (drawers are kept for the day): the day is closing, not opening (owner
+        // 2026-12-02: after Close drawer it asked to open the store again). Close Day starts a new day
+        // with no drawers, so the next morning asks as usual; Start Drawer on the drawer page still works.
+        if (const DrawerSession *last = s_->latestDrawerFor(terminal_.toStdString()); last && !last->open())
+            return out;
         // Filled in from Store Settings; with none set, the last till this terminal started with.
         std::int64_t till = s_->settings.openingTillCents;
         if (till == 0)
@@ -963,7 +968,7 @@ Money PosService::cardsRungBetween(std::int64_t from, std::int64_t to) const
 }
 
 bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, const QVariant &change, qint64 otherCents,
-                                   bool keepGoing, qint64 cardCents)
+                                   bool keepGoing, qint64 cardCents, qint64 depositCents)
 {
     countCard_ = cardCents >= 0 && cardCents <= 100'000'000 ? cardCents : -1;
     // A shift count (owner 2026-11-29): the drawer is counted (printed, in the audit) and carries on
@@ -972,7 +977,7 @@ bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, 
     if (countedId == 0)
         if (const DrawerSession *mine = latestMyDrawer(); mine && mine->open())
             countedId = mine->id;
-    if (otherCents < 0 || otherCents > 10'000'000)
+    if (otherCents < 0 || otherCents > 10'000'000 || depositCents < 0 || depositCents > 100'000'000)
         return fail(tr("That count doesn't look right."));
     // The change fund under the drawer: its bills and coins (a list, like counts) or an amount in cents.
     changeCount_ = -1;
@@ -990,13 +995,15 @@ bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, 
     if (!counted)
         return fail(tr("That count doesn't look right."));
     const auto &[pieces, total] = *counted;
-    entry_ = QString::number(total + otherCents);
+    entry_ = QString::number(total + otherCents + depositCents);
     countOther_ = otherCents;
+    countDeposit_ = depositCents;
     countedPieces_ = pieces;
     const bool done = drawerId == 0 ? countDrawer() : countDrawerById(drawerId);
     changeCount_ = -1;
     changeCountPieces_.clear();
     countOther_ = 0;
+    countDeposit_ = 0;
     countCard_ = -1;
     if (done && keepGoing)
         carryOver(countedId);
@@ -1055,6 +1062,7 @@ bool PosService::closeDrawer(DrawerSession &d)
     }
     d.counted = Money::fromCents(entry_.toLongLong());
     d.countedOther = Money::fromCents(std::exchange(countOther_, 0));
+    d.countedDeposit = Money::fromCents(std::exchange(countDeposit_, 0));
     // The card terminal's total (until cards run through ViewTouch), beside what was rung here.
     if (countCard_ >= 0 && d.employeeId.empty()) {
         // The terminal's batch is the day so far: so are the cards rung. The day's previous count
@@ -1303,6 +1311,12 @@ QVariantMap PosService::drawerState() const
         {u"changeOverShort"_s, d.open() ? QString() : format(d.changeCounted - d.changeFund)},
         {u"movements"_s, movements},
         {u"expected"_s, blind ? QString() : format(expected)}, {u"counted"_s, format(d.counted)},
+        // At close (owner 2026-12-02): what goes to the bank leaving the till it started with, and the
+        // deposit typed (the counted pieces are then the till left in the drawer).
+        {u"expectedDeposit"_s, blind ? QString() : format(expected - d.startingCash)},
+        {u"expectedDepositCents"_s, blind ? qint64(-1) : qint64((expected - d.startingCash).cents())},
+        {u"deposit"_s, format(d.countedDeposit)}, {u"depositCents"_s, qint64(d.countedDeposit.cents())},
+        {u"tillLeft"_s, format(d.counted - d.countedDeposit)},
         {u"closedBy"_s, qs(d.closedBy)}, {u"overShort"_s, blind ? QString() : format(d.overShort())},
         {u"categories"_s, [&] {
              QVariantList out;

@@ -6724,10 +6724,15 @@ TEST_CASE("UI: Count Drawer counts bill by bill on the keypad", "[flow][ui][draw
     tap(u"countKey-3"_s);
     QQuickItem *total = Screen::findBy(root, "objectName", u"countTotal"_s);
     REQUIRE(total);
-    CHECK(total->property("text").toString() == u"$100.75"_s);
+    CHECK(total->property("text").toString() == u"$100.75 + $0.00"_s);   // the till + the deposit
     s.shot("drawer-count");
     tap(u"countDone"_s);
+    CHECK(sheet->isVisible());   // the deposit is asked (owner 2026-12-02); none taken out
+    tap(u"countDone"_s);
     CHECK_FALSE(sheet->isVisible());
+    QQuickItem *askDay = Screen::findBy(root, "objectName", u"askCloseDay"_s);
+    REQUIRE(askDay);
+    CHECK(askDay->isVisible());   // then Close the Day?
     const QVariantMap d = s.pos.drawerInfo();
     CHECK_FALSE(d[u"open"_s].toBool());
     CHECK(d[u"counted"_s].toString() == u"$100.75"_s);
@@ -6758,6 +6763,8 @@ TEST_CASE("UI: counting a drawer on a phone", "[flow][ui][drawerCount][phone]")
     CHECK(QRectF(0, 0, 412, 892).contains(done->mapRectToScene(QRectF(0, 0, done->width(), done->height()))));
     CHECK(key->height() >= 44);
     s.shot("drawer-count-phone");
+    s.tapItem(done);   // asks for the deposit
+    QTest::qWait(60);
     s.tapItem(done);
     QTest::qWait(60);
     CHECK(s.pos.drawerInfo()[u"counted"_s].toString() == u"$700.00"_s);

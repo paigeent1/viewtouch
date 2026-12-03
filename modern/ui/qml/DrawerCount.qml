@@ -29,26 +29,37 @@ Rectangle {
     // owner 2026-11-29: an amount, part of the drawer's count), then the change fund's bills and coins.
     readonly property int otherRow: n
     readonly property int changeStart: n + 1
+    // Then the deposit (owner 2026-12-02: at close the cash beyond the till goes to the bank; the till
+    // left for tomorrow is counted above, the deposit's amount typed here). Part of the drawer's count.
+    readonly property bool hasDeposit: !opening && !bank
+    property int depositExpectedCents: -1   // what the deposit should be (-1: not shown, a blind count)
+    property bool depositAsked: false
+    readonly property int depositRow: n + 1 + (hasChange ? n : 0)
     // Last (askCardTerminalTotal, owner 2026-11-29): the card terminal's total for the day so far.
     property bool askCard: false
     readonly property bool hasCard: askCard && !opening && !bank
-    readonly property int cardRow: n + 1 + (hasChange ? n : 0)
+    readonly property int cardRow: depositRow + (hasDeposit ? 1 : 0)
     readonly property int rowCount: cardRow + (hasCard ? 1 : 0)
-    function amountRow(r) { return r === otherRow || (hasCard && r === cardRow) }
+    signal counted(bool keepGoing)
+    function amountRow(r) { return r === otherRow || (hasDeposit && r === depositRow) || (hasCard && r === cardRow) }
     readonly property var rowsModel: {
         const out = []
         for (let i = 0; i < n; ++i) out.push({ cents: denominations[i].cents, text: denominations[i].text, section: 0, other: false })
         out.push({ cents: 0, text: qsTr("Other"), section: 0, other: true })
         if (hasChange)
             for (let i = 0; i < n; ++i) out.push({ cents: denominations[i].cents, text: denominations[i].text, section: 1, other: false })
+        if (hasDeposit)
+            out.push({ cents: 0, text: qsTr("Deposit"), section: 3, other: true, deposit: true })
         if (hasCard)
             out.push({ cents: 0, text: qsTr("Cards"), section: 2, other: true, card: true })
         return out
     }
 
-    function start(id, name, pieces, isBank, changeCents, cardTotal) {
+    function start(id, name, pieces, isBank, changeCents, cardTotal, depositCents) {
         opening = false
         askCard = cardTotal ?? false
+        depositExpectedCents = depositCents ?? -1
+        depositAsked = false
         drawerId = id
         title = name
         bank = isBank
@@ -79,6 +90,7 @@ Rectangle {
     }
     function otherCents() { return Math.round((parseFloat(counts[otherRow] || "0") || 0) * 100) }
     function cardCents() { return Math.round((parseFloat(counts[cardRow] || "0") || 0) * 100) }
+    function depositCents() { return hasDeposit ? Math.round((parseFloat(counts[depositRow] || "0") || 0) * 100) : 0 }
     function sectionCents(section) {
         let total = section === 0 ? otherCents() : 0
         for (let i = 0; i < n; ++i)
@@ -114,13 +126,20 @@ Rectangle {
             row = changeStart
             return
         }
+        // Closing: the deposit taken out (asked once; left empty it's none).
+        if (hasDeposit && keepGoing !== true && !depositAsked && (counts[depositRow] ?? "") === "") {
+            depositAsked = true
+            row = depositRow
+            return
+        }
         if (hasCard && (counts[cardRow] ?? "") === "") {   // and the card terminal's total
             row = cardRow
             return
         }
         pos.countDrawerPieces(drawerId, sectionCounts(0), hasChange ? sectionCounts(1) : undefined, otherCents(), keepGoing === true,
-                               hasCard ? cardCents() : -1)
+                               hasCard ? cardCents() : -1, keepGoing === true ? 0 : depositCents())
         visible = false
+        counted(keepGoing === true)
     }
 
     visible: false
@@ -196,19 +215,24 @@ Rectangle {
                                 // A heading over each list: the till (or drawer), then the change fund.
                                 Text {
                                     visible: (sheet.hasChange && (entry.index === 0 || entry.index === sheet.changeStart)) || (sheet.hasCard && entry.index === sheet.cardRow)
+                                             || (sheet.hasDeposit && entry.index === sheet.depositRow)
                                     Layout.fillWidth: true
                                     Layout.topMargin: entry.index === 0 ? 0 : 10
                                     text: {
                                         const sec = entry.modelData.section
                                         if (sec === 2)
                                             return qsTr("Card terminal: its total for the day so far (batch report)")
-                                        const label = sec === 0 ? (sheet.opening ? qsTr("Till (in the drawer)") : qsTr("In the drawer"))
+                                        if (sec === 3)
+                                            return qsTr("Deposit: the cash taken out for the bank")
+                                                 + (sheet.depositExpectedCents >= 0 ? "   " + qsTr("(should be %1)").arg(sheet.money(sheet.depositExpectedCents)) : "")
+                                        const label = sec === 0 ? (sheet.opening ? qsTr("Till (in the drawer)") : sheet.hasDeposit ? qsTr("Till left in the drawer") : qsTr("In the drawer"))
                                                                 : qsTr("Change fund (under the drawer)")
                                         const should = sec === 0 ? (sheet.opening ? sheet.tillExpectedCents : 0) : sheet.changeFundCents
                                         return label + ": " + sheet.money(sheet.sectionCents(sec))
                                              + (should > 0 ? "   " + qsTr("(should be %1)").arg(sheet.money(should)) : "")
                                     }
-                                    color: entry.modelData.section === 0 ? "#9cc0ff" : entry.modelData.section === 2 ? "#7ee2a8" : "#f5b940"
+                                    color: entry.modelData.section === 0 ? "#9cc0ff" : entry.modelData.section === 2 ? "#7ee2a8"
+                                         : entry.modelData.section === 3 ? "#e0a3ff" : "#f5b940"
                                     font.pixelSize: 17
                                     font.bold: true
                                     wrapMode: Text.WordWrap   // "(should be $x)" was cut to "(should..."
@@ -219,7 +243,7 @@ Rectangle {
                                 readonly property int index: entry.index
                                 readonly property bool current: sheet.row === index
                                 readonly property int n: parseInt(sheet.counts[index] || "0") || 0
-                                objectName: modelData.card ? "countCards" : modelData.other ? "countOther" : (modelData.section === 1 ? "countChange-" : "countRow-") + modelData.cents
+                                objectName: modelData.card ? "countCards" : modelData.deposit ? "countDeposit" : modelData.other ? "countOther" : (modelData.section === 1 ? "countChange-" : "countRow-") + modelData.cents
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 52
                                 radius: 8
@@ -240,13 +264,13 @@ Rectangle {
                                     Text {
                                         Layout.fillWidth: true
                                         text: line.modelData.other
-                                              ? (line.modelData.card ? qsTr("total: ") : qsTr("checks, etc.: ")) + (sheet.pos ? sheet.pos.currencySymbol : "$") + (sheet.counts[line.index] || (line.current ? "_" : "0"))
+                                              ? (line.modelData.card ? qsTr("total: ") : line.modelData.deposit ? qsTr("amount: ") : qsTr("checks, etc.: ")) + (sheet.pos ? sheet.pos.currencySymbol : "$") + (sheet.counts[line.index] || (line.current ? "_" : "0"))
                                               : "× " + (sheet.counts[line.index] || (line.current ? "_" : "0"))
                                         color: "white"
                                         font.pixelSize: 22
                                     }
                                     Text {
-                                        readonly property int amount: line.modelData.card ? sheet.cardCents() : line.modelData.other ? sheet.otherCents() : line.n * line.modelData.cents
+                                        readonly property int amount: line.modelData.card ? sheet.cardCents() : line.modelData.deposit ? sheet.depositCents() : line.modelData.other ? sheet.otherCents() : line.n * line.modelData.cents
                                         text: sheet.money(amount)
                                         color: amount > 0 ? "white" : "#5d6676"
                                         font.pixelSize: 20
@@ -294,14 +318,16 @@ Rectangle {
                     // With a change fund, both totals side by side (owner 2026-12-02: "$100.00" alone, by the
                     // keypad, read like the change fund's total).
                     text: sheet.opening ? qsTr("Till + change fund")
+                          : sheet.hasDeposit ? (sheet.hasChange ? qsTr("Till + deposit + change fund") : qsTr("Till + deposit"))
                           : sheet.hasChange ? qsTr("In the drawer + change fund") : qsTr("Counted")
                     color: "white"
                     font.pixelSize: 22
                 }
                 Text {
                     objectName: "countTotal"
-                    text: sheet.hasChange ? sheet.money(sheet.sectionCents(0)) + " + " + sheet.money(sheet.sectionCents(1))
-                                          : sheet.money(sheet.cents())
+                    text: sheet.money(sheet.sectionCents(0))
+                          + (sheet.hasDeposit ? " + " + sheet.money(sheet.depositCents()) : "")
+                          + (sheet.hasChange ? " + " + sheet.money(sheet.sectionCents(1)) : "")
                     color: "white"
                     font.pixelSize: 28
                     font.bold: true

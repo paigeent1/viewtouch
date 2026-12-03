@@ -29,8 +29,11 @@ Item {
         else if (id === 0 && (d.countBlocked ?? "") !== "")
             pos.countDrawer()   // says why not
         else
-            counter.start(id, name, d.denominations ?? [], bank && id === 0, changeFundCents ?? 0, d.askCardTotal ?? false)
+            counter.start(id, name, d.denominations ?? [], bank && id === 0, changeFundCents ?? 0, d.askCardTotal ?? false,
+                          id === 0 ? (d.expectedDepositCents ?? -1) : -1)
     }
+    // After Close drawer (not a shift count): the summary below, then Close the Day? (owner 2026-12-02).
+    property bool askCloseDay: false
     DrawerCount {
         id: counter
         objectName: "drawerCount"
@@ -38,6 +41,7 @@ Item {
         anchors.fill: parent
         z: 60
         pos: w.pos
+        onCounted: keepGoing => w.askCloseDay = !keepGoing && !w.bank && w.pos !== null && w.pos.can("manager")
     }
 
     component Line: RowLayout {
@@ -90,6 +94,14 @@ Item {
                 }
             }
             Line { visible: !(w.d.blind ?? false); name: w.bank ? qsTr("Cash to turn in") : qsTr("Expected in drawer"); value: w.d.expected ?? ""; strong: true }
+            // Closed with a deposit (owner 2026-12-02): what should go to the bank, leaving the till it started with.
+            Line {
+                visible: !w.d.open && (w.d.depositCents ?? 0) > 0 && !(w.d.hideResult ?? false)
+                name: qsTr("Expected deposit (leaving %1)").arg(w.d.startingCash ?? "")
+                value: w.d.expectedDeposit ?? ""
+                strong: true
+                tint: "#e0a3ff"
+            }
             Line {
                 visible: w.d.blind ?? false
                 name: qsTr("Counted blind: what should be there shows after the count")
@@ -104,7 +116,9 @@ Item {
                     tint: "#b8c0cc"
                 }
             }
-            Line { visible: !w.d.open; name: qsTr("Counted"); value: w.d.counted ?? "" }
+            Line { visible: !w.d.open && (w.d.depositCents ?? 0) > 0; name: qsTr("Till left in the drawer"); value: w.d.tillLeft ?? "" }
+            Line { visible: !w.d.open && (w.d.depositCents ?? 0) > 0; name: qsTr("Deposit"); value: w.d.deposit ?? ""; tint: "#e0a3ff" }
+            Line { visible: !w.d.open; name: (w.d.depositCents ?? 0) > 0 ? qsTr("Counted (till + deposit)") : qsTr("Counted"); value: w.d.counted ?? "" }
             Line {
                 visible: !w.d.open && (w.d.changeFundCents ?? 0) > 0 && !(w.d.hideResult ?? false)
                 name: (w.d.changeOverShortCents ?? 0) < 0 ? qsTr("Change fund short")
@@ -163,6 +177,47 @@ Item {
         }
 
         Item { Layout.fillHeight: true }
+
+        // Drawer counted at close: go on to Close the Day.
+        Rectangle {
+            objectName: "askCloseDay"
+            visible: w.askCloseDay && !(w.d.open ?? false)
+            Layout.fillWidth: true
+            Layout.preferredHeight: w.unit * 4.6
+            radius: 10
+            color: "#1d3a2a"
+            border.color: "#7ee2a8"
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: w.unit * 0.4
+                spacing: w.unit * 0.4
+                Text {
+                    Layout.fillWidth: true
+                    text: qsTr("Drawer counted. Close the day now?")
+                    color: "white"
+                    font.family: w.face
+                    font.pixelSize: w.unit
+                    font.bold: true
+                    wrapMode: Text.WordWrap
+                }
+                WidgetKey {
+                    objectName: "goCloseDay"
+                    Layout.preferredWidth: w.unit * 7
+                    Layout.fillHeight: true
+                    text: qsTr("Close the Day")
+                    accent: true
+                    fontScale: 0.34
+                    onClicked: { w.askCloseDay = false; if (w.zone && w.zone.controller) w.zone.controller.jumpTo("end-of-day") }
+                }
+                WidgetKey {
+                    Layout.preferredWidth: w.unit * 5
+                    Layout.fillHeight: true
+                    text: qsTr("Not yet")
+                    fontScale: 0.34
+                    onClicked: w.askCloseDay = false
+                }
+            }
+        }
 
         Text {
             Layout.fillWidth: true

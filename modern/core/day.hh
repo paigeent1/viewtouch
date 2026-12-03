@@ -77,6 +77,9 @@ struct DrawerSession {
     // with the till: when it opened, and when it was counted. Part of startingCash / counted.
     Money tillOther;
     Money countedOther;
+    // The deposit (owner 2026-12-02): at close the cash beyond the till is taken out as the bank deposit and
+    // the till left for tomorrow is counted; the deposit's amount is typed. Part of counted.
+    Money countedDeposit;
     // The stand-alone card terminal's total for the day so far (its batch, owner 2026-11-29), typed when
     // the drawer was counted (askCardTerminalTotal); the cards (with tips, less card refunds) rung in
     // ViewTouch today; and the cards' over/short at the day's previous count, so this count's own share

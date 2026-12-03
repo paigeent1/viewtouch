@@ -114,8 +114,32 @@ TEST_CASE("Open the store: the till and change fund, a manager's Not now, then b
         CHECK(has("count-"));
     }
 
-    // Counted out (a shift change): asked again.
+    // Counted at close: the day is closing, not asked to open again (owner 2026-12-02); Close Day starts
+    // a new day, which asks.
+    CHECK(ask(pos).isEmpty());
+    REQUIRE(pos.endOfDay());
     CHECK(ask(pos) == u"bank"_s);
+}
+
+TEST_CASE("Closing count: the till left in the drawer plus the deposit taken out", "[opening]")
+{
+    PosService pos(openingData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.startDay(kTill, kChange));
+    // $100 back in the till, a $25.00 deposit typed, the change fund as it was: $25 over (no sales).
+    REQUIRE(pos.countDrawerPieces(0, kTill, kChange, 0, false, -1, 2500));
+    const core::DrawerSession *last = nullptr;
+    for (const core::DrawerSession &x : pos.shared()->drawers)
+        last = &x;
+    REQUIRE(last);
+    CHECK(last->counted.cents() == 12500);
+    CHECK(last->countedDeposit.cents() == 2500);
+    CHECK(last->overShort().cents() == 2500);
+    const QVariantMap info = pos.drawerInfo();
+    CHECK(info.value(u"depositCents"_s).toLongLong() == 2500);
+    CHECK(info.value(u"tillLeft"_s).toString() == u"$100.00"_s);
+    CHECK(info.value(u"expectedDeposit"_s).toString() == u"$0.00"_s);
+    CHECK(ask(pos).isEmpty());
 }
 
 TEST_CASE("Open the store: a tablet waits for the register's drawer")

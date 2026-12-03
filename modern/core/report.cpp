@@ -1620,12 +1620,18 @@ Report drawerReport(const std::vector<DrawerSession> &drawers, const std::vector
             r.line({"Opened with no sale (" + count(noSales) + ")", ""});
         const Money expected = d.open() ? d.startingCash + cash + d.movementsTotal() : d.expected;
         r.total({"Expected in drawer", ctx.money(expected)});
+        if (!d.open() && d.countedDeposit.cents() > 0)
+            r.line({"Expected deposit (leaving " + ctx.money(d.startingCash) + ")", ctx.money(expected - d.startingCash)});
         if (!d.open()) {
+            if (d.countedDeposit.cents() > 0)
+                r.line({"Till left in the drawer", ctx.money(d.counted - d.countedDeposit)});
             for (const auto &[cents, n] : d.countedPieces)
                 r.line({"   " + std::to_string(n) + " x " + ctx.money(Money::fromCents(cents)),
                         ctx.money(Money::fromCents(cents * n))});
             if (d.countedOther.cents() > 0)
                 r.line({"   Other (checks, etc.)", ctx.money(d.countedOther)});
+            if (d.countedDeposit.cents() > 0)
+                r.line({"Deposit", ctx.money(d.countedDeposit)});
             r.line({"Counted by " + d.closedBy + (d.blind ? " (blind)" : ""), ctx.money(d.counted)});
             const Money diff = d.overShort();
             r.total({diff.cents() < 0 ? "Short" : diff.cents() > 0 ? "Over" : "Balanced", ctx.money(diff)});
