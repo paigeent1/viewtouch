@@ -172,8 +172,10 @@ struct OrderLine {
 };
 
 // GiftCard: from a gift card's balance; HouseAccount: charged to a
-// customer's account (both name which one in Payment::reference).
-enum class TenderKind { Cash, Card, Discount, GiftCard, HouseAccount };
+// customer's account (both name which one in Payment::reference). Coupon (owner 2026-12-03, the BH
+// coupon): a store coupon taken like a payment: what the customer pays is less, sales and tax stay
+// full (ILSA rang it as a negative item outside sales); not cash in the drawer, not on the card batch.
+enum class TenderKind { Cash, Card, Discount, GiftCard, HouseAccount, Coupon };
 
 // A way to pay or reduce a check, configured in settings.
 struct Tender {

@@ -1476,7 +1476,7 @@ Report depositReport(const std::vector<DrawerSession> &drawers, const std::vecto
         r.note("Some drawers aren't counted yet: their cash is what should be there.");
 
     // What was sold, and how it was paid.
-    Money due, cashNet, cards, cardTips, giftCards, house, other;
+    Money due, cashNet, cards, cardTips, giftCards, house, coupons, other;
     for (const Check &c : closed) {
         const Totals t = c.totals(rates);
         due += t.total + t.rounding;
@@ -1487,6 +1487,7 @@ Report depositReport(const std::vector<DrawerSession> &drawers, const std::vecto
             case TenderKind::Card: cards += p.amount; break;
             case TenderKind::GiftCard: giftCards += p.amount; break;
             case TenderKind::HouseAccount: house += p.amount; break;
+            case TenderKind::Coupon: coupons += p.amount; break;
             case TenderKind::Cash:
             case TenderKind::Discount: break;
             }
@@ -1513,7 +1514,9 @@ Report depositReport(const std::vector<DrawerSession> &drawers, const std::vecto
         r.line({"Gift cards (already paid for)", ctx.money(giftCards)});
     if (house.cents() != 0)
         r.line({"House accounts (to collect)", ctx.money(house)});
-    const Money collected = cashNet + cards + giftCards + house;
+    if (coupons.cents() != 0)
+        r.line({"Store coupons (taken as payment)", ctx.money(coupons)});
+    const Money collected = cashNet + cards + giftCards + house + coupons;
     r.total({"Collected", ctx.money(collected)});
     const Money diff = collected - due;
     r.total({diff.cents() == 0 ? "Balanced" : diff.cents() > 0 ? "Collected more than sold" : "Collected less than sold",
@@ -2351,7 +2354,8 @@ Report accountingReport(const std::vector<Check> &closed, const std::map<std::st
                 break;
             case TenderKind::Card: debit[key] += p.amount + p.tip; break;
             case TenderKind::GiftCard:
-            case TenderKind::HouseAccount: debit[key] += p.amount; break;
+            case TenderKind::HouseAccount:
+            case TenderKind::Coupon: debit[key] += p.amount; break;
             case TenderKind::Discount: break;
             }
         }

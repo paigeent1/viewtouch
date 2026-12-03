@@ -78,7 +78,8 @@ bool PosService::refundPayment(qint64 checkId, qint64 paymentId, qint64 cents, c
     const auto p = std::ranges::find(c->payments, paymentId, &Payment::id);
     if (p == c->payments.end())
         return fail(tr("That payment isn't on the check."));
-    if (p->kind == TenderKind::Discount || p->kind == TenderKind::GiftCard || p->kind == TenderKind::HouseAccount)
+    if (p->kind == TenderKind::Discount || p->kind == TenderKind::GiftCard || p->kind == TenderKind::HouseAccount
+        || p->kind == TenderKind::Coupon)
         return fail(tr("%1 can't be refunded here.").arg(qs(p->tenderName)));
     if (p->offline == "waiting")
         return fail(tr("That card was taken offline and hasn't reached Stripe yet: refund it once the internet is back."));

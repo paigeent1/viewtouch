@@ -284,6 +284,7 @@ std::string tenderGroup(const Payment &p)
     case TenderKind::Card: return "Card";
     case TenderKind::GiftCard: return "Gift card";
     case TenderKind::HouseAccount: return "House charge";
+    case TenderKind::Coupon: return "Coupon";
     case TenderKind::Discount: break;
     }
     return "Other";

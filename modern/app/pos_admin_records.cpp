@@ -71,7 +71,8 @@ QVariantList PosService::adminRecords(const QString &panel)
             QVariantMap r{{u"id"_s, qs(t.id)}, {u"name"_s, qs(t.name)}, {u"kind"_s, qs(toString(t.kind))},
                           {u"percent"_s, double(t.percentBp) / 100.0}, {u"staffMeal"_s, t.staffMeal}};
             const QString kind = t.kind == TenderKind::Cash ? tr("Cash") : t.kind == TenderKind::Card ? tr("Card")
-                               : t.kind == TenderKind::GiftCard ? tr("Gift card") : tr("House account");
+                               : t.kind == TenderKind::GiftCard ? tr("Gift card")
+                               : t.kind == TenderKind::Coupon ? tr("Coupon") : tr("House account");
             add(r, qs(t.name), t.kind == TenderKind::Discount ? u"%1%"_s.arg(double(t.percentBp) / 100.0) : kind);
         }
     } else if (panel == u"printers") {

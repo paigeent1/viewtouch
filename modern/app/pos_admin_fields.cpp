@@ -274,7 +274,8 @@ QVariantList PosService::adminFields(const QString &panel)
             with(field(u"kind"_s, tr("Kind"), u"enum"_s), u"options"_s,
                  options({{"cash", "Cash (gives change, goes in the drawer)"},
                           {"card", "Card (capped at the balance)"},
-                          {"discount", "Discount / comp"}})),
+                          {"discount", "Discount / comp"},
+                          {"coupon", "Store coupon (lowers what's paid; sales and tax stay full)"}})),
             field(u"percent"_s, tr("Discount %"), u"percent"_s, tr("Discounts only. 100 = comp.")),
             field(u"staffMeal"_s, tr("Staff meal"), u"bool"_s,
                   tr("Discounts only: records who ate it, leaves out items marked \"No staff discount\", "

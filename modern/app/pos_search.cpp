@@ -266,7 +266,8 @@ QVariantMap PosService::checkSearch() const
             const Money back = s_->refundedSoFar(c, p.id);   // today's from any terminal too
             const Money left = c.refundable(p, s_->settings.tax) - back;   // the bill: tips aren't refunded
             const bool refundable = c.status == CheckStatus::Closed && p.kind != TenderKind::Discount
-                                    && p.kind != TenderKind::GiftCard && p.kind != TenderKind::HouseAccount && left.cents() > 0;
+                                    && p.kind != TenderKind::GiftCard && p.kind != TenderKind::HouseAccount
+                                    && p.kind != TenderKind::Coupon && left.cents() > 0;
             payments.append(QVariantMap{{u"id"_s, qint64(p.id)}, {u"name"_s, name},
                                         {u"amount"_s, p.kind == TenderKind::Discount ? QString() : format(p.amount)},
                                         {u"tip"_s, p.tip.cents() ? format(p.tip) : QString()},

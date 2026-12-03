@@ -185,6 +185,7 @@ std::string toString(TenderKind k)
     case TenderKind::Discount: return "discount";
     case TenderKind::GiftCard: return "giftcard";
     case TenderKind::HouseAccount: return "house";
+    case TenderKind::Coupon: return "coupon";
     }
     return "cash";
 }
@@ -218,6 +219,7 @@ TenderKind tenderKindFromString(const std::string &s)
     if (s == "discount") return TenderKind::Discount;
     if (s == "giftcard") return TenderKind::GiftCard;
     if (s == "house") return TenderKind::HouseAccount;
+    if (s == "coupon") return TenderKind::Coupon;
     return TenderKind::Cash;
 }
 
