@@ -211,7 +211,7 @@ Rectangle {
                                     color: entry.modelData.section === 0 ? "#9cc0ff" : entry.modelData.section === 2 ? "#7ee2a8" : "#f5b940"
                                     font.pixelSize: 17
                                     font.bold: true
-                                    elide: Text.ElideRight
+                                    wrapMode: Text.WordWrap   // "(should be $x)" was cut to "(should..."
                                 }
                             Rectangle {
                                 id: line
@@ -291,15 +291,17 @@ Rectangle {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
+                    // With a change fund, both totals side by side (owner 2026-12-02: "$100.00" alone, by the
+                    // keypad, read like the change fund's total).
                     text: sheet.opening ? qsTr("Till + change fund")
-                          : sheet.hasChange ? qsTr("Counted in the drawer") : qsTr("Counted")
+                          : sheet.hasChange ? qsTr("In the drawer + change fund") : qsTr("Counted")
                     color: "white"
                     font.pixelSize: 22
                 }
                 Text {
                     objectName: "countTotal"
-                    text: sheet.opening ? sheet.money(sheet.sectionCents(0)) + " + " + sheet.money(sheet.sectionCents(1))
-                                        : sheet.money(sheet.cents())
+                    text: sheet.hasChange ? sheet.money(sheet.sectionCents(0)) + " + " + sheet.money(sheet.sectionCents(1))
+                                          : sheet.money(sheet.cents())
                     color: "white"
                     font.pixelSize: 28
                     font.bold: true

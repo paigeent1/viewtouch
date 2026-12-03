@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-02 19:09 ET — Bob (Claude) — Drawer count: the total shows the drawer and the change fund side by side
+- **What:** Tablet app: changed. Server: changed (same QML). DrawerCount.qml: when the drawer has a change fund, the total under the keypad reads 'In the drawer + change fund: $100.00 + $166.00' (as opening does), not the drawer's $100.00 alone. The section headers wrap instead of cutting '(should be $x)' to '(should...'.
+- **Why:** Owner 2026-12-02 7:08 PM (BHDAN photo): change fund rows added to $166, the lower right said $100.00 (the drawer only): 'Why is it showing 100?'
+- **Files:** (none)
+- **Next person must know:** The count itself was always right: the drawer and the change fund are counted and saved separately.
+
 ### 2026-12-02 18:39 ET — Bob (Claude) — A report's PDF stays on screen (the register no longer pulls itself over it)
 - **What:** Tablet app: unchanged. Server: changed. layoutcontroller.cpp labelUtilityOpen() also counts ViewTouch's own report PDF window (a chromium process with --app=file://, opened by exportReport). So Main.qml's focusWatch leaves it in front while it's open (as for the Label Utility), and the screen doesn't go to sleep under it. Closing the PDF window gives the register the keyboard back within 2 s.
 - **Why:** Owner 2026-12-02 (BHDAN video): Reports > Exceptions > PDF: the Chromium window opened and vanished at once behind the register; focusWatch took the keyboard back from 'outside ViewTouch' every 2 s.
