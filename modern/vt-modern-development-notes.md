@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-03 18:34 ET — Bob (Claude) — vt-server / vt-fast: build at low priority, three at a time (the register keeps a core)
+- **What:** Tablet app: unchanged. Server: unchanged (scripts only). vt-server's build is 'nice -n 15 cmake --build ... -j${VT_JOBS:-3}' (was -j4, normal priority); vt-fast's -j3 build is niced too.
+- **Why:** Owner 2026-12-03 6:33 PM: 'pos terminal locked up'. BHDAN top: four cc1plus at 100% (load 5, 0% idle) while ViewTouch ran; the register's screen froze until the build ended.
+- **Files:** (none)
+- **Next person must know:** A full build is a little slower (3 jobs). VT_JOBS=4 vt-server still builds with four when the store is closed.
+
 ### 2026-12-03 17:47 ET — Bob (Claude) — Store coupon payment type (the BH coupon): lowers what's paid, sales and tax stay full
 - **What:** Tablet app: unchanged. Server: changed. New TenderKind::Coupon ('coupon'): Manager > Payment types > Kind 'Store coupon'. Taken like a payment (Check::totals counts it in paid, not cash): the customer pays less, the items, sales and tax stay full; not in the drawer's expected cash, not on the card batch; no change given (capped at the balance); not refundable as money (Find a Check). Deposit report 'Book balance': 'Store coupons (taken as payment)' in Collected; journal debits tender:<id>; ILSA-style tender group 'Coupon'. The button: a Payment zone (type tender) with the tender's id and Amount (cents) 250 for a fixed $2.50. Test test_checks 'A store coupon pays part of the check'.
 - **Why:** Owner 2026-12-03: 'Bh coupon is a negative item not counted in sales. How do we do that? And need that button on retail on subtotal screen below total $ off'; tax on the full price; fixed $2.50.

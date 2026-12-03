@@ -74,7 +74,9 @@ if [ -n "$QT_PREFIX" ]; then
         vt_configure --fresh || { echo "ViewTouch didn't start: setting up $VT_BUILD failed (see above). The ViewTouch already running was left as it was."; exit 1; }
     fi
 fi
-if ! cmake --build "$VT_BUILD" --target vtmodern -j${VT_JOBS:-4}; then
+# Built while the register runs (BHDAN 2026-12-03: four compilers at 100% on all four cores froze the
+# register's screen): low priority and three at a time, so ViewTouch always has a core.
+if ! nice -n 15 cmake --build "$VT_BUILD" --target vtmodern -j${VT_JOBS:-3}; then
     echo "ViewTouch didn't start: the build failed (see above). The ViewTouch already running was left as it was."
     exit 1
 fi
