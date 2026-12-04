@@ -310,3 +310,27 @@ TEST_CASE("Receipts: a gift receipt lists the items with no prices", "[receipts]
     const std::string full = print::renderText(print::receipt(c, ctx), 42);
     CHECK(full.find("5.98") != std::string::npos);
 }
+
+TEST_CASE("Receipts: a reprint shows the refunds given back since", "[receipts][refunds]")
+{
+    core::PosSettings settings;
+    settings.storeName = "Test Store";
+    core::Check c;
+    c.id = 253;
+    core::OrderLine a;
+    a.itemId = "lighter"; a.name = "Lighter"; a.unitPrice = Money::fromCents(1000); a.quantity = 1;
+    c.lines = {a};
+    core::Refund r;
+    r.amount = Money::fromCents(250);
+    r.tenderName = "Credit Card";
+    r.reason = "Wrong item";
+    r.at = 1;
+    c.refunds = {r};
+    const print::TicketContext ctx{settings, [](std::int64_t) { return std::string("Dec 3"); },
+                                   [](std::int64_t) { return std::string("6:58 PM"); }, 0};
+    const std::string text = print::renderText(print::receipt(c, ctx), 42);
+    CHECK(text.find("REFUNDS") != std::string::npos);
+    CHECK(text.find("Wrong item") != std::string::npos);
+    CHECK(text.find("-$2.50") != std::string::npos);
+    CHECK(text.find("Net after refunds") != std::string::npos);
+}

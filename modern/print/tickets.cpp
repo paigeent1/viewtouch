@@ -305,6 +305,20 @@ Document receipt(const Check &check, const TicketContext &ctx)
         d.columns(ctx.tr("Change"), ctx.money(t.change), true);
     else if (t.balance.cents() > 0)
         d.columns(ctx.tr("Balance due"), ctx.money(t.balance), true);
+    // Refunds given back on it since (owner 2026-12-03: a reprint showed the sale as if fully paid).
+    if (!check.refunds.empty()) {
+        d.blank();
+        d.text(upper(ctx.tr("Refunds")));
+        Money back;
+        for (const Refund &x : check.refunds) {
+            back += x.amount;
+            d.columns(x.tenderName + " " + (x.at ? ctx.dateTime(x.at) : std::string()), ctx.money(-x.amount));
+            if (!x.reason.empty())
+                d.text("  " + x.reason);
+        }
+        d.columns(ctx.tr("Total refunded"), ctx.money(-back), true);
+        d.columns(ctx.tr("Net after refunds"), ctx.money(t.total - back), true);
+    }
     // Tax exempt (owner 2026-11-30): the reason and the customer; cigarettes are still taxed.
     if (!check.taxExempt.empty()) {
         const std::string why = check.taxExempt == "resale" ? ctx.tr("Resale")

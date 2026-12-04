@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-03 19:06 ET — Bob (Claude) — Receipts: a reprint lists the refunds given back since
+- **What:** Tablet app: changed (receipt preview). Server: changed. print/tickets.cpp receipt(): after the payments and Change/Balance due, a check with refunds prints REFUNDS: each refund (tender + date/time, -amount, its reason), 'Total refunded' and 'Net after refunds'. The same text shows in Look Up Checks' receipt. Test test_receipts 'a reprint shows the refunds given back since'.
+- **Why:** Owner 2026-12-03 7:06 PM (BHDAN, check #253 refunded $2.50 + $178.60): 'Reprint does not show refund'.
+- **Files:** (none)
+- **Next person must know:** Refunds live on the check (Check::refunds); a reprint made before a refund naturally doesn't have it.
+
 ### 2026-12-03 19:04 ET — Bob (Claude) — Look Up Checks: Reopen This Check (manager, closed today)
 - **What:** Tablet app: changed. Server: changed. WidgetCheckSearch.qml: under Reprint Receipt, a manager sees 'Reopen This Check' on a check closed today (since the last End of Day); it reopens it (reopenCheck) and goes to the payment screen. pos_search.cpp: the selected check carries 'reopenable' (in closedToday).
 - **Why:** Owner 2026-12-03 7:04 PM, signed in as admin: 'I don't see reopen closed check' (the Check... page's 'Reopen a Closed Check' isn't on the store's retail screens).
