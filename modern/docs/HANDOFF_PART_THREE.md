@@ -80,8 +80,11 @@ and in `git log`.
    - **The owner may add another chapter**: ask what it covers.
 
 ## Owner's to-do list (remind him only when the topic comes up)
-- **BHDAN boot:** BHDAN still boots the old 6.18.50 kernel set (`os_prefix=old/`). To go back to normal:
-  `sudo cp /boot/firmware/config.txt.before-old-kernel /boot/firmware/config.txt && echo restored && beep3 && sudo reboot`
+- **HCA firmware (at closing):** `sudo apt full-upgrade -y; beep3`, then `sudo rpi-eeprom-update -a; beep3`,
+  then `sudo reboot; beep3`. Then check both monitors, touch, the guest screen and that the tablets reconnect.
+  (BHDAN was done 2026-12-04: kernel 6.18.65, bootloader 2026-12-02.)
+- **BHDAN old-core files:** after a few clean days on 6.18.65:
+  `sudo rm -r /boot/firmware/kernel_2712-old.img /boot/firmware/initramfs_2712-old /boot/firmware/old; beep3`
 - **Settings:**
   - Store Settings > Taxes: Merchandise 6.35 and Food 6.35 at BHDAN (Food 7.35 later at HCA).
   - Terminals > Start screen: Retail.
