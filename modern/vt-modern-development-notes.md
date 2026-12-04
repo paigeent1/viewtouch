@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-03 19:04 ET — Bob (Claude) — Look Up Checks: Reopen This Check (manager, closed today)
+- **What:** Tablet app: changed. Server: changed. WidgetCheckSearch.qml: under Reprint Receipt, a manager sees 'Reopen This Check' on a check closed today (since the last End of Day); it reopens it (reopenCheck) and goes to the payment screen. pos_search.cpp: the selected check carries 'reopenable' (in closedToday).
+- **Why:** Owner 2026-12-03 7:04 PM, signed in as admin: 'I don't see reopen closed check' (the Check... page's 'Reopen a Closed Check' isn't on the store's retail screens).
+- **Files:** (none)
+- **Next person must know:** Older checks (before the last End of Day) can't be reopened; refund them instead.
+
 ### 2026-12-03 18:34 ET — Bob (Claude) — vt-server / vt-fast: build at low priority, three at a time (the register keeps a core)
 - **What:** Tablet app: unchanged. Server: unchanged (scripts only). vt-server's build is 'nice -n 15 cmake --build ... -j${VT_JOBS:-3}' (was -j4, normal priority); vt-fast's -j3 build is niced too.
 - **Why:** Owner 2026-12-03 6:33 PM: 'pos terminal locked up'. BHDAN top: four cc1plus at 100% (load 5, 0% idle) while ViewTouch ran; the register's screen froze until the build ended.

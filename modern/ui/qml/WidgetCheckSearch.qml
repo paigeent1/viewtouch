@@ -411,6 +411,20 @@ Item {
                             text: qsTr("Reprint Receipt")
                             onClicked: w.pos.reprintCheck(w.check.id)
                         }
+                        // A manager reopens a check closed today right here (owner 2026-12-03: the Check… page's
+                        // Reopen a Closed Check wasn't on the store's screens).
+                        Button {
+                            objectName: "reopenHere"
+                            visible: (w.check ? w.check.reopenable === true : false) && w.pos !== null && w.pos.can("manager")
+                            Layout.fillWidth: true
+                            implicitHeight: 50
+                            font.pixelSize: 16
+                            text: qsTr("Reopen This Check")
+                            onClicked: {
+                                w.pos.reopenCheck(w.check.id)
+                                if (w.zone && w.zone.controller) w.zone.controller.jumpTo("settle")
+                            }
+                        }
                     }
                 }
             }

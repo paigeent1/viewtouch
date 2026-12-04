@@ -296,6 +296,8 @@ QVariantMap PosService::checkSearch() const
             {u"id"_s, qint64(c.id)}, {u"label"_s, qs(c.label)}, {u"server"_s, qs(c.serverName)},
             {u"opened"_s, when(c.openedAt)}, {u"closed"_s, when(c.closedAt)}, {u"status"_s, statusText(c)},
             {u"openedOn"_s, qs(c.openedOn)}, {u"closedOn"_s, qs(c.closedOn)},   // terminals (empty: unknown, older checks)
+            // Reopen… here (owner 2026-12-03): closed today, since the last End of Day (reopenCheck's rule).
+            {u"reopenable"_s, std::ranges::any_of(s_->closedToday, [&](const Check &x) { return x.id == c.id; })},
             {u"customer"_s, qs(c.customer.name)}, {u"guests"_s, c.guests},
             {u"lines"_s, lines}, {u"payments"_s, payments}, {u"events"_s, events}, {u"refunds"_s, refunds},
             {u"subtotal"_s, format(t.subtotal)}, {u"tax"_s, format(t.tax)}, {u"total"_s, format(t.total)},
