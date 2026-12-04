@@ -35,6 +35,26 @@ SENSITIVE='^(qt6|libqt6|qml6|linux-image|raspberrypi-kernel|raspi-firmware|raspb
     echo; echo "Routine:"; printf '%s\n' "$list" | grep -v -E "$SENSITIVE" | sed 's/^/  /'
   fi
   [ -f /var/run/reboot-required ] && echo && echo "A restart is already waiting from an earlier update."
+  # Stuck on an old core or an unwritten startup chip (BHDAN, 2026-11-09 to 12-04: config.txt lines kept
+  # loading kernel 6.18.50 while apt installed newer ones; the bootloader had never been flashed).
+  run=$(uname -r); flavor=${run#*+}
+  newest=$(ls -1 /lib/modules 2>/dev/null | grep -- "+$flavor\$" | sort -V | tail -n1)
+  if [ -n "$newest" ] && [ "$newest" != "$run" ]; then
+    echo; echo "WARNING: running kernel $run, but $newest is installed."
+    echo "  Restart at closing (sudo reboot; beep3). If it still runs $run, look for kernel=, initramfs or"
+    echo "  os_prefix= lines in /boot/firmware/config.txt."
+  fi
+  grep -n -E '^[[:space:]]*(kernel=|initramfs |os_prefix=)' /boot/firmware/config.txt 2>/dev/null \
+    | sed 's/^/  config.txt pins the boot: line /'
+  if command -v rpi-eeprom-update >/dev/null 2>&1; then
+    ee=$(timeout 30 rpi-eeprom-update 2>/dev/null)
+    cur=$(printf '%s\n' "$ee" | awk -F': ' '/CURRENT:/{print $2; exit}')
+    [ -n "$cur" ] && echo "Bootloader: $cur"
+    if printf '%s\n' "$ee" | grep -q 'UPDATE AVAILABLE'; then
+      echo "WARNING: a bootloader update is installed but not written to the chip ($(printf '%s\n' "$ee" | awk -F': ' '/LATEST:/{print $2; exit}'))."
+      echo "  At closing: sudo rpi-eeprom-update -a; beep3   then   sudo reboot; beep3"
+    fi
+  fi
 } > "$FILE" 2>&1
 cat "$FILE"
 HOST=$(hostname | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9.\n-' '-')
