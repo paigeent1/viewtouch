@@ -243,6 +243,14 @@ Document receipt(const Check &check, const TicketContext &ctx)
         for (const auto &[text, off] : sys)
             d.columns("  " + text, ctx.money(-off));
     }
+    // Store coupons (the BH coupon, owner 2026-12-03): shown with the items, as ILSA's negative item was;
+    // they come off what's paid below, after the tax (sales and tax stay full).
+    Money coupons;
+    for (const Payment &p : check.payments)
+        if (p.kind == TenderKind::Coupon) {
+            coupons += p.amount;
+            d.columns(upper(p.tenderName), ctx.money(-p.amount));
+        }
     d.rule();
     // Prices include tax: the items as rung, the discounts, then the subtotal without tax, the tax
     // in it and the total (what the guest pays: the prices less the discounts).
@@ -270,9 +278,13 @@ Document receipt(const Check &check, const TicketContext &ctx)
                            : ctx.tr("Goes to the server.")));
     }
     d.columns(upper(ctx.tr("Total")), ctx.money(t.total), true, true);
+    if (coupons.cents() != 0) {
+        d.columns(ctx.tr("Less coupons"), ctx.money(-coupons));
+        d.columns(ctx.tr("To pay"), ctx.money(t.total - coupons), true);
+    }
     bool paid = false;
     for (const Payment &p : check.payments) {
-        if (p.kind == TenderKind::Discount)
+        if (p.kind == TenderKind::Discount || p.kind == TenderKind::Coupon)
             continue;
         if (!paid) {
             d.blank();

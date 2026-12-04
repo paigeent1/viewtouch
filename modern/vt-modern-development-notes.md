@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-03 19:22 ET — Bob (Claude) — Store coupon shows in the order (like ILSA's lottery redemption): order list and receipt
+- **What:** Tablet app: changed. Server: changed. WidgetOrderList.qml: store coupon payments (payments model 'coupon') show as their own lines under the items ('BH COUPON  -$2.50', lavender). print/tickets.cpp receipt(): coupons print with the items (before the rule), then after TOTAL 'Less coupons' and 'To pay'; they're not listed again with the payments. Accounting unchanged (TenderKind::Coupon: sales and tax full, not cash, not cards). Test test_receipts 'a store coupon is printed with the items'.
+- **Why:** Owner 2026-12-03 7:07-7:22 PM: 'Can we make bh coupon a negative item instead of tender?' -> what he wants is to see it in the order; 'It should behave like a lottery ticket redemption did and showed in the order' (ILSA: a negative line outside sales, untaxed).
+- **Files:** (none)
+- **Next person must know:** A lottery redemption could use the same payment kind (Store coupon, Amount typed).
+
 ### 2026-12-03 19:06 ET — Bob (Claude) — Receipts: a reprint lists the refunds given back since
 - **What:** Tablet app: changed (receipt preview). Server: changed. print/tickets.cpp receipt(): after the payments and Change/Balance due, a check with refunds prints REFUNDS: each refund (tender + date/time, -amount, its reason), 'Total refunded' and 'Net after refunds'. The same text shows in Look Up Checks' receipt. Test test_receipts 'a reprint shows the refunds given back since'.
 - **Why:** Owner 2026-12-03 7:06 PM (BHDAN, check #253 refunded $2.50 + $178.60): 'Reprint does not show refund'.

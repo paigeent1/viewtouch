@@ -334,3 +334,24 @@ TEST_CASE("Receipts: a reprint shows the refunds given back since", "[receipts][
     CHECK(text.find("-$2.50") != std::string::npos);
     CHECK(text.find("Net after refunds") != std::string::npos);
 }
+
+TEST_CASE("Receipts: a store coupon is printed with the items and comes off after the total", "[receipts][coupon]")
+{
+    core::PosSettings settings;
+    settings.storeName = "Test Store";
+    core::Check c;
+    c.id = 254;
+    core::OrderLine a;
+    a.itemId = "lighter"; a.name = "Lighter"; a.unitPrice = Money::fromCents(1000); a.quantity = 1;
+    c.lines = {a};
+    c.addPayment(core::Tender{"bh-coupon", "BH Coupon", core::TenderKind::Coupon, 0}, Money::fromCents(250));
+    const print::TicketContext ctx{settings, [](std::int64_t) { return std::string("Dec 3"); },
+                                   [](std::int64_t) { return std::string("7:10 PM"); }, 0};
+    const std::string text = print::renderText(print::receipt(c, ctx), 42);
+    const auto coupon = text.find("BH COUPON");
+    REQUIRE(coupon != std::string::npos);
+    CHECK(coupon < text.find("Subtotal"));          // with the items
+    CHECK(text.find("Less coupons") != std::string::npos);
+    CHECK(text.find("To pay") != std::string::npos);
+    CHECK(text.find("BH Coupon") == std::string::npos);   // not again with the payments
+}

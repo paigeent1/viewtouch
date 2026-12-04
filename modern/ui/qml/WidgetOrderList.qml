@@ -443,6 +443,42 @@ Item {
             spacing: 2
             model: w.pos ? w.pos.lines : []
             onCountChanged: positionViewAtEnd()
+            // Store coupons (the BH coupon, owner 2026-12-03: "see it in the order"): under the items,
+            // like ILSA's negative item; they come off what's paid (sales and tax stay full).
+            footer: Column {
+                width: ListView.view ? ListView.view.width - listBar.room : 0
+                Repeater {
+                    model: (w.pos ? w.pos.payments : []).filter(p => p.coupon === true)
+                    delegate: Rectangle {
+                        required property var modelData
+                        objectName: "couponLine"
+                        width: parent ? parent.width : 0
+                        height: w.unit * 1.8
+                        radius: 4
+                        color: "#2a2333"
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: w.unit * 0.4
+                            anchors.rightMargin: w.unit * 0.4
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.name.toUpperCase()
+                                color: "#e0a3ff"
+                                font.family: w.face
+                                font.pixelSize: w.unit * 0.85
+                                font.bold: true
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: "−" + modelData.amount
+                                color: "#e0a3ff"
+                                font.family: w.face
+                                font.pixelSize: w.unit * 0.85
+                            }
+                        }
+                    }
+                }
+            }
 
             delegate: Rectangle {
                 id: row

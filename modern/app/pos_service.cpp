@@ -3026,6 +3026,7 @@ QVariantList PosService::payments() const
         out.append(QVariantMap{{u"id"_s, qint64(p.id)}, {u"name"_s, name}, {u"amount"_s, amount},
                                {u"tip"_s, p.tip.cents() ? format(p.tip) : QString()},
                                {u"card"_s, p.kind == TenderKind::Card},
+                               {u"coupon"_s, p.kind == TenderKind::Coupon},   // shown with the items too
                                {u"selected"_s, qint64(p.id) == selectedPayment_}});
     }
     return out;
