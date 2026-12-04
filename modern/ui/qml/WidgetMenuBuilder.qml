@@ -1950,7 +1950,6 @@ Item {
                                                     const m = parseFloat(targetMarginInput.text) || 0
                                                     if (c > 0 && m >= 0 && m < 100) {
                                                         const p = c / (1.0 - (m / 100.0))
-                                                        priceInput.text = p.toFixed(2)
                                                         w.set("price", p.toFixed(2))
                                                     }
                                                 }
@@ -1963,6 +1962,7 @@ Item {
                                         Label { text: qsTr("Target Margin (%)") }
                                         TextField {
                                             id: targetMarginInput
+                                            objectName: "builderMargin"
                                             Layout.fillWidth: true
                                             placeholderText: "e.g. 50"
                                             inputMethodHints: Qt.ImhFormattedNumbersOnly
@@ -1971,7 +1971,6 @@ Item {
                                                 const c = parseFloat(costInput.text) || 0
                                                 if (c > 0 && m >= 0 && m < 100) {
                                                     const p = c / (1.0 - (m / 100.0))
-                                                    priceInput.text = p.toFixed(2)
                                                     w.set("price", p.toFixed(2))
                                                 }
                                             }
@@ -1989,6 +1988,17 @@ Item {
                                             placeholderText: "0.00"
                                             inputMethodHints: Qt.ImhFormattedNumbersOnly
                                             onTextEdited: w.set("price", text)
+                                            // Follows the card's price when something else sets it (Target Margin,
+                                            // Price check's Use; owner 2026-12-04: Use changed the price but the
+                                            // box kept showing the old one), but not while it's being typed in.
+                                            Connections {
+                                                target: w
+                                                function onDraftChanged() {
+                                                    const want = String(w.draft.price ?? "")
+                                                    if (priceInput.text !== want && !(priceInput.activeFocus && Number(priceInput.text) === Number(want)))
+                                                        priceInput.text = want
+                                                }
+                                            }
                                         }
                                     }
 
@@ -2101,7 +2111,6 @@ Item {
                                                         const m = parseFloat(targetMarginInput.text) || 0
                                                         if (m >= 0 && m < 100) {
                                                             const p = parseFloat(computedUnitCost) / (1.0 - (m / 100.0))
-                                                            priceInput.text = p.toFixed(2)
                                                             w.set("price", p.toFixed(2))
                                                         }
                                                     }

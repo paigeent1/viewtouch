@@ -1550,6 +1550,22 @@ TEST_CASE("UI: Menu Builder: an item's Price check, with tax and back", "[flow][
     QMetaObject::invokeMethod(find(u"priceCheckUseGuest"_s), "clicked");
     QTest::qWait(30);
     CHECK(text(u"builderPrice"_s) == u"11.18"_s);
+    // After Target Margin has set the price, Use still shows in the price box (owner 2026-12-04, HCA:
+    // the box kept the margin's $7.68 while the card had Use's price).
+    QObject *cost = find(u"builderCost"_s);
+    QObject *margin = find(u"builderMargin"_s);
+    REQUIRE(cost);
+    REQUIRE(margin);
+    cost->setProperty("text", u"1.92"_s);
+    QMetaObject::invokeMethod(cost, "textEdited");
+    margin->setProperty("text", u"75"_s);
+    QMetaObject::invokeMethod(margin, "textEdited");
+    QTest::qWait(30);
+    CHECK(text(u"builderPrice"_s) == u"7.68"_s);
+    QMetaObject::invokeMethod(find(u"priceCheckUseGuest"_s), "clicked");
+    QTest::qWait(30);
+    CHECK(text(u"builderPrice"_s) != u"7.68"_s);
+    CHECK(text(u"builderPrice"_s) == text(u"priceCheckGuestResult"_s).section(u"$"_s, -1));
     // Only a calculator: nothing saved until Save.
     CHECK(s.pos.findItem(u"classic-burger"_s)->price.cents() == 1150);
 }

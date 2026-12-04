@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-04 15:38 ET — Bob (Claude) — Menu Builder: Price check's Use shows in the price box after Target Margin
+- **What:** Tablet app: changed. Server: changed. WidgetMenuBuilder.qml: Unit Cost / Target Margin / the box cost set 'priceInput.text = ...' by hand, which broke the box's link to the card's price; after that, Price check's Use (and anything else) changed the card's price but the box kept showing the margin's price. Now they only set the card (w.set('price')), and the price box follows the card's price whenever something else changes it (not while it's being typed). Target Margin field objectName builderMargin. test_pos_flow: cost 1.92, margin 75 -> 7.68, then Use -> the box shows Use's price.
+- **Why:** Owner 2026-12-04 3:37 PM (HCA, Nutri Seltzer: cost 1.92, margin 75%, price 7.68; Guest pays 8 -> 'price it at $7.45', Use): 'When I touch use, it does not adjust the price!' (Profit already showed $5.53 = 7.45 - 1.92: the card had it, the box didn't).
+- **Files:** (none)
+- **Next person must know:** If he saved with the box showing 7.68, the item was saved at Use's price (the card's) anyway.
+
 ### 2026-12-04 12:00 ET — Bob (Claude) — vt-tablet-report --reset-restarts: tablet restart counts from a reset
 - **What:** Tablet app: unchanged. Server: unchanged (scripts only). vt-tablet-report (and so vt-status) shows each tablet's restarts since the last reset: 'vt-tablet-report --reset-restarts' keeps each tablet's current count in restart-baseline.json next to screens.json and takes it off from then on (a count below the baseline, a tablet set up again, shows as is). The tablet's own lifetime count (Kiosk.restarts, the Network page) is unchanged.
 - **Why:** Owner 2026-12-04 11:59 AM: 'lets reset the restarts. all running well' (HCA 1-3 showed 33, BHDAN 1 showed 7, all old).
