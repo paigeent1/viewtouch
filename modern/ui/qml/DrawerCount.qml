@@ -354,6 +354,16 @@ Rectangle {
                     fontScale: 0.3
                     onClicked: sheet.pos.skipOpening()
                 }
+                // Pops the register's drawer to count it (owner 2026-12-04), opening or closing.
+                WidgetKey {
+                    objectName: "countOpenDrawer"
+                    visible: !sheet.bank
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 60
+                    text: qsTr("Open Drawer")
+                    fontScale: 0.3
+                    onClicked: sheet.pos.openDrawerToCount()
+                }
                 WidgetKey {
                     objectName: "openingSignOut"
                     visible: sheet.opening

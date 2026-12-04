@@ -1204,7 +1204,8 @@ public:
     bool closeCheck();
     // The current check, else the last one closed on this terminal.
     bool printReceipt();
-    bool noSale();   // open the cash drawer without a sale
+    bool noSale();
+    bool openDrawerToCount();   // Open Drawer on the count screens (opening and closing)   // open the cash drawer without a sale
     bool setCustomer(const QVariantMap &customer);
 
     // --- the menu while ordering (app/pos_menu.cpp) -------------------------------------

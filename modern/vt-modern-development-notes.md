@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-04 08:58 ET — Bob (Claude) — Open Drawer on the count screens (Open the store, Count Drawer)
+- **What:** Tablet app: changed. Server: changed. DrawerCount.qml: an 'Open Drawer' key next to Sign out / Shift count (not on a server bank's check-out) calls the new PosService::openDrawerToCount(): needs Settle, a terminal with a drawer and a printer; pops the drawer (openCashDrawer, no slip). With this terminal's drawer started (a closing count) it's kept as a No Sale movement 'Opened to count' (exceptions report); at opening there's no drawer yet to keep it with. Command openDrawerToCount (pos_commands.cpp), PosSession wrapper.
+- **Why:** Owner 2026-12-04 8:57 AM (HCA): 'Add open drawer button to open the store counting screen'.
+- **Files:** (none)
+- **Next person must know:** No test (needs a printer); test_pos_flow's drawer UI tests still tap countDone.
+
 ### 2026-12-04 07:36 ET — Bob (Claude) — vt-pi-updates warns about an old kernel still running or a bootloader not flashed
 - **What:** Tablet app: unchanged. Server: unchanged (script only). scripts/bin/vt-pi-updates (the 4:50 AM daily check each Pi uploads to Drive) adds: 'WARNING: running kernel X, but Y is installed' (newest /lib/modules of the same flavor) with the restart command and where to look; any kernel=/initramfs /os_prefix= line in /boot/firmware/config.txt ('config.txt pins the boot'); 'Bootloader: <date>' and 'WARNING: a bootloader update is installed but not written to the chip' (rpi-eeprom-update says UPDATE AVAILABLE) with 'sudo rpi-eeprom-update -a; beep3' then reboot. The daily housekeeping scheduled task's prompt now tells it to raise these warnings.
 - **Why:** Owner said yes 2026-12-04: BHDAN ran the 6.18.50 core for three weeks and its bootloader was never flashed, and the daily report only compared the Pis' versions.

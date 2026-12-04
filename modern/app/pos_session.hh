@@ -585,6 +585,7 @@ public:
     Q_INVOKABLE void unshareLine() { invoke(QStringLiteral("unshareLine"), {}); }
     Q_INVOKABLE void printReceipt() { invoke(QStringLiteral("printReceipt")); }
     Q_INVOKABLE void noSale() { invoke(QStringLiteral("noSale")); }
+    Q_INVOKABLE void openDrawerToCount() { invoke(QStringLiteral("openDrawerToCount")); }
     Q_INVOKABLE void openDrawerSession() { invoke(QStringLiteral("openDrawerSession")); }
     Q_INVOKABLE void countDrawer() { invoke(QStringLiteral("countDrawer")); }
     Q_INVOKABLE void countDrawerById(qint64 drawerId) { invoke(QStringLiteral("countDrawerById"), {drawerId}); }

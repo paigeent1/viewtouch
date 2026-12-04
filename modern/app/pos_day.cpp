@@ -636,6 +636,34 @@ void PosService::noteDrawerMiss(const QString &why)
     emit s_->networkChanged();                       // this screen's printer alert
 }
 
+// Open Drawer on the count screens (owner 2026-12-04): the drawer pops so the till can be counted; no
+// slip. At closing it's kept with the drawer as a No Sale "Opened to count" (exceptions report).
+bool PosService::openDrawerToCount()
+{
+    if (!require(perm::Settle, tr("Opening the drawer")))
+        return false;
+    if (!terminalHasDrawer())
+        return fail(tr("%1 has no cash drawer.").arg(terminal_));
+    if (!s_->printer)
+        return fail(tr("No printer is set up."));
+    if (!openCashDrawer())
+        return false;
+    if (DrawerSession *d = myDrawer()) {
+        CashMovement m;
+        m.kind = CashMovement::Kind::NoSale;
+        m.reason = tr("Opened to count").toStdString();
+        m.by = user() ? user()->name : std::string();
+        m.at = now();
+        m.id = d->nextMovementId++;
+        d->movements.push_back(m);
+        if (s_->sink)
+            s_->sink->saveDrawer(*d);
+        emit s_->drawerChanged();
+    }
+    emit notice(tr("Drawer opened."));
+    return true;
+}
+
 bool PosService::openCashDrawer()
 {
     if (!s_->printer)
