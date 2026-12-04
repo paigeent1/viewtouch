@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-04 12:00 ET — Bob (Claude) — vt-tablet-report --reset-restarts: tablet restart counts from a reset
+- **What:** Tablet app: unchanged. Server: unchanged (scripts only). vt-tablet-report (and so vt-status) shows each tablet's restarts since the last reset: 'vt-tablet-report --reset-restarts' keeps each tablet's current count in restart-baseline.json next to screens.json and takes it off from then on (a count below the baseline, a tablet set up again, shows as is). The tablet's own lifetime count (Kiosk.restarts, the Network page) is unchanged.
+- **Why:** Owner 2026-12-04 11:59 AM: 'lets reset the restarts. all running well' (HCA 1-3 showed 33, BHDAN 1 showed 7, all old).
+- **Files:** (none)
+- **Next person must know:** Each Pi keeps its own baseline: run the reset on each store's server.
+
 ### 2026-12-04 08:58 ET — Bob (Claude) — Open Drawer on the count screens (Open the store, Count Drawer)
 - **What:** Tablet app: changed. Server: changed. DrawerCount.qml: an 'Open Drawer' key next to Sign out / Shift count (not on a server bank's check-out) calls the new PosService::openDrawerToCount(): needs Settle, a terminal with a drawer and a printer; pops the drawer (openCashDrawer, no slip). With this terminal's drawer started (a closing count) it's kept as a No Sale movement 'Opened to count' (exceptions report); at opening there's no drawer yet to keep it with. Command openDrawerToCount (pos_commands.cpp), PosSession wrapper.
 - **Why:** Owner 2026-12-04 8:57 AM (HCA): 'Add open drawer button to open the store counting screen'.

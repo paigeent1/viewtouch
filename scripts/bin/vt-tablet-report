@@ -5,6 +5,8 @@
                                 Wi-Fi, last seen, restarts; then a line of problems (or "No problems.")
   vt-tablet-report --status     (for vt-status) reads "Name|IP" lines on stdin (vt_tablets) and prints
                                 "Name|IP|connected 1/0|version|note" for each (version from ViewTouch)
+  vt-tablet-report --reset-restarts   counts each tablet's restarts from now on (the tablet keeps its
+                                lifetime count; the Pi remembers where it was in restart-baseline.json)
   vt-tablet-report --adb        (for vt-adb-ensure) "IP PORT WIFIADB GRANT NAME" for each connected tablet
                                 that reported its debugging (PORT 0: not known)
 
@@ -19,6 +21,28 @@ import sys
 import time
 
 PATH = os.environ.get("VT_SCREENS_FILE") or os.path.expanduser("~/.local/share/ViewTouch/ViewTouch/screens.json")
+# Restarts since a reset (owner 2026-12-04: "lets reset the restarts. all running well"): the tablet's own
+# count can't be reset from the Pi, so the count at the reset is kept here and taken off.
+BASELINE = os.path.join(os.path.dirname(PATH), "restart-baseline.json")
+
+
+def baseline():
+    try:
+        with open(BASELINE, encoding="utf-8") as f:
+            b = json.load(f)
+        return b if isinstance(b, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def since_reset(screens):
+    """Each screen's health with restarts counted since the last reset (a tablet set up again starts low)."""
+    b = baseline()
+    for s in screens or []:
+        h = s.get("health")
+        if isinstance(h, dict) and "restarts" in h:
+            base = b.get(s.get("name", ""), 0)
+            h["restarts"] = h["restarts"] - base if h["restarts"] >= base else h["restarts"]
 
 
 def load():
@@ -120,6 +144,17 @@ def main():
     screens, written = load()
     now = time.time()
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    if mode == "--reset-restarts":
+        b = baseline()
+        for s in screens or []:
+            h = s.get("health") or {}
+            if "restarts" in h:
+                b[s.get("name", "?")] = h["restarts"]
+                print("%s: %d restart(s) so far; counting from 0 now" % (s.get("name", "?"), h["restarts"]))
+        with open(BASELINE, "w", encoding="utf-8") as f:
+            json.dump(b, f, indent=1)
+        return 0
+    since_reset(screens)
     if mode in ("-h", "--help"):
         print(__doc__.strip())
         return 0
