@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-07 11:06 ET — Bob (Claude) — Receive retail: a scanned item's price is filled in (vendor's last price, else system cost)
+- **What:** Tablet app: unchanged. Server: changed. pos_receiving.cpp recvLineFor(): a new item line starts with the expected price per the vendor's unit: this vendor's last price for it (VendorItem lastCostCents, from an earlier receipt or their imported item list; same unit size), else the item's system cost x units per unit. The vendor # was already filled from the vendor's items (same unit size). The price can be typed over; the 'last ... / system cost' hint is unchanged.
+- **Why:** Owner 2026-12-07 10:58 AM: 'other vendors should fill in expected cost when items scanned and vendor item numbers if previously received or uploaded to system' (Pape Wholesale has no item numbers and shows list price; he's working with Pape on net prices).
+- **Files:** (none)
+- **Next person must know:** A filled-in price counts toward the invoice total right away, so 'Off by' shows a real difference to check, not every unpriced line. Lines added by an invoice file still take the file's price.
+
 ### 2026-12-07 10:55 ET — Bob (Claude) — Receive retail: 'Received: N units on M items' to check against the invoice's total units
 - **What:** Tablet app: changed. Server: changed (same QML). WidgetRetailReceiving.qml: under the totals, in bold, 'Received: <sum of the item lines' quantities> units on <item lines> items (check the invoice's total units)' (stock and store use; lines left out don't count), objectName recvInvoiceQty. The '= 2 ctn' per line and 'N units to stock' (packs) stay. test_pos_flow receive UI test checks it.
 - **Why:** Owner 2026-12-07 10:54 AM (BHDAN, Pape Wholesale SB-024179, 'Total Units: 45'): 'Add item received quan to this screen.'

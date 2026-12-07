@@ -404,10 +404,18 @@ Line PosService::recvLineFor(const MenuItem &m, double perUom, const QString &ve
     l.perUom = perUom > 0 ? perUom : 1;
     l.qty = 1;
     l.systemCostCents = systemCostOf(m);
-    if (const VendorItem *v = vendorItemOf(ss(vendorId), m.id); v && std::abs(v->perUom - l.perUom) < 1e-9) {
+    const VendorItem *v = vendorItemOf(ss(vendorId), m.id);
+    if (v && std::abs(v->perUom - l.perUom) < 1e-9) {
         l.vendorItem = v->vendorItem;
         l.uom = v->uom;
     }
+    // The expected price, filled in to check against the invoice (owner 2026-12-07): this vendor's last price
+    // for it (from a receipt or their imported list, with OTP), else the system cost for the unit. Typed over
+    // when the invoice differs; the line's "last ... / system cost" hint stays.
+    if (v && std::abs(v->perUom - l.perUom) < 1e-9 && v->lastCostCents >= 0)
+        l.costCents = v->lastCostCents;
+    else if (l.systemCostCents > 0)
+        l.costCents = std::llround(double(l.systemCostCents) * l.perUom);
     return l;
 }
 
