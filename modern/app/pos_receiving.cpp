@@ -1834,7 +1834,17 @@ QVariantMap PosService::retailReceiving() const
         const auto unit = l.unitCostCents();
         lines.append(QVariantMap{
             {u"index"_s, int(i)}, {u"kind"_s, qs(l.kind)}, {u"kindText"_s, kindLabel(l.kind)}, {u"itemId"_s, qs(l.itemId)},
-            {u"name"_s, l.itemId.empty() && l.kind == recv::kStock ? tr("Not on file: %1").arg(qs(l.upc)) : qs(l.name)},
+            {u"name"_s, [&] {
+                if (l.itemId.empty() && l.kind == recv::kStock)
+                    return tr("Not on file: %1").arg(qs(l.upc));
+                // Whole boxes / cartons: named as the box, the way they're counted on hand (sealed) and on the
+                // invoice (owner 2026-12-07: a Padron BX10 scanned showed as the single cigar).
+                if (const RetailFamily *f = retailFamilyOf(l.itemId); f && l.itemId == f->singleId && f->packSize > 1
+                    && l.perUom >= f->packSize && std::abs(std::fmod(l.perUom, double(f->packSize))) < 1e-9)
+                    if (const MenuItem *box = findItem(qs(f->parentId)))
+                        return qs(box->name);
+                return qs(l.name);
+            }()},
             {u"upc"_s, qs(l.upc)}, {u"vendorItem"_s, qs(l.vendorItem)}, {u"uom"_s, qs(l.uom)}, {u"perUom"_s, l.perUom},
             {u"qty"_s, l.qty}, {u"units"_s, qtyText(l.units())}, {u"cost"_s, amount(l.costCents)},
             {u"otp"_s, l.otpCents ? amount(l.otpCents) : QString()}, {u"prepaid"_s, l.prepaidCents ? amount(l.prepaidCents) : QString()},

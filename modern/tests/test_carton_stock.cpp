@@ -242,6 +242,9 @@ TEST_CASE("Carton stock: receiving a carton adds sealed, a pack loose; transfers
     REQUIRE(lines.size() == 2);
     CHECK(lines[0].toMap()[u"stockAs"_s].toString() == u"2 ctn"_s);
     CHECK(lines[1].toMap()[u"stockAs"_s].toString() == u"1 pk"_s);
+    // Whole cartons are named as the carton, a pack as the pack (owner 2026-12-07).
+    CHECK(lines[0].toMap()[u"name"_s].toString() == u"ACME RED CARTON"_s);
+    CHECK(lines[1].toMap()[u"name"_s].toString() == u"ACME RED PACK"_s);
     REQUIRE(pos.recvReceive(true));
     CHECK(text(pos, "pack") == u"4 ctn 4 pk"_s);
 

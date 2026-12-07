@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-07 14:49 ET — Bob (Claude) — Receive retail: whole boxes / cartons are named as the box on the invoice line
+- **What:** Tablet app: unchanged. Server: changed. pos_receiving.cpp retailReceiving() lines: a line that puts whole boxes/cartons on hand (the single's family, units a multiple of the pack size: stockAs '1 box') shows the box's (parent item's) name, e.g. 'PADRON 1964 60TH MAD BX10', not the single's. Stock unchanged: it already went on hand as sealed boxes (carton stock, 2026-11-27), counted on the box, broken by Break box. test_carton_stock checks the names.
+- **Why:** Owner 2026-12-07 2:47 PM: a Padron BX10 scanned (708694416168) showed as 'PADRON 1964 60TH MAD' ('= 1 box', 10 units): 'I already instructed you to receive my full box and keep full box counts in the system. That's why we have break box.'
+- **Files:** (none)
+- **Next person must know:** The line's item is still the single (the family's count); only the name shown changed.
+
 ### 2026-12-07 14:46 ET — Bob (Claude) — Label Utility: the label picked on the first screen is the one the preview opens on
 - **What:** Tablet app: unchanged. Server: unchanged (the label utility only). vt_label_utility.py select_mode_and_go(): the template selected in the first screen's list (step1_tpl_var) becomes chosen_template_name, so Retail / Receiving / All / Tree View open the preview on it. The list now starts on the label last used (chosen_template_name) instead of always RECEIVING LABEL, so what's highlighted is what the preview uses.
 - **Why:** Owner 2026-12-07 2:46 PM (BHDAN video): picked 2X1 VINYL UPC_PRICE in the list, then Retail, picked PADRON 1926 #1 MAD BX24: the preview opened on RECEIVING LABEL.
