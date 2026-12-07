@@ -102,5 +102,35 @@ class QuickLabelHeadless(unittest.TestCase):
         self.assertEqual(u.quick_job_lines("not a list"), [])
 
 
+class BoxAndStick(unittest.TestCase):
+    """A cigar box's code finds the box, not the single stick linked to it (owner 2026-12-07)."""
+
+    def test_box_code_finds_the_box(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vt_label_utility", UTILITY)
+        lu = importlib.util.module_from_spec(spec)
+        saved = sys.argv
+        sys.argv = [UTILITY, "--help-not-a-mode"]
+        try:
+            spec.loader.exec_module(lu)
+        finally:
+            sys.argv = saved
+        stick = {"id": "acid-kuba-kuba-5x54", "name": "ACID KUBA KUBA 5X54", "family": "PREMIUM CIGARS",
+                 "price": 11.25, "barcodes": ["876742001144"],
+                 "recipe": [{"ingredientId": "__parent__:876742001342", "quantity": 24}]}
+        box = {"id": "acid-kuba-kuba-5x54-bx24", "name": "ACID KUBA KUBA 5X54 BX24", "family": "PREMIUM CIGARS",
+               "price": 266.99, "barcodes": ["876742001342"]}
+        items, seen = [], set()
+        for m in (stick, box):   # the stick first, as the menu lists it
+            lu.parse_vt_menu_dict(m, seen, items)
+        found, (label, code) = lu.find_item_by_code(items, "876742001342")
+        self.assertEqual(found["name"], "ACID KUBA KUBA 5X54 BX24")
+        self.assertEqual(label, "Primary UPC")
+        stick_item = next(i for i in items if i["name"] == "ACID KUBA KUBA 5X54")
+        self.assertIn(("Carton UPC", "876742001342"), stick_item["upc_choices"])
+        found, (label, _) = lu.find_item_by_code(items, "876742001144")
+        self.assertEqual(found["name"], "ACID KUBA KUBA 5X54")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -554,8 +554,12 @@ def parse_vt_menu_dict(m, seen, items):
 
     upc_choices = collect_item_upcs(m)
     if not upc_choices or upc_choices[0][1] != upc:
-        rest = [c for _, c in upc_choices if c.lstrip("0") != upc.lstrip("0")]
-        upc_choices = [("Primary UPC", upc)] + [(f"Alt UPC {i + 1}", c) for i, c in enumerate(rest)]
+        # Keep the "Carton UPC" label: a single stick's link to its box is the box's code, not the stick's
+        # (owner 2026-12-07: a box printed as its single stick once the link was called an Alt UPC).
+        own = [c for l, c in upc_choices if l != "Carton UPC" and c.lstrip("0") != upc.lstrip("0")]
+        carton = [c for l, c in upc_choices if l == "Carton UPC" and c.lstrip("0") != upc.lstrip("0")]
+        upc_choices = ([("Primary UPC", upc)] + [(f"Alt UPC {i + 1}", c) for i, c in enumerate(own)]
+                       + [("Carton UPC", c) for c in carton])
     key = (name.upper(), upc)
     if key not in seen:
         seen.add(key)
@@ -1420,13 +1424,20 @@ def send_label_job(tpl_name, tpl, items, copies, chosen):
 
 
 def find_item_by_code(all_items, code):
-    """The item one of whose UPCs (primary, alt or carton) is code, and that code as printed; else (None, None)."""
+    """The item one of whose UPCs is code, and that code as printed; else (None, None).
+
+    An item's own codes (primary, alt) come first; a pack's "Carton UPC" (its link to the box or carton) only
+    when no item has the code as its own. Otherwise a cigar box's code found the single stick linked to it
+    first, and the box's label printed the stick's name and price (owner 2026-12-07)."""
     want = "".join(ch for ch in str(code) if ch.isalnum())
     key = lambda c: c.lstrip("0") if c.isdigit() else c
-    for it in all_items:
-        for lbl, c in it.get("upc_choices", []) or [("Primary UPC", it.get("upc", ""))]:
-            if key(c) == key(want) or key(c) == key(normalize_upc(want)):
-                return it, (lbl, c)
+    for linked in (False, True):
+        for it in all_items:
+            for lbl, c in it.get("upc_choices", []) or [("Primary UPC", it.get("upc", ""))]:
+                if (lbl == "Carton UPC") != linked:
+                    continue
+                if key(c) == key(want) or key(c) == key(normalize_upc(want)):
+                    return it, (lbl, c)
     return None, None
 
 
@@ -3215,20 +3226,17 @@ class VTLabelUtility(tk.Tk):
 
     def open_for_upc(self, code):
         """Open straight to the label preview for the item with this UPC (any of its codes)."""
-        want = "".join(ch for ch in str(code) if ch.isalnum())
-        key = lambda c: c.lstrip("0") if c.isdigit() else c
-        for it in self.all_items:
-            for lbl, c in it.get("upc_choices", []) or [("Primary UPC", it.get("upc", ""))]:
-                if key(c) == key(want) or key(c) == key(normalize_upc(want)):
-                    for other in self.all_items:
-                        other["selected"] = False
-                    it["selected"] = True
-                    set_item_upc(it, c, lbl)
-                    self.filtered_items = [it]
-                    self.preview_idx = 0
-                    self.came_from_step = 1
-                    self.show_step(4)
-                    return True
+        it, choice = find_item_by_code(self.all_items, code)   # the item's own code before a pack's link to it
+        if it:
+            for other in self.all_items:
+                other["selected"] = False
+            it["selected"] = True
+            set_item_upc(it, choice[1], choice[0])
+            self.filtered_items = [it]
+            self.preview_idx = 0
+            self.came_from_step = 1
+            self.show_step(4)
+            return True
         self.header_banner.config(text=f"ViewTouch Label Utility — UPC {code} was not found in viewtouch.db. Choose your option...")
         return False
 

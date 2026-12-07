@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-07 08:31 ET — Bob (Claude) — Label Utility: a cigar box's code prints the box, not the single stick linked to it
+- **What:** Tablet app: unchanged. Server: unchanged (the label utility only). vt_label_utility.py: parse_vt_menu_dict kept a pack's link to its box (recipe __parent__:<box UPC>) only as 'Carton UPC' until the choices were rebuilt, when it became 'Alt UPC n' (the stick then owned the box's code); find_item_by_code (tablet Labels screen --print-job/--preview-job) and open_for_upc (ViewTouch's 'Label Utility' with --upc) matched the first item with the code, and the stick comes before its box. Now: the label stays 'Carton UPC', and the lookup tries every item's own codes (primary/alt) first and a Carton UPC link only when no item owns the code; open_for_upc uses find_item_by_code. test_vt_label_utility_quick.py BoxAndStick (fails on the old code).
+- **Why:** Owner 2026-12-07 8:30 AM: 'when I pick a Cigar box it actually previews and prints as the child single stick'.
+- **Files:** (none)
+- **Next person must know:** No rebuild: a git pull on BHDAN is enough (the launcher runs the repo copy). Manual unchanged (no screen changed).
+
 ### 2026-12-04 15:38 ET — Bob (Claude) — Menu Builder: Price check's Use shows in the price box after Target Margin
 - **What:** Tablet app: changed. Server: changed. WidgetMenuBuilder.qml: Unit Cost / Target Margin / the box cost set 'priceInput.text = ...' by hand, which broke the box's link to the card's price; after that, Price check's Use (and anything else) changed the card's price but the box kept showing the margin's price. Now they only set the card (w.set('price')), and the price box follows the card's price whenever something else changes it (not while it's being typed). Target Margin field objectName builderMargin. test_pos_flow: cost 1.92, margin 75 -> 7.68, then Use -> the box shows Use's price.
 - **Why:** Owner 2026-12-04 3:37 PM (HCA, Nutri Seltzer: cost 1.92, margin 75%, price 7.68; Guest pays 8 -> 'price it at $7.45', Use): 'When I touch use, it does not adjust the price!' (Profit already showed $5.53 = 7.45 - 1.92: the card had it, the box didn't).
