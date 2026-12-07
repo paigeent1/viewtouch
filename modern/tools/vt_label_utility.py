@@ -3573,6 +3573,11 @@ class VTLabelUtility(tk.Tk):
         # Tree View goes through the category screen, so Previous goes back to it.
         self.from_top_button = m_val != 'tree'
         self.drill_path = []   # Tree View starts at the categories
+        # The label picked in the list on this screen goes with the items to the preview (owner 2026-12-07:
+        # 2X1 VINYL UPC_PRICE picked, then Retail: the preview opened on RECEIVING LABEL).
+        picked = getattr(self, "step1_tpl_var", None) and self.step1_tpl_var.get()
+        if picked and picked in getattr(self, "templates", {}):
+            self.chosen_template_name = picked
         if m_val == 'tree':
             self.filtered_items = list(self.all_items)
             self.show_step(2)
@@ -3669,6 +3674,8 @@ class VTLabelUtility(tk.Tk):
 
         keep = getattr(self, "step1_keep_template", None)   # e.g. the template just renamed stays selected
         self.step1_keep_template = None
+        if keep is None:   # else the label last used: the list shows what the preview will open on
+            keep = getattr(self, "chosen_template_name", None)
         keep_idx = active_tpl_names.index(keep) if keep in active_tpl_names else 0
         self.step1_tpl_var = tk.StringVar(value=active_tpl_names[keep_idx] if active_tpl_names else "")
         self.option_add("*TCombobox*Listbox.font", ("Sans", 14, "bold"))
