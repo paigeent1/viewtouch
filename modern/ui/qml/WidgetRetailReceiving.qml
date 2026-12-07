@@ -538,6 +538,19 @@ Item {
                 Small { text: qsTr("Other %1").arg(parent.t.other ?? "") }
                 Small { text: qsTr("%1 units to stock").arg(parent.t.units ?? "") }
             }
+            // The quantity as the invoice counts it, to check against its "Total Units" (owner 2026-12-07,
+            // Pape Wholesale: "Total Units: 45" = the sum of the Qty column): every item line's quantity,
+            // stock and store use, and how many items (lines).
+            Label {
+                objectName: "recvInvoiceQty"
+                readonly property var items: w.itemLines().filter(l => !l.leftOut)
+                visible: items.length > 0
+                Layout.fillWidth: true
+                font.pixelSize: w.unit
+                font.bold: true
+                text: qsTr("Received: %1 units on %2 items (check the invoice's total units)")
+                      .arg(items.reduce((n, l) => n + (Number(l.qty) || 0), 0)).arg(items.length)
+            }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8

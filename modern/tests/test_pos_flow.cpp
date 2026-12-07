@@ -1835,6 +1835,10 @@ TEST_CASE("UI: Receive retail: a carton's UPC typed brings its packs, the invoic
     REQUIRE(s.pos.recvSetLine(0, {{u"cost"_s, u"75.00"_s}}));
     QTest::qWait(80);
     CHECK(s.pos.retailReceiving()[u"ties"_s].toBool());
+    // The invoice's quantity (1 carton, 1 item) to check against its total units (owner 2026-12-07).
+    QQuickItem *qty = by(u"recvInvoiceQty"_s);
+    REQUIRE(qty);
+    CHECK(qty->property("text").toString().startsWith(u"Received: 1 units on 1 items"_s));
     s.shot("96-receive-retail");
     tap(u"recvReceive"_s);
     REQUIRE(s.pos.retailReceipts().size() == 1);

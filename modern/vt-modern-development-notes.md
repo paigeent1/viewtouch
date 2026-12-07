@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-07 10:55 ET — Bob (Claude) — Receive retail: 'Received: N units on M items' to check against the invoice's total units
+- **What:** Tablet app: changed. Server: changed (same QML). WidgetRetailReceiving.qml: under the totals, in bold, 'Received: <sum of the item lines' quantities> units on <item lines> items (check the invoice's total units)' (stock and store use; lines left out don't count), objectName recvInvoiceQty. The '= 2 ctn' per line and 'N units to stock' (packs) stay. test_pos_flow receive UI test checks it.
+- **Why:** Owner 2026-12-07 10:54 AM (BHDAN, Pape Wholesale SB-024179, 'Total Units: 45'): 'Add item received quan to this screen.'
+- **Files:** (none)
+- **Next person must know:** Units here = the invoice's Qty column (boxes/cartons as sold), not packs: packs are 'units to stock'.
+
 ### 2026-12-07 08:31 ET — Bob (Claude) — Label Utility: a cigar box's code prints the box, not the single stick linked to it
 - **What:** Tablet app: unchanged. Server: unchanged (the label utility only). vt_label_utility.py: parse_vt_menu_dict kept a pack's link to its box (recipe __parent__:<box UPC>) only as 'Carton UPC' until the choices were rebuilt, when it became 'Alt UPC n' (the stick then owned the box's code); find_item_by_code (tablet Labels screen --print-job/--preview-job) and open_for_upc (ViewTouch's 'Label Utility' with --upc) matched the first item with the code, and the stick comes before its box. Now: the label stays 'Carton UPC', and the lookup tries every item's own codes (primary/alt) first and a Carton UPC link only when no item owns the code; open_for_upc uses find_item_by_code. test_vt_label_utility_quick.py BoxAndStick (fails on the old code).
 - **Why:** Owner 2026-12-07 8:30 AM: 'when I pick a Cigar box it actually previews and prints as the child single stick'.
