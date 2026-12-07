@@ -132,5 +132,26 @@ class BoxAndStick(unittest.TestCase):
         self.assertEqual(found["name"], "ACID KUBA KUBA 5X54")
 
 
+class LookupLikeThePOS(unittest.TestCase):
+    """Quick Search finds like ViewTouch's look-up: every word, any order, best first (owner 2026-12-07)."""
+
+    def test_words_any_order(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vt_label_utility", UTILITY)
+        lu = importlib.util.module_from_spec(spec)
+        saved = sys.argv
+        sys.argv = [UTILITY, "--help-not-a-mode"]
+        try:
+            spec.loader.exec_module(lu)
+        finally:
+            sys.argv = saved
+        box = {"name": "AB CHUNK MAD 4X60 BX20", "upc": "689674157205",
+               "upc_choices": [("Primary UPC", "689674157205")], "manufacturer": "ALEC BRADLEY", "category": "CIGARS"}
+        self.assertEqual(lu.lookup_rank("chunk mad bx", box), 1)
+        self.assertEqual(lu.lookup_rank("ab ch", box), 0)
+        self.assertEqual(lu.lookup_rank("157205", box), 0)
+        self.assertIsNone(lu.lookup_rank("padron", box))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

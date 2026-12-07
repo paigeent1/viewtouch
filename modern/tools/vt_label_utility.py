@@ -1423,6 +1423,29 @@ def send_label_job(tpl_name, tpl, items, copies, chosen):
     return False, f"CUPS could not print to {q_name}:\n{err_txt}", None
 
 
+def lookup_rank(query, it):
+    """How an item matches what's typed, the way ViewTouch's own item look-up does (owner 2026-12-07: "not
+    intuitive like alpha lookup on POS"): None no match; else 0 the name starts with the first word, 1 every
+    word starts a word of the name, 2 every word is somewhere in it. Words in any order ("chunk mad ab" finds
+    AB CHUNK MAD 4X60); all digits (4 or more) is a code: any of its UPCs (leading zeros don't matter)."""
+    q = " ".join(str(query).lower().split())
+    if not q:
+        return 0
+    if q.isdigit() and len(q) >= 4:
+        want = q.lstrip("0")
+        codes = [c for _, c in it.get("upc_choices", [])] + [str(it.get("upc", ""))]
+        return 0 if any(want and want in str(c).lstrip("0") for c in codes) else None
+    name = it["name"].lower()
+    words = q.split()
+    hay = " ".join([name, str(it.get("manufacturer", "")).lower(), str(it.get("category", "")).lower()])
+    if not all(w in hay for w in words):
+        return None
+    if name.startswith(words[0]):
+        return 0
+    starts = lambda w: any(t.startswith(w) for t in re.split(r"[^0-9a-z]+", name))
+    return 1 if all(starts(w) for w in words) else 2
+
+
 def find_item_by_code(all_items, code):
     """The item one of whose UPCs is code, and that code as printed; else (None, None).
 
@@ -4033,7 +4056,10 @@ class VTLabelUtility(tk.Tk):
         tk.Label(top, text="Quick Search:", bg="#1e242d", font=("Sans", 11)).pack(side="left", padx=(16, 4))
         self.filter_var = tk.StringVar()
         self.filter_var.trace_add("write", lambda *_: self._populate_grid())
-        tk.Entry(top, textvariable=self.filter_var, width=24, font=("Sans", 11)).pack(side="left", padx=4)
+        # Ready to type or scan as soon as the list opens (no touching the box first), big enough to read.
+        self.filter_entry = tk.Entry(top, textvariable=self.filter_var, width=30, font=("Sans", 14))
+        self.filter_entry.pack(side="left", padx=4, ipady=4)
+        self.filter_entry.after(150, self.filter_entry.focus_set)
 
         tk.Label(top, text="Print Qty for Selected:", bg="#1e242d", font=("Sans", 11)).pack(side="right", padx=4)
         self.batch_qty_var = tk.StringVar(value="1")
@@ -4081,10 +4107,12 @@ class VTLabelUtility(tk.Tk):
         top = self.grid_tree.yview()[0] if self.grid_tree.get_children() else 0.0   # touching a row keeps the list where it was
         self.grid_tree.delete(*self.grid_tree.get_children())
         q = getattr(self, "filter_var", tk.StringVar()).get().strip().lower()
-        for idx, it in enumerate(self.filtered_items):
-            all_codes = " ".join(c for _, c in it.get("upc_choices", [])).lower()
-            if q and (q not in it["name"].lower() and q not in all_codes and q not in it["upc"].lower() and q not in it["manufacturer"].lower() and q not in it["category"].lower()):
-                continue
+        rows = list(enumerate(self.filtered_items))
+        if q:   # like ViewTouch's look-up: every word anywhere, best matches first, then A-Z
+            ranked = [(lookup_rank(q, it), idx, it) for idx, it in rows]
+            rows = [(idx, it) for r, idx, it in sorted((x for x in ranked if x[0] is not None),
+                                                         key=lambda x: (x[0], x[2]["name"]))]
+        for idx, it in rows:
             chk = "☑" if it.get("selected") else "☐"
             lbl = it.get("upc_label", "Primary UPC")
             on_label = it["upc"] if lbl == "Primary UPC" else f"{it['upc']}  [{lbl}]"

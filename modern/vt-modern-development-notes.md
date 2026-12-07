@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-07 15:21 ET — Bob (Claude) — Label Utility: Quick Search finds like ViewTouch's look-up (words in any order, best first)
+- **What:** Tablet app: unchanged. Server: unchanged (the label utility only). vt_label_utility.py: new lookup_rank(); the item list's Quick Search matches every typed word anywhere in the name (or brand / category), in any order, and lists best first (name starts with the first word, then every word starts a word of the name, then the rest), A-Z within each; 4+ digits search the UPCs (leading zeros don't matter). The box is bigger (14 pt) and takes the keyboard when the list opens, so typing or scanning goes straight in. Was: the whole text as one piece ('chunk mad bx' found nothing). test_vt_label_utility_quick.py LookupLikeThePOS.
+- **Why:** Owner 2026-12-07 3:20 PM: 'Label utility lookup is not intuitive like alpha lookup on POS. Can you fix that?'
+- **Files:** (none)
+- **Next person must know:** No rebuild: git pull, then close and reopen the Label Utility. Same rules as NameWords in app/pos_inventory.cpp.
+
 ### 2026-12-07 14:49 ET — Bob (Claude) — Receive retail: whole boxes / cartons are named as the box on the invoice line
 - **What:** Tablet app: unchanged. Server: changed. pos_receiving.cpp retailReceiving() lines: a line that puts whole boxes/cartons on hand (the single's family, units a multiple of the pack size: stockAs '1 box') shows the box's (parent item's) name, e.g. 'PADRON 1964 60TH MAD BX10', not the single's. Stock unchanged: it already went on hand as sealed boxes (carton stock, 2026-11-27), counted on the box, broken by Break box. test_carton_stock checks the names.
 - **Why:** Owner 2026-12-07 2:47 PM: a Padron BX10 scanned (708694416168) showed as 'PADRON 1964 60TH MAD' ('= 1 box', 10 units): 'I already instructed you to receive my full box and keep full box counts in the system. That's why we have break box.'
