@@ -1681,6 +1681,38 @@ Report drawerReport(const std::vector<DrawerSession> &drawers, const std::vector
     return r;
 }
 
+// Left for the next shift (owner 2026-12-07: "a final drawer count slip for the next shift to compare if
+// drawer is off"): what a drawer counted at close keeps for tomorrow, bill by bill: the till left in it (the
+// deposit taken out) and the change fund under it. The opener counts against it.
+Report nextShiftSlip(const DrawerSession &d, const ReportContext &ctx)
+{
+    Report r;
+    r.id = "next-shift";
+    r.title = "Left for next shift";
+    r.subtitle = ctx.period;
+    r.columns = {"", "Amount"};
+    r.section(d.name);
+    r.line({"Counted by " + d.closedBy, ctx.clock ? ctx.clock(d.closedAt) : std::string()});
+    const auto pieceLines = [&](const std::vector<std::pair<std::int64_t, int>> &pieces) {
+        for (const auto &[cents, n] : pieces)
+            r.line({"   " + std::to_string(n) + " x " + ctx.money(Money::fromCents(cents)), ctx.money(Money::fromCents(cents * n))});
+    };
+    const Money till = d.counted - d.countedDeposit;
+    r.total({"Till left in the drawer", ctx.money(till)});
+    pieceLines(d.countedPieces);
+    if (d.countedOther.cents() > 0)
+        r.line({"   Other (checks, etc.)", ctx.money(d.countedOther)});
+    Money left = till;
+    if (d.changeFund.cents() > 0) {
+        r.total({"Change fund (under the drawer)", ctx.money(d.changeCounted)});
+        pieceLines(d.changeCountedPieces);
+        left += d.changeCounted;
+    }
+    r.total({"Total left", ctx.money(left)});
+    r.note("The next opening count should match this. Keep it with the drawer.");
+    return r;
+}
+
 Report tipsReport(const std::map<std::string, TipShare> &shares, const ReportContext &ctx)
 {
     Report r;

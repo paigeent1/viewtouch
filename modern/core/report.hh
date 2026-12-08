@@ -216,6 +216,7 @@ Report giftCardsSubReport(const std::string &mode, const std::vector<GiftCard> &
 // Kitchen ticket times by station: from sent to made (bumped) - how many,
 // the average, the longest, how many were late - and the slowest tickets.
 Report kitchenReport(const std::vector<const Check *> &checks, int lateMinutes, const ReportContext &ctx);
+Report nextShiftSlip(const DrawerSession &d, const ReportContext &ctx);   // printed after a closing count
 Report tipsReport(const std::map<std::string, TipShare> &shares, const ReportContext &ctx);
 // Dine-in table turns: how long checks were open (seated to paid), by
 // party size and by table, with the average check and per guest.

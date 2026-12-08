@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-07 19:10 ET — Bob (Claude) — Close drawer prints a 'Left for next shift' slip (till left + change fund, bill by bill)
+- **What:** Tablet app: unchanged. Server: changed. core/report.cpp nextShiftSlip(drawer): 'Left for next shift': the drawer's name, counted by / time, Till left in the drawer (counted less the deposit) with its bills and coins (and Other), Change fund (under the drawer) as counted with its bills and coins, Total left, and 'The next opening count should match this. Keep it with the drawer.' pos_day.cpp closeDrawer prints it after the Drawers count slip when the drawer was closed with a deposit (not a blind count). test_opening checks the slip.
+- **Why:** Owner 2026-12-07 7:09 PM: 'Can I get a final drawer count slip for the next shift to compare if drawer is off?'
+- **Files:** (none)
+- **Next person must know:** Only printed (not on a screen). Not printed for a shift count or a count without a deposit.
+
 ### 2026-12-07 15:21 ET — Bob (Claude) — Label Utility: Quick Search finds like ViewTouch's look-up (words in any order, best first)
 - **What:** Tablet app: unchanged. Server: unchanged (the label utility only). vt_label_utility.py: new lookup_rank(); the item list's Quick Search matches every typed word anywhere in the name (or brand / category), in any order, and lists best first (name starts with the first word, then every word starts a word of the name, then the rest), A-Z within each; 4+ digits search the UPCs (leading zeros don't matter). The box is bigger (14 pt) and takes the keyboard when the list opens, so typing or scanning goes straight in. Was: the whole text as one piece ('chunk mad bx' found nothing). test_vt_label_utility_quick.py LookupLikeThePOS.
 - **Why:** Owner 2026-12-07 3:20 PM: 'Label utility lookup is not intuitive like alpha lookup on POS. Can you fix that?'

@@ -140,6 +140,15 @@ TEST_CASE("Closing count: the till left in the drawer plus the deposit taken out
     CHECK(info.value(u"tillLeft"_s).toString() == u"$100.00"_s);
     CHECK(info.value(u"expectedDeposit"_s).toString() == u"$0.00"_s);
     CHECK(ask(pos).isEmpty());
+    // The slip for the next shift: the till left and the change fund, bill by bill (owner 2026-12-07).
+    const core::ReportContext ctx{pos.shared()->settings, "Today", [](std::int64_t) { return std::string("7:04 PM"); }};
+    const core::Report slip = core::nextShiftSlip(*last, ctx);
+    std::string all;
+    for (const auto &row : slip.rows)
+        for (const auto &c : row.cells)
+            all += c + "|";
+    CHECK(all.find("Till left in the drawer|$100.00|") != std::string::npos);
+    CHECK(all.find("Total left|") != std::string::npos);
 }
 
 TEST_CASE("Open the store: a tablet waits for the register's drawer")

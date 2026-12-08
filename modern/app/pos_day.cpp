@@ -1116,9 +1116,14 @@ bool PosService::closeDrawer(DrawerSession &d)
     if (s_->sink)
         s_->sink->saveDrawer(d);
     const Money diff = d.overShort();
-    if (s_->printer)
+    if (s_->printer) {
         s_->printer->printReport(s_->settings, drawerReport({d}, s_->closedToday, reportContext(tr("Drawer count"))),
                                  receiptPrinter());
+        // Closed with a deposit (the till kept for tomorrow): a short slip of what's left, for the opener.
+        if (d.countedDeposit.cents() > 0 && !d.blind)
+            s_->printer->printReport(s_->settings, nextShiftSlip(d, reportContext(tr("Left for next shift"))),
+                                     receiptPrinter());
+    }
     const QString who = qs(d.name);
     emit notice(d.blind ? tr("%1 counted: %2").arg(who, format(d.counted))
                 : diff.cents() == 0 ? tr("%1 balanced").arg(who)
