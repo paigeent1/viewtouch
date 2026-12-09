@@ -65,7 +65,9 @@ void PosService::applyCustomerPricing(Check &c)
                     off = Money::fromCents((l.unitPrice.cents() - *base) * l.counted());
                     want.push_back({kStoreRef + std::to_string(l.id), kStorePriceTender, storeName, l.id, off});
                 }
-            if (pref && !l.noDiscount && !m->noDiscount && preferential.contains(m->family)) {
+            // A return line is always marked no-discount (pos_returns.cpp: a percent off a return would charge them),
+            // so for a return it's the menu item's own No discounts that counts.
+            if (pref && (l.isReturn() || !l.noDiscount) && !m->noDiscount && preferential.contains(m->family)) {
                 const Money left = l.total() - off;
                 const Money p = Money::fromCents(std::llround(double(left.cents()) * who->preferentialPercent / 100.0));
                 if (p.cents() != 0)

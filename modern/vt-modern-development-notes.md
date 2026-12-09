@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-09 13:09 ET — Bob (Claude) — Customer prices on returns, part 2: the preferential % sees return lines
+- **What:** Server: changed. pos_customer_price.cpp: the preferential percent checks the menu item's No discounts for a return line instead of the line's noDiscount flag (pos_returns.cpp always sets it on returns), so the 35% really comes off a return.
+- **Why:** Build 775 still skipped real returns: Ring Return marks every return line noDiscount. Owner 2026-12-09, Ridgefield GC return Quick 550.
+- **Files:** (none)
+- **Next person must know:** Test 'A customer's preferential percent comes off a return too' goes through addItemReturn, so it covers this.
+
 ### 2026-12-09 13:09 ET — Bob (Claude) — Customers: the customer form fits the screen (rows wrap, name/phone columns share the width)
 - **What:** Tablet app: changed. Server: changed (same QML). WidgetCustomerLookup.qml: the loyalty rewards row, the prices row (BHDAN price, Preferential discount %) and the Tax exempt row are Flows that wrap, instead of RowLayouts whose buttons/fields pushed the form past the right edge; the First/Last Name, Phone/Email grid columns share the width equally and can shrink (Entry preferredWidth 1, minimumWidth 0, caption elides).
 - **Why:** Owner 2026-12-09 1:06 PM (BHDAN, Ridgefield GC): 'screen is not drawn correctly': Last Name and Email cut off at the right, the third reward button and the certificate field off the screen.
