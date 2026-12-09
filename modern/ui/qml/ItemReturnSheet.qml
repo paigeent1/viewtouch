@@ -235,7 +235,8 @@ Rectangle {
                             horizontalAlignment: TextInput.AlignRight
                             inputMethodHints: Qt.ImhFormattedNumbersOnly
                             validator: RegularExpressionValidator { regularExpression: /\$?\d{0,6}(\.\d{0,2})?/ }
-                            color: sheet.cents(text) > 0 ? "black" : "#b91c1c"
+                            // White on the dark field (owner 2026-12-09: black numbers were unreadable); red until it's a price.
+                            color: sheet.cents(text) > 0 ? "white" : "#ff8a8a"
                             onAccepted: qtyField.forceActiveFocus()
                         }
                         Text {

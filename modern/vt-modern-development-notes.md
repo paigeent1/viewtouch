@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-09 13:14 ET — Bob (Claude) — Item return: the Price back numbers are white, readable on the dark field
+- **What:** Tablet app: changed. Server: changed (same QML). ItemReturnSheet.qml priceField: text white when it's a price, light red (#ff8a8a) until then; was black / dark red on the dark field.
+- **Why:** Owner 2026-12-09 1:14 PM (BHDAN return for Ridgefield GC): 'Numbers are black. No good.'
+- **Files:** (none)
+- **Next person must know:** Check it on the register after the update.
+
 ### 2026-12-09 13:09 ET — Bob (Claude) — Customer prices on returns, part 2: the preferential % sees return lines
 - **What:** Server: changed. pos_customer_price.cpp: the preferential percent checks the menu item's No discounts for a return line instead of the line's noDiscount flag (pos_returns.cpp always sets it on returns), so the 35% really comes off a return.
 - **Why:** Build 775 still skipped real returns: Ring Return marks every return line noDiscount. Owner 2026-12-09, Ridgefield GC return Quick 550.
