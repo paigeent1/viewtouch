@@ -202,7 +202,9 @@ Item {
                         font.pixelSize: 22
                     }
                     // Loyalty: points, and the rewards they can spend on this check.
-                    RowLayout {
+                    // A Flow, so the reward buttons wrap instead of pushing the form past the screen's edge.
+                    Flow {
+                        Layout.fillWidth: true
                         visible: !w.creating && (w.pos ? (w.pos.customerPrompt.loyalty ?? {}).enabled ?? false : false)
                         spacing: 8
                         Label {
@@ -239,10 +241,13 @@ Item {
                         property string key
                         property int hints: Qt.ImhNone
                         Layout.fillWidth: true
+                        Layout.preferredWidth: 1   // the grid's two columns share the width (owner 2026-12-09: cut off)
+                        Layout.minimumWidth: 0
                         spacing: 2
-                        Label { id: caption; opacity: 0.8 }
+                        Label { id: caption; opacity: 0.8; Layout.maximumWidth: entry.width; elide: Text.ElideRight }
                         TextField {
                             Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             text: w.draft[entry.key] ?? ""
                             inputMethodHints: entry.hints
                             onTextEdited: w.setField(entry.key, text)
@@ -262,9 +267,11 @@ Item {
                     Entry { label: qsTr("Address (delivery)"); key: "address" }
 
                     // Their prices (managers): the price source's price on retail items, a preferential percent.
-                    RowLayout {
+                    Flow {
+                        id: prefRow
                         Layout.fillWidth: true
                         visible: !w.creating || w.manager
+                        spacing: 8
                         CheckBox {
                             objectName: "customerSourcePrice"
                             visible: (w.chosen.sourcePriceLabel ?? "") !== ""
@@ -286,17 +293,18 @@ Item {
                         Label {
                             text: qsTr("(categories marked Preferential pricing; never No discounts items)")
                             opacity: 0.7
-                            Layout.fillWidth: true
+                            width: Math.min(implicitWidth, prefRow.width)
                             wrapMode: Text.WordWrap
                         }
                     }
                     // Tax exempt (managers; owner 2026-11-30): resale, nonprofit or out of state, with the certificate.
                     // Their sales have no tax while it's good, except cigarettes (tax prepaid).
-                    RowLayout {
+                    Flow {
+                        id: exemptRow
                         Layout.fillWidth: true
                         visible: !w.creating || w.manager
                         spacing: 8
-                        Label { text: qsTr("Tax exempt") }
+                        Label { text: qsTr("Tax exempt"); height: exemptKind.height; verticalAlignment: Text.AlignVCenter }
                         ComboBox {
                             id: exemptKind
                             objectName: "customerTaxExempt"
@@ -331,7 +339,7 @@ Item {
                             visible: (w.draft.taxExempt ?? "") !== ""
                             text: qsTr("(never on cigarettes)")
                             opacity: 0.7
-                            Layout.fillWidth: true
+                            width: Math.min(implicitWidth, exemptRow.width)
                             wrapMode: Text.WordWrap
                         }
                     }
