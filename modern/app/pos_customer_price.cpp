@@ -48,7 +48,9 @@ void PosService::applyCustomerPricing(Check &c)
         const std::string storeName = ss(tr("%1 price").arg(qs(s_->settings.storePricesFrom)));
         const std::string prefName = ss(tr("%1's price").arg(qs(who->name)));
         for (const OrderLine &l : c.lines) {
-            if (l.voided || l.isComment() || l.isGiftCard() || l.isReturn() || l.counted() <= 0)
+            // Returns too (owner 2026-12-09): the customer gets back what they paid, so their price comes off
+            // the refund the same way (a negative amount; core totals take it off the return's line).
+            if (l.voided || l.isComment() || l.isGiftCard() || l.counted() == 0)
                 continue;
             const MenuItem *m = findItem(qs(l.itemId));
             if (!m)
@@ -66,7 +68,7 @@ void PosService::applyCustomerPricing(Check &c)
             if (pref && !l.noDiscount && !m->noDiscount && preferential.contains(m->family)) {
                 const Money left = l.total() - off;
                 const Money p = Money::fromCents(std::llround(double(left.cents()) * who->preferentialPercent / 100.0));
-                if (p.cents() > 0)
+                if (p.cents() != 0)
                     want.push_back({kPrefRef + std::to_string(l.id), kPrefTender, prefName, l.id, p});
             }
         }

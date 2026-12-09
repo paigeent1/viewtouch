@@ -406,6 +406,37 @@ TEST_CASE("Transfers: a customer's own prices: the source store's price and a pr
     CHECK(std::ranges::none_of(c.payments, [](const core::Payment &p) { return p.reference.starts_with("custprice:"); }));
 }
 
+TEST_CASE("A customer's preferential percent comes off a return too (they get back what they paid)", "[customers][prices][returns]")
+{
+    app::PosData d = store("BH", "HCA", true);
+    core::MenuCategory cigars;
+    cigars.id = "cigars";
+    cigars.name = "PREMIUM CIGARS";
+    cigars.scope = "retail";
+    cigars.retailOnly = true;
+    cigars.taxClass = "merchandise";
+    cigars.preferential = true;
+    d.settings.menuCategories.push_back(cigars);
+    core::MenuItem cigar = retailItem("cigar", "PADRON 2000", kCigar, 1000, 5.0);
+    cigar.family = "cigars";
+    d.menu.push_back(cigar);
+    core::CustomerRecord club;
+    club.id = "c-9";
+    club.name = "Ridgefield GC";
+    club.phone = "2035550109";
+    club.preferentialPercent = 35;
+    d.customers.push_back(club);
+    PosService bh(std::move(d), nullptr);
+    REQUIRE(bh.loginWithPin(u"1234"_s));
+    REQUIRE(bh.startCheck(core::CheckType::Quick));
+    core::Check &c = bh.shared()->open.begin()->second;
+    c.customerId = "c-9";
+    REQUIRE(bh.addItemReturn(u"cigar"_s, 1000, 1, u"Wrong item"_s, {}));
+    const core::Totals t = c.totals(bh.shared()->settings.tax);
+    CHECK(t.discounts.cents() == -350);    // 35% of the -10.00 return comes back off the refund
+    CHECK(t.subtotal.cents() == -650);     // they get back the 6.50 they paid (before tax)
+}
+
 TEST_CASE("Tax exempt customer: no tax but on cigarettes; off the check, taxed again; on the reports", "[customers][tax]")
 {
     app::PosData d = store("BH", "HCA", true);

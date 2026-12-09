@@ -580,6 +580,25 @@ Totals Check::totals(const TaxRates &now) const
         Money off;
         const OrderLine *line = nullptr;
         const bool storePrice = p.tenderId == kStorePriceTender && p.lineId != 0;
+        // A customer's price on a return (owner 2026-12-09: a 35% customer returned cigars and got full price
+        // back): the same share comes back off the refund, a negative discount on the return's own line, never
+        // more than the line.
+        if (p.lineId != 0 && p.reference.starts_with("custprice:")) {
+            const auto it = std::ranges::find(lines, p.lineId, &OrderLine::id);
+            if (it != lines.end() && it->isReturn()) {
+                if (it->voided)
+                    continue;
+                Money back = p.amount;
+                if (back < it->total())
+                    back = it->total();
+                if (back.cents() >= 0)
+                    continue;
+                t.discounts += back;
+                t.discountBy[p.id] = back;
+                onLines[it->taxClass] += back;
+                continue;
+            }
+        }
         if (p.lineId != 0) {
             const auto it = std::ranges::find(lines, p.lineId, &OrderLine::id);
             const bool may = it != lines.end()

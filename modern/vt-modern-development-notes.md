@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-09 13:06 ET — Bob (Claude) — A customer's own price (preferential %, store price) comes off returns too
+- **What:** Tablet app: unchanged. Server: changed. pos_customer_price.cpp applyCustomerPricing: return lines get the customer's price too, as a negative amount (store price: (price - base) x the negative quantity; preferential %: of the return's negative total). core/core.cpp Check::totals: a 'custprice:' discount on a return line is taken off that line (t.discounts negative, its tax class), never more than the line; so the refund is what the customer paid. Test test_transfers 'A customer's preferential percent comes off a return too' (35% of a -10.00 return: discounts -3.50, subtotal -6.50).
+- **Why:** Owner 2026-12-09 1:05 PM (BHDAN, Ridgefield GC, preferential 35%, resale exempt): returned 4 cigars (-445.61) and the 35% didn't apply: the refund was full price.
+- **Files:** (none)
+- **Next person must know:** Manual discounts (item/subtotal) still don't apply to returns, on purpose. A return rung before the customer is put on the check gets the price once the customer is on.
+
 ### 2026-12-07 19:10 ET — Bob (Claude) — Close drawer prints a 'Left for next shift' slip (till left + change fund, bill by bill)
 - **What:** Tablet app: unchanged. Server: changed. core/report.cpp nextShiftSlip(drawer): 'Left for next shift': the drawer's name, counted by / time, Till left in the drawer (counted less the deposit) with its bills and coins (and Other), Change fund (under the drawer) as counted with its bills and coins, Total left, and 'The next opening count should match this. Keep it with the drawer.' pos_day.cpp closeDrawer prints it after the Drawers count slip when the drawer was closed with a deposit (not a blind count). test_opening checks the slip.
 - **Why:** Owner 2026-12-07 7:09 PM: 'Can I get a final drawer count slip for the next shift to compare if drawer is off?'
