@@ -417,7 +417,8 @@ TEST_CASE("A customer's preferential percent comes off a return too (they get ba
     cigars.taxClass = "merchandise";
     cigars.preferential = true;
     d.settings.menuCategories.push_back(cigars);
-    core::MenuItem cigar = retailItem("cigar", "PADRON 2000", kCigar, 1000, 5.0);
+    // (The store already has a "cigar" with no category: this test's cigar is its own item.)
+    core::MenuItem cigar = retailItem("robusto", "PADRON 1964 ROBUSTO", "0742382500206", 1000, 5.0);
     cigar.family = "cigars";
     d.menu.push_back(cigar);
     core::CustomerRecord club;
@@ -431,7 +432,7 @@ TEST_CASE("A customer's preferential percent comes off a return too (they get ba
     REQUIRE(bh.startCheck(core::CheckType::Quick));
     core::Check &c = bh.shared()->open.begin()->second;
     c.customerId = "c-9";
-    REQUIRE(bh.addItemReturn(u"cigar"_s, 1000, 1, u"Wrong item"_s, {}));
+    REQUIRE(bh.addItemReturn(u"robusto"_s, 1000, 1, u"Wrong item"_s, {}));
     const core::Totals t = c.totals(bh.shared()->settings.tax);
     CHECK(t.discounts.cents() == -350);    // 35% of the -10.00 return comes back off the refund
     CHECK(t.subtotal.cents() == -650);     // they get back the 6.50 they paid (before tax)

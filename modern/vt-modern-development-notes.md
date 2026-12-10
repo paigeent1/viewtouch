@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-10 10:37 ET — Bob (Claude) — Test fix: the returns preferential-% test uses its own cigar
+- **What:** Tests only. test_transfers.cpp 'A customer's preferential percent comes off a return too': the BH test store already has an item 'cigar' with no category, so the return found that one (not preferential) and nothing came off; the test now has its own 'robusto' in the preferential category.
+- **Why:** Build 778 CI: the only new failure was this test (0 off instead of -3.50); the code was right, the test's item wasn't.
+- **Files:** (none)
+- **Next person must know:** None.
+
 ### 2026-12-09 13:14 ET — Bob (Claude) — Item return: the Price back numbers are white, readable on the dark field
 - **What:** Tablet app: changed. Server: changed (same QML). ItemReturnSheet.qml priceField: text white when it's a price, light red (#ff8a8a) until then; was black / dark red on the dark field.
 - **Why:** Owner 2026-12-09 1:14 PM (BHDAN return for Ridgefield GC): 'Numbers are black. No good.'
