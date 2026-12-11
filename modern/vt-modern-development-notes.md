@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-11 08:44 ET — Bob (Claude) — Plan: the Corp Pi (reports, timesheets, schedules, prices, settings by zone)
+- **What:** Docs only. New modern/docs/CORP_PI.md: the owner's decisions (at BH, zones = a brand's stores, all four jobs), the screens (reports in the vt-reports web page on the Corp Pi; changes on ViewTouch screens), and phases 0-5 using the existing transfers link (short name CORP).
+- **Why:** Owner 2026-12-11: set up a VT corp Pi to pull reports and timesheets, push prices, settings and schedules to a BH zone and an HCA zone.
+- **Files:** (none)
+- **Next person must know:** Open: does Corp take over the price book from ILSA, or only push what ILSA doesn't? Ask before phase 2.
+
 ### 2026-12-10 10:37 ET — Bob (Claude) — Test fix: the returns preferential-% test uses its own cigar
 - **What:** Tests only. test_transfers.cpp 'A customer's preferential percent comes off a return too': the BH test store already has an item 'cigar' with no category, so the return found that one (not preferential) and nothing came off; the test now has its own 'robusto' in the preferential category.
 - **Why:** Build 778 CI: the only new failure was this test (0 off instead of -3.50); the code was right, the test's item wasn't.
