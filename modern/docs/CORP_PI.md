@@ -12,6 +12,9 @@ sales currently, but might run web-based or wholesale sales."
   address** (a UniFi WireGuard client with a reserved IP, or the site-to-site network), so the stores always send
   to the same address; the transfers link already waits and resends while it's away or asleep. A device that
   travels holds every store's reports: **full-disk encryption** (LUKS) at install. No suspend while plugged in.
+- **Decided (2026-12-11 8:50): the Slate is the Corp machine.** Today it runs Windows: it gets Debian 13 (amd64,
+  Xfce, encrypted LVM, user `pi`, hostname `vt-corp`) from a USB stick. The sites are joined by UniFi
+  site-to-site VPN; the Slate gets a UDM WireGuard client with a reserved address.
 - **Zones:** a zone is a brand's stores. **BH zone:** every Buttheads retail store (BHDAN today). **HCA zone:**
   every bar (HCA today). A zone shares its prices and its settings; each store keeps its own employees, drawers,
   checks and sales.

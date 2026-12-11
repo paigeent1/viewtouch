@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-11 08:50 ET — Bob (Claude) — Corp: the Slate it is (Debian 13 install plan)
+- **What:** Docs only. CORP_PI.md: decided the Samsung Slate is the Corp machine; Debian 13 amd64 Xfce, encrypted, user pi, hostname vt-corp; WireGuard client on the UDM with a reserved address; sites already on site-to-site VPN.
+- **Why:** Owner's answers 2026-12-11 8:50.
+- **Files:** (none)
+- **Next person must know:** Owner is installing Debian on the Slate; then vt-install "VT Corp" and vt-qt612 install.
+
 ### 2026-12-11 08:45 ET — Bob (Claude) — Corp plan: a movable x86 Slate on the VPN instead of a Pi
 - **What:** Docs only. CORP_PI.md: the Samsung Series 7 Slate option (x86_64 Linux; fixed VPN address; disk encryption).
 - **Why:** Owner 2026-12-11 8:45 asked whether a Samsung Slate 7 running Linux could be the corp machine, movable over the UniFi UDM VPN.
