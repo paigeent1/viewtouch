@@ -6,7 +6,12 @@ sales currently, but might run web-based or wholesale sales."
 
 ## Decisions so far (owner, 2026-12-11)
 
-- **Where:** at BH, on the Buttheads network next to BHDAN. Hardware is ready (a Pi).
+- **Where:** at BH first. The owner asked (2026-12-11 8:45) about a **Samsung Series 7 Slate** (x86_64 tablet PC)
+  running Linux instead of a Pi, movable to any store or remote over the UniFi UDM's VPN. It works with the plan:
+  ViewTouch, `vt-install` (Debian) and `get-qt.sh` (linux_x64) all build on x86_64. What it needs: a **fixed VPN
+  address** (a UniFi WireGuard client with a reserved IP, or the site-to-site network), so the stores always send
+  to the same address; the transfers link already waits and resends while it's away or asleep. A device that
+  travels holds every store's reports: **full-disk encryption** (LUKS) at install. No suspend while plugged in.
 - **Zones:** a zone is a brand's stores. **BH zone:** every Buttheads retail store (BHDAN today). **HCA zone:**
   every bar (HCA today). A zone shares its prices and its settings; each store keeps its own employees, drawers,
   checks and sales.

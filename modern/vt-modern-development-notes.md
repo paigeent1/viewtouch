@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-11 08:45 ET — Bob (Claude) — Corp plan: a movable x86 Slate on the VPN instead of a Pi
+- **What:** Docs only. CORP_PI.md: the Samsung Series 7 Slate option (x86_64 Linux; fixed VPN address; disk encryption).
+- **Why:** Owner 2026-12-11 8:45 asked whether a Samsung Slate 7 running Linux could be the corp machine, movable over the UniFi UDM VPN.
+- **Files:** (none)
+- **Next person must know:** Waiting on the owner: Slate or Pi, and how the VPN is set up.
+
 ### 2026-12-11 08:44 ET — Bob (Claude) — Plan: the Corp Pi (reports, timesheets, schedules, prices, settings by zone)
 - **What:** Docs only. New modern/docs/CORP_PI.md: the owner's decisions (at BH, zones = a brand's stores, all four jobs), the screens (reports in the vt-reports web page on the Corp Pi; changes on ViewTouch screens), and phases 0-5 using the existing transfers link (short name CORP).
 - **Why:** Owner 2026-12-11: set up a VT corp Pi to pull reports and timesheets, push prices, settings and schedules to a BH zone and an HCA zone.
