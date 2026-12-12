@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-12 10:12 ET — Bob (Claude) — Security from official ViewTouch: no checks opened from a logged-out screen; kiosks limited; a new standby gets a new store key
+- **What:** Server: changed. Hand-applied parts of upstream 74694b69 (the whole commit conflicts with our fork): openCheck refused on a screen nobody is logged in to (self-order kiosks excepted); self-order kiosks, time clocks and boards can't call kitchenSoldOut, sendMessage, openCheck, adminSave, adminDelete or offlineChecks; pairing a new standby gives the store a new standby key (it also signs the store's network answers now) and cuts off the old standby. Not taken: managers-only reports on the store's own screen (our stores may rely on it), spreadsheet/old-file import limits (our importers differ), offline-check batching (no offline store in our fork).
+- **Why:** Owner 2026-12-12: bring over the small related upstream security fixes.
+- **Files:** (none)
+- **Next person must know:** If a store has a standby, re-pairing it now changes the key: pair the standby again if one is replaced.
+
 ### 2026-12-12 10:11 ET — Bob (Claude) — Security from official ViewTouch: Stripe key format, no fixed /tmp names
 - **What:** Server: changed. Brought over upstream 87796104: a Stripe secret key must be sk_/rk_ plus letters, digits and _ (it goes in a header: a line break would add one); the menu preview, picture and store-picture caches go in this user's cache folder instead of fixed names in the shared /tmp. Its 'receipt codes counted like PINs' part doesn't apply (our returns have no receipt codes; our wrong-PIN waits are already there). Test added to test_safety.cpp.
 - **Why:** Owner 2026-12-12: bring over the small related upstream security fixes.

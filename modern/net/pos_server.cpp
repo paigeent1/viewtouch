@@ -813,8 +813,19 @@ void PosServer::handle(Connection *c, const QJsonObject &m)
         QVariant result;
         Connection *const outerCall = std::exchange(calling_, c);
         app::SlowLog slow(u"call"_s, u"%1 from %2"_s.arg(m.value(u"m").toString(), c->session->terminalName()));
-        c->session->invoke(m.value(u"m").toString(), m.value(u"a").toArray().toVariantList(),
-                           [&result](const QVariant &r) { result = r; });
+        // A self-order kiosk, a time clock, a board: a screen anyone walks up to, nobody logged in. What
+        // isn't theirs to do, it can't ask (upstream 74694b69).
+        static const QSet<QString> notOnKiosks{u"kitchenSoldOut"_s, u"sendMessage"_s, u"openCheck"_s,
+                                               u"adminSave"_s, u"adminDelete"_s, u"offlineChecks"_s};
+        const core::TerminalConfig *pairedScreen = shared_->settings.pairedTerminal(c->terminalId.toStdString());
+        const std::string screenKind = pairedScreen ? pairedScreen->screen : std::string();
+        if ((screenKind == "selfOrder" || screenKind == "timeClock" || screenKind == "nowServing"
+             || screenKind == "menuBoard")
+            && notOnKiosks.contains(m.value(u"m").toString()))
+            result = false;
+        else
+            c->session->invoke(m.value(u"m").toString(), m.value(u"a").toArray().toVariantList(),
+                               [&result](const QVariant &r) { result = r; });
         slow.mark(u"call"_s);
         // State (and events) before the reply (nothing changes meanwhile: shared parts made once).
         shared_->beginMemo();
@@ -1051,6 +1062,15 @@ void PosServer::pair(Connection *c, const QJsonObject &m)
     const QString id = QString::fromStdString(it->id);
     shared_->pairing.reset();   // one device per code
     pairingKeys_.clear();
+    // A new standby: a new store key for it (upstream 74694b69). The one before (replaced, or gone with an
+    // old computer) can't copy the store, or answer for it on the network, any more.
+    if (asStandby) {
+        shared_->settings.replicaKey = newDeviceKey().toBase64().toStdString();
+        for (auto &other : connections_)
+            if (other.get() != c && other->standby)
+                QMetaObject::invokeMethod(other->socket, [s = QPointer<QSslSocket>(other->socket)] { if (s) s->abort(); },
+                                          Qt::QueuedConnection);
+    }
     shared_->saveSettings();
 
     QJsonObject paired{{u"t"_s, u"paired"_s}, {u"id"_s, id}, {u"key"_s, QString::fromLatin1(key.toBase64())},
