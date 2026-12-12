@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-12 10:11 ET — Bob (Claude) — Security from official ViewTouch: Stripe key format, no fixed /tmp names
+- **What:** Server: changed. Brought over upstream 87796104: a Stripe secret key must be sk_/rk_ plus letters, digits and _ (it goes in a header: a line break would add one); the menu preview, picture and store-picture caches go in this user's cache folder instead of fixed names in the shared /tmp. Its 'receipt codes counted like PINs' part doesn't apply (our returns have no receipt codes; our wrong-PIN waits are already there). Test added to test_safety.cpp.
+- **Why:** Owner 2026-12-12: bring over the small related upstream security fixes.
+- **Files:** `modern/app/pos_admin_save.cpp`, `modern/app/pos_images.cpp`, `modern/ui/cpp/layoutcontroller.cpp`
+- **Next person must know:** 74694b69 (nobody-logged-in screens, standby key renewed, bounded imports) next.
+
 ### 2026-12-12 10:10 ET — Bob (Claude) — Security from official ViewTouch: signed store answers on the network; pictures are only pictures
 - **What:** Server: changed. Tablet app: changed. Brought over upstream 50cfaae5 and 5166c486 (2026-11-18). (1) Network: the main and its standby sign their discovery answers with the standby key and searches carry a nonce; the main steps down only for a signed 'main, newer term' (one UDP packet from any phone on the Wi-Fi could stop the store); a terminal tries an address heard on the network but saves it only after that server lets it in, and refused there goes back to its paired address instead of unpairing. Merged with our 4-refusals rule and STANDBY_ALLOWED. (2) Pictures: a logo, slide, menu item or Menu Builder picture must be the store's pictures, the app's, or a picture file (png/jpg/gif/webp/svg/bmp) by full path; never a web address or another file; the store sends a file to screens only if its bytes are a picture (a manager could set the logo to the database's path and download it); screens never fetch web addresses. Upstream's picture test added to test_safety.cpp (we have no test_security.cpp); its network tests to test_pairing.cpp.
 - **Why:** Owner 2026-12-12: our copy had the two holes official ViewTouch fixed in November.
