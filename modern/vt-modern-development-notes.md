@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-12 10:10 ET — Bob (Claude) — Security from official ViewTouch: signed store answers on the network; pictures are only pictures
+- **What:** Server: changed. Tablet app: changed. Brought over upstream 50cfaae5 and 5166c486 (2026-11-18). (1) Network: the main and its standby sign their discovery answers with the standby key and searches carry a nonce; the main steps down only for a signed 'main, newer term' (one UDP packet from any phone on the Wi-Fi could stop the store); a terminal tries an address heard on the network but saves it only after that server lets it in, and refused there goes back to its paired address instead of unpairing. Merged with our 4-refusals rule and STANDBY_ALLOWED. (2) Pictures: a logo, slide, menu item or Menu Builder picture must be the store's pictures, the app's, or a picture file (png/jpg/gif/webp/svg/bmp) by full path; never a web address or another file; the store sends a file to screens only if its bytes are a picture (a manager could set the logo to the database's path and download it); screens never fetch web addresses. Upstream's picture test added to test_safety.cpp (we have no test_security.cpp); its network tests to test_pairing.cpp.
+- **Why:** Owner 2026-12-12: our copy had the two holes official ViewTouch fixed in November.
+- **Files:** `modern/app/pos_admin_save.cpp`, `modern/app/pos_images.cpp`, `modern/app/pos_json.cpp`, `modern/app/pos_json.hh`, `modern/app/pos_kiosk.cpp`, `modern/app/pos_menu_builder.cpp`, `modern/main.cpp`, `modern/net/discovery.cpp`, `modern/net/discovery.hh`, `modern/net/remote_session.cpp`, `modern/net/remote_session.hh`, `modern/net/standby.cpp`, `modern/net/standby.hh`, `modern/tests/test_pairing.cpp`
+- **Next person must know:** A picture set to a web address (if any store had one) stops showing: set it to a store picture. The four smaller upstream fixes (87796104, 74694b69) come next.
+
 ### 2026-12-11 08:50 ET — Bob (Claude) — Corp: the Slate it is (Debian 13 install plan)
 - **What:** Docs only. CORP_PI.md: decided the Samsung Slate is the Corp machine; Debian 13 amd64 Xfce, encrypted, user pi, hostname vt-corp; WireGuard client on the UDM with a reserved address; sites already on site-to-site VPN.
 - **Why:** Owner's answers 2026-12-11 8:50.

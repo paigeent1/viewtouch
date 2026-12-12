@@ -97,7 +97,13 @@ RemoteSession::RemoteSession(QString terminalName, QObject *parent)
                              || (e == QAbstractSocket::RemoteHostClosedError && !encrypted_ && !welcomed_);
         if (!refused && !welcomed_)
             refusals_ = 0;
-        if (refused && !welcomed_ && ++refusals_ >= 4) {
+        if (refused && !welcomed_ && (host_ != trustedHost_ || port_ != trustedPort_)) {
+            // (upstream 50cfaae5) an address only heard on the network didn't know our key: back to the paired one.
+            qCWarning(lcRemote).noquote() << host_ << "doesn't know this terminal's key: back to" << trustedHost_;
+            host_ = trustedHost_;
+            port_ = trustedPort_;
+            refusals_ = 0;
+        } else if (refused && !welcomed_ && ++refusals_ >= 4) {
             qCWarning(lcRemote) << "the server refused this device's key";
             rejected_ = true;
             reconnect_.stop();
@@ -128,10 +134,9 @@ RemoteSession::RemoteSession(QString terminalName, QObject *parent)
         if (welcomed_ || s.id != credentials_.serverId || (s.host == host_ && s.port == port_)
             || socket_.state() != QAbstractSocket::UnconnectedState)
             return;
-        qCInfo(lcRemote).noquote() << "the server moved to" << s.host;
-        host_ = credentials_.host = s.host;
-        port_ = credentials_.port = s.port;
-        emit credentialsChanged(credentials_);
+        qCInfo(lcRemote).noquote() << "the server may have moved to" << s.host;
+        host_ = s.host;   // saved once it lets this terminal in
+        port_ = s.port;
         reconnect_.stop();
         encrypted_ = false;
         connectingSince_ = QDateTime::currentMSecsSinceEpoch();
@@ -224,8 +229,10 @@ QString RemoteSession::imageUrl(const QString &ref) const
         for (const QVariant &v : this->v(u"storeImages").toList())
             if (v.toMap().value(u"ref"_s).toString() == ref)
                 key = ref + u'#' + v.toMap().value(u"hash"_s).toString();
+    } else if (ref.startsWith(u"qrc:") || ref.startsWith(u":/")) {
+        return ref;   // the app's own
     } else if (!ref.startsWith(u'/')) {
-        return ref;
+        return {};    // a web address: never fetched by the screens
     }
     const QString local = localImage(ref, key);
     return local.isEmpty() ? QString() : QUrl::fromLocalFile(local).toString();
@@ -409,8 +416,8 @@ void RemoteSession::setCredentials(const Credentials &credentials)
 
 void RemoteSession::connectTo(const QString &host, quint16 port)
 {
-    host_ = host;
-    port_ = port;
+    host_ = trustedHost_ = host;
+    port_ = trustedPort_ = port;
     rejected_ = false;
     encrypted_ = false;
     connectingSince_ = QDateTime::currentMSecsSinceEpoch();
@@ -535,6 +542,11 @@ void RemoteSession::handle(const QJsonObject &m)
         offlineSince_ = 0;
         emit updateChanged();
         welcomed_ = true;
+        if (host_ != trustedHost_ || port_ != trustedPort_) {   // it knew this terminal's key: it's the store
+            trustedHost_ = credentials_.host = host_;
+            trustedPort_ = credentials_.port = port_;
+            emit credentialsChanged(credentials_);
+        }
         for (auto it = wanted_.cbegin(); it != wanted_.cend(); ++it)
             if (it.value() > 0)
                 send({{u"t"_s, u"want"_s}, {u"k"_s, it.key()}, {u"on"_s, true}});
