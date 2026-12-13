@@ -28,6 +28,7 @@
 #include <QCoreApplication>
 #include <QEvent>
 
+#include "core/mfr_coupon.hh"
 #include "core/card_swipe.hh"
 #include "core/employee.hh"
 #include "core/settings.hh"
@@ -2022,6 +2023,16 @@ void LayoutController::scanned(const QString &code)
             if (activeLayout().page(u"find-check"_s))
                 navigate(Navigator::Mode::Push, u"find-check"_s);
         });
+        return;
+    }
+    // A manufacturer's coupon (GS1 coupon code, "8110..."): never an item. On the order, Retail and Pay screens
+    // it's taken as a manufacturer coupon (its value from the barcode); elsewhere nothing (owner 2026-12-13).
+    if (vt::core::parseMfrCoupon(c.toStdString())) {
+        const auto *here = currentPage();
+        const bool atRegister = here && (here->kind == u"index" || here->kind == u"items" || here->kind == u"modifier"
+                                         || here->kind == u"order" || here->kind == u"settle" || here->id == u"retail-entry");
+        if (atRegister)
+            call(u"scanMfrCoupon"_s, {c}, [](const QVariant &) {});
         return;
     }
     // PRICE CHECK on: the code shows its item (and its box or singles); nothing is rung in.

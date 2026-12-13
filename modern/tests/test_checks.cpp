@@ -424,3 +424,45 @@ TEST_CASE("X/Z report: BH coupons and manufacturer coupons each on their own lin
     CHECK(amount(sales, u"BH Coupon (2)"_s) == u"$5.00"_s);
     CHECK(amount(sales, u"MFR Coupon (1)"_s) == u"$2.00"_s);
 }
+
+TEST_CASE("Manufacturer coupon barcode (GS1 8110): read whole", "[checks][coupon][mfr]")
+{
+    // The owner's PM USA coupon, "$2.00 OFF A PACK ANY STYLE MARLBORO" (2026-12-13): no date in the barcode.
+    const auto m = vt::core::parseMfrCoupon("811010028200148508320011012159328820109567878");
+    REQUIRE(m.has_value());
+    CHECK(m->companyPrefix == "0028200");
+    CHECK(m->offerCode == "148508");
+    CHECK(m->saveValue == 200);
+    CHECK(m->purchaseRequirement == 1);
+    CHECK(m->requirementCode == 0);
+    CHECK(m->familyCode == "121");
+    CHECK(m->serial == "328820109567878");
+    CHECK(m->expires.empty());
+    CHECK(m->centsOff());
+    // With an expiration date (field 3) and the scanner's "]e0" in front.
+    const auto e = vt::core::parseMfrCoupon("]e081101002820014850832001101213271231");
+    REQUIRE(e.has_value());
+    CHECK(e->expires == "20271231");
+    // Not coupons: a UPC, a cut-off coupon.
+    CHECK_FALSE(vt::core::parseMfrCoupon("012345678905").has_value());
+    CHECK_FALSE(vt::core::parseMfrCoupon("8110100282001485083200").has_value());
+}
+
+TEST_CASE("A scanned manufacturer coupon is taken at its value on the MFR coupon payment type", "[checks][coupon][mfr]")
+{
+    app::PosData d = test::seedPosData();
+    d.settings.tenders.push_back({"bh-coupon", "BH Coupon", core::TenderKind::Coupon, 0});
+    d.settings.tenders.push_back({"mfr-coupon", "MFR Coupon", core::TenderKind::Coupon, 0});
+    PosService pos(std::move(d), nullptr);
+    REQUIRE(pos.loginWithPin(u"1111"_s));
+    openTable(pos, u"T3"_s, "cobb");
+    const core::Totals before = pos.shared()->open.begin()->second.totals(pos.shared()->settings.tax);
+    const QString coupon = u"811010028200148508320011012159328820109567878"_s;
+    REQUIRE(pos.scanMfrCoupon(coupon));
+    const core::Check &c = pos.shared()->open.begin()->second;
+    CHECK(c.totals(pos.shared()->settings.tax).balance.cents() == before.balance.cents() - 200);
+    CHECK(c.payments.back().tenderId == "mfr-coupon");
+    CHECK(c.payments.back().reference == "mfr:0028200-148508-328820109567878");
+    CHECK_FALSE(pos.scanMfrCoupon(coupon));   // the same coupon twice
+    CHECK_FALSE(pos.scanMfrCoupon(u"81101002820014850832001101213200101"_s));   // expired 1/1/2020
+}

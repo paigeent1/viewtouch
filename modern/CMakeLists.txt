@@ -20,7 +20,7 @@ set(VTM_REPO_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
 # ---------------------------------------------------------------------------
 add_library(vtm_core STATIC
     core/money.hh core/tax.hh core/menu.hh core/employee.hh core/check.hh core/settings.hh
-    core/day.hh core/report.hh core/customer.hh core/waitlist.hh core/inventory.hh core/receipt_ref.hh
+    core/day.hh core/report.hh core/customer.hh core/waitlist.hh core/inventory.hh core/receipt_ref.hh core/mfr_coupon.hh
     core/price_check.hh                          # Menu Builder -> Price check: with tax, cash vs card
     core/builder_index.hh                        # Menu Builder's quick index: a department's tree, the search
     core/buydown.hh                              # manufacturer buydowns and promotions: definitions, the line, the reports

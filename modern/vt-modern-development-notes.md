@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-13 15:21 ET — Bob (Claude) — Manufacturer coupons scan: value and dates read from the GS1 coupon barcode (8110)
+- **What:** Server: changed. Tablet app: changed. New core/mfr_coupon.hh parseMfrCoupon: the GS1 North American coupon code (AI 8110; ']e0' and FNC1 allowed): company prefix, offer code, save value, purchase requirement and code, family code, optional fields 1-6 and 9 (expiration, start, serial, retailer, save value code). LayoutController::scanned: an 8110 code is never an item; on the order/Retail/Pay screens it calls the new scanMfrCoupon, elsewhere nothing. PosService::scanMfrCoupon: refuses free-item / percent coupons (type the amount), an expired or not-yet-valid one (dates in the barcode), the same serial twice on a sale; takes it with tender() on the first Store-coupon payment type whose name has MFR/MFG/manufacturer, reference 'mfr:<prefix>-<offer>-<serial>' (for PM USA scan data later); a coupon with no date in its barcode says to check the printed date. Products are not checked (owner: with PM USA scan data). Tests in test_checks.cpp with the owner's real PM USA coupon.
+- **Why:** Owner 2026-12-13 3:07-3:19 PM: scan manufacturer coupons, check amount and expiration; product checking comes with PM USA scan data. His scan of a $2.00 Marlboro coupon came up 'Item Not on File'.
+- **Files:** (none)
+- **Next person must know:** PM USA's coupon barcode has no expiration (printed only): the cashier must look. Product checking: match the coupon's company prefix (and family code) to the sale's items' UPC prefixes.
+
 ### 2026-12-13 13:35 ET — Bob (Claude) — X/Z (Sales Summary): store coupons on their own lines with how many
 - **What:** Server: changed. core/report.cpp salesSummary Payments: store-coupon payment types (BH Coupon, MFR Coupon...) are listed after the other payments, each on its own line with its count, e.g. 'BH Coupon (4)  $10.00'. The X report, Z report and End of Day use this section. Test test_checks 'X/Z report: BH coupons and manufacturer coupons each on their own line'.
 - **Why:** Owner 2026-12-13 1:34 PM: 'Bh and mfg coupons on separate lines on x and z reports'.

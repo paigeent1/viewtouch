@@ -1189,6 +1189,8 @@ public:
     bool addComment();
     // Amount: explicit cents, else the keypad entry, else the balance due.
     bool tender(const QString &tenderId, std::optional<std::int64_t> amountCents = std::nullopt);
+    // A manufacturer's coupon scanned (GS1 coupon code, 8110): its value, on the MFR coupon payment type.
+    bool scanMfrCoupon(const QString &code);
     bool removePayment();
     // A discount of the amount typed: dollars (cents typed) or a percent.
     bool customDiscount(bool percent);

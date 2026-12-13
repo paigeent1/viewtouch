@@ -4,6 +4,7 @@
 #include "app/i18n.hh"
 
 #include "app/pos_json.hh"
+#include "core/mfr_coupon.hh"
 
 #include <QDateTime>
 #include <QLocale>
@@ -2483,6 +2484,60 @@ QString PosService::discountClash(const Check &c, bool item) const
                       "subtotal discount off).");
     }
     return {};
+}
+
+// A manufacturer's coupon scanned at the register (GS1 coupon code, AI 8110: core/mfr_coupon.hh). Owner
+// 2026-12-13: its value and dates are read from the barcode and it's taken on the store's manufacturer
+// coupon payment type (a Store coupon kind whose name says MFR / MFG / manufacturer). Which products it's
+// for isn't checked yet (with PM USA scan data, later): the cashier checks the coupon's product.
+bool PosService::scanMfrCoupon(const QString &code)
+{
+    const std::optional<core::MfrCoupon> m = core::parseMfrCoupon(ss(code));
+    if (!m)
+        return fail(tr("That isn't a manufacturer's coupon this register can read: type its amount and touch the "
+                       "manufacturer coupon button."));
+    if (!m->centsOff())
+        return fail(tr("This coupon isn't a fixed amount off (a free item or a percent): type its amount and touch "
+                       "the manufacturer coupon button."));
+    const Tender *mfr = nullptr;
+    for (const Tender &t : s_->settings.tenders) {
+        const QString n = qs(t.name).toLower();
+        if (t.kind == TenderKind::Coupon && (n.contains(u"mfr"_s) || n.contains(u"mfg"_s) || n.contains(u"manufacturer"_s))) {
+            mfr = &t;
+            break;
+        }
+    }
+    if (!mfr)
+        return fail(tr("No payment type for manufacturer coupons: Manager > Payment types, Kind 'Store coupon', with "
+                       "MFR in its name."));
+    const std::string today = ss(QDateTime::fromMSecsSinceEpoch(now()).date().toString(u"yyyyMMdd"_s));
+    const auto shown = [](const std::string &ymd) {
+        return QDate::fromString(qs(ymd), u"yyyyMMdd"_s).toString(u"M/d/yyyy"_s);
+    };
+    if (!m->expires.empty() && today > m->expires)
+        return fail(tr("This coupon expired %1.").arg(shown(m->expires)));
+    if (!m->starts.empty() && today < m->starts)
+        return fail(tr("This coupon can't be used before %1.").arg(shown(m->starts)));
+    if (const Check *c = current()) {
+        if (!m->serial.empty())
+            for (const Payment &p : c->payments)
+                if (p.reference == "mfr:" + m->key())
+                    return fail(tr("This coupon is already on this sale."));
+    }
+    const qsizetype before = current() ? qsizetype(current()->payments.size()) : 0;
+    entry_.clear();
+    emit entryChanged();
+    if (!tender(qs(mfr->id), m->saveValue))
+        return false;
+    if (Check *c = current(); c && qsizetype(c->payments.size()) > before) {
+        c->payments.back().reference = "mfr:" + m->key();   // the maker and offer (scan data, later)
+        changed(*c);
+    }
+    emit notice(m->expires.empty() ? tr("Manufacturer coupon %1: check the date printed on it (its barcode has none).")
+                                         .arg(format(Money::fromCents(m->saveValue)))
+                                   : tr("Manufacturer coupon %1 (good through %2).")
+                                         .arg(format(Money::fromCents(m->saveValue)), shown(m->expires)));
+    return true;
 }
 
 bool PosService::discountPercent(qint64 percentBp, bool item)
