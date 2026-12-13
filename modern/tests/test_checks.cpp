@@ -392,3 +392,35 @@ TEST_CASE("A coupon button with its Amount emptied (0) takes the typed amount", 
     const core::Totals t = pos.shared()->open.begin()->second.totals(pos.shared()->settings.tax);
     CHECK(t.balance.cents() == before.balance.cents() - 200);
 }
+
+TEST_CASE("X/Z report: BH coupons and manufacturer coupons each on their own line, with how many", "[checks][coupon][reports]")
+{
+    // Owner 2026-12-13: "Bh and mfg coupons on separate lines on x and z reports".
+    app::PosData d = test::seedPosData();
+    d.settings.tenders.push_back({"bh-coupon", "BH Coupon", core::TenderKind::Coupon, 0});
+    d.settings.tenders.push_back({"mfr-coupon", "MFR Coupon", core::TenderKind::Coupon, 0});
+    PosService pos(std::move(d), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+    pos.logout();
+    REQUIRE(pos.loginWithPin(u"1111"_s));
+    openTable(pos, u"T3"_s, "cobb");
+    REQUIRE(pos.tender(u"bh-coupon"_s, 250));
+    REQUIRE(pos.tender(u"bh-coupon"_s, 250));
+    REQUIRE(pos.tender(u"mfr-coupon"_s, 200));
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+
+    const auto amount = [](const QVariantMap &report, const QString &first) {
+        for (const QVariant &v : report[u"rows"_s].toList()) {
+            const QStringList cells = v.toMap()[u"cells"_s].toStringList();
+            if (cells.size() > 1 && cells.first() == first)
+                return cells.last();
+        }
+        return QString();
+    };
+    const QVariantMap sales = pos.report(u"sales"_s);
+    CHECK(amount(sales, u"BH Coupon (2)"_s) == u"$5.00"_s);
+    CHECK(amount(sales, u"MFR Coupon (1)"_s) == u"$2.00"_s);
+}

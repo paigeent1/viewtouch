@@ -98,6 +98,7 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
     std::map<std::string, Money> exemptSales;        // tax exempt sales by kind (resale, nonprofit, outOfState)
     std::map<std::string, std::int64_t> exemptChecks;
     std::map<std::string, Money> byTender;           // tender name -> amount
+    std::map<std::string, std::int64_t> couponCount; // store coupons (BH, MFR...): how many, by name
     std::vector<std::string> tenderOrder;
     // Discounts tallied (owner 2026-12-01): how many, item discounts (and the items) apart from subtotal ones.
     std::int64_t discountCount = 0, itemDiscountItems = 0, subtotalDiscountSales = 0;
@@ -154,6 +155,8 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
             if (!byTender.contains(p.tenderName))
                 tenderOrder.push_back(p.tenderName);
             byTender[p.tenderName] += p.amount;
+            if (p.kind == TenderKind::Coupon)
+                couponCount[p.tenderName] += p.amount.cents() < 0 ? -1 : 1;
         }
         if (subtotalOnThis)
             ++subtotalDiscountSales;
@@ -197,8 +200,14 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
     r.total({"Total with tax", ctx.money(total)});
 
     r.section("Payments");
+    // Each payment type on its own line; store coupons (BH coupon, manufacturer coupon) with how many were
+    // taken (owner 2026-12-13: BH and MFG coupons on separate lines on the X and Z reports).
     for (const std::string &name : tenderOrder)
-        r.line({name, ctx.money(byTender[name])});
+        if (!couponCount.contains(name))
+            r.line({name, ctx.money(byTender[name])});
+    for (const std::string &name : tenderOrder)
+        if (couponCount.contains(name))
+            r.line({name + " (" + count(couponCount[name]) + ")", ctx.money(byTender[name])});
     if (change.cents() > 0)
         r.line({"Change given", ctx.money(-change)});
     if (rounding.cents() != 0)

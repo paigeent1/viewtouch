@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-13 13:35 ET — Bob (Claude) — X/Z (Sales Summary): store coupons on their own lines with how many
+- **What:** Server: changed. core/report.cpp salesSummary Payments: store-coupon payment types (BH Coupon, MFR Coupon...) are listed after the other payments, each on its own line with its count, e.g. 'BH Coupon (4)  $10.00'. The X report, Z report and End of Day use this section. Test test_checks 'X/Z report: BH coupons and manufacturer coupons each on their own line'.
+- **Why:** Owner 2026-12-13 1:34 PM: 'Bh and mfg coupons on separate lines on x and z reports'.
+- **Files:** (none)
+- **Next person must know:** They're separate because they're separate payment types: MFR coupons must be rung on the MFR COUPON button, not BH COUPON.
+
 ### 2026-12-13 13:30 ET — Bob (Claude) — A payment button whose Amount is emptied (0) takes the typed amount
 - **What:** Server: changed. Tablet app: changed. layoutcontroller.cpp (Payment zone) and the tender command: an Amount of 0 counts as none, so the button takes the amount typed, or what's due. Test test_checks 'A coupon button with its Amount emptied (0) takes the typed amount'.
 - **Why:** Owner 2026-12-13 1:28 PM video (BHDAN): MFR COUPON button made from BH COUPON with the Amount cleared; typed $2.00, touched it: 'Enter an amount.'
