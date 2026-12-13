@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-13 16:00 ET — Bob (Claude) — Test fix: test_checks includes core/mfr_coupon.hh
+- **What:** Tests only: the coupon tests' include was missing (build 788 didn't compile its tests).
+- **Why:** CI for build 788.
+- **Files:** (none)
+- **Next person must know:** None.
+
 ### 2026-12-13 15:21 ET — Bob (Claude) — Manufacturer coupons scan: value and dates read from the GS1 coupon barcode (8110)
 - **What:** Server: changed. Tablet app: changed. New core/mfr_coupon.hh parseMfrCoupon: the GS1 North American coupon code (AI 8110; ']e0' and FNC1 allowed): company prefix, offer code, save value, purchase requirement and code, family code, optional fields 1-6 and 9 (expiration, start, serial, retailer, save value code). LayoutController::scanned: an 8110 code is never an item; on the order/Retail/Pay screens it calls the new scanMfrCoupon, elsewhere nothing. PosService::scanMfrCoupon: refuses free-item / percent coupons (type the amount), an expired or not-yet-valid one (dates in the barcode), the same serial twice on a sale; takes it with tender() on the first Store-coupon payment type whose name has MFR/MFG/manufacturer, reference 'mfr:<prefix>-<offer>-<serial>' (for PM USA scan data later); a coupon with no date in its barcode says to check the printed date. Products are not checked (owner: with PM USA scan data). Tests in test_checks.cpp with the owner's real PM USA coupon.
 - **Why:** Owner 2026-12-13 3:07-3:19 PM: scan manufacturer coupons, check amount and expiration; product checking comes with PM USA scan data. His scan of a $2.00 Marlboro coupon came up 'Item Not on File'.

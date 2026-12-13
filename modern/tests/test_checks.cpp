@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "app/pos_json.hh"
+#include "core/mfr_coupon.hh"
 #include "print/document.hh"
 #include "print/tickets.hh"
 #include "pos_fixture.hh"
