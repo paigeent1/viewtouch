@@ -371,3 +371,24 @@ TEST_CASE("A store coupon pays part of the check: sales and tax stay full, not i
     REQUIRE(pos.closeCheck());
     CHECK(pos.drawerInfo()[u"expected"_s].toString() == u"$111.03"_s);   // only the cash
 }
+
+TEST_CASE("A coupon button with its Amount emptied (0) takes the typed amount", "[checks][coupon]")
+{
+    // Owner 2026-12-13: MFR COUPON (copied from BH COUPON, Amount emptied) said "Enter an amount." after $2.00.
+    app::PosData d = test::seedPosData();
+    d.settings.tenders.push_back({"mfr-coupon", "MFR Coupon", core::TenderKind::Coupon, 0});
+    PosService pos(std::move(d), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+    pos.logout();
+    REQUIRE(pos.loginWithPin(u"1111"_s));
+    openTable(pos, u"T3"_s, "cobb");
+    const core::Totals before = pos.shared()->open.begin()->second.totals(pos.shared()->settings.tax);
+    pos.entryKey(u"200"_s);
+    bool ok = false;
+    pos.invoke(u"tender"_s, {u"mfr-coupon"_s, 0}, [&ok](const QVariant &r) { ok = r.toBool(); });
+    REQUIRE(ok);
+    const core::Totals t = pos.shared()->open.begin()->second.totals(pos.shared()->settings.tax);
+    CHECK(t.balance.cents() == before.balance.cents() - 200);
+}

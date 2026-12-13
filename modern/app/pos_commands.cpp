@@ -245,7 +245,7 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
         {u"addComment"_s, [](PosService &p, const QVariantList &) { return QVariant(p.addComment()); }},
         {u"tender"_s, [](PosService &p, const QVariantList &a) {
              const QVariant amount = a.value(1);
-             return QVariant(p.tender(a.value(0).toString(), amount.isValid() && !amount.isNull()
+             return QVariant(p.tender(a.value(0).toString(), amount.isValid() && !amount.isNull() && amount.toLongLong() > 0
                                           ? std::optional<std::int64_t>(amount.toLongLong()) : std::nullopt)); }},
         {u"removePayment"_s, [](PosService &p, const QVariantList &) { return QVariant(p.removePayment()); }},
         {u"closeCheck"_s, [](PosService &p, const QVariantList &) { return QVariant(p.closeCheck()); }},

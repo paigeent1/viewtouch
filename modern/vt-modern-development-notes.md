@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-13 13:30 ET — Bob (Claude) — A payment button whose Amount is emptied (0) takes the typed amount
+- **What:** Server: changed. Tablet app: changed. layoutcontroller.cpp (Payment zone) and the tender command: an Amount of 0 counts as none, so the button takes the amount typed, or what's due. Test test_checks 'A coupon button with its Amount emptied (0) takes the typed amount'.
+- **Why:** Owner 2026-12-13 1:28 PM video (BHDAN): MFR COUPON button made from BH COUPON with the Amount cleared; typed $2.00, touched it: 'Enter an amount.'
+- **Files:** (none)
+- **Next person must know:** Until installed: in Edit page, open the MFR COUPON button and delete the Amount field's 0 if the editor lets it be blank; otherwise wait for the update.
+
 ### 2026-12-12 10:12 ET — Bob (Claude) — Security from official ViewTouch: no checks opened from a logged-out screen; kiosks limited; a new standby gets a new store key
 - **What:** Server: changed. Hand-applied parts of upstream 74694b69 (the whole commit conflicts with our fork): openCheck refused on a screen nobody is logged in to (self-order kiosks excepted); self-order kiosks, time clocks and boards can't call kitchenSoldOut, sendMessage, openCheck, adminSave, adminDelete or offlineChecks; pairing a new standby gives the store a new standby key (it also signs the store's network answers now) and cuts off the old standby. Not taken: managers-only reports on the store's own screen (our stores may rely on it), spreadsheet/old-file import limits (our importers differ), offline-check batching (no offline store in our fork).
 - **Why:** Owner 2026-12-12: bring over the small related upstream security fixes.

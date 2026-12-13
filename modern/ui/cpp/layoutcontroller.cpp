@@ -2249,7 +2249,9 @@ void LayoutController::runAction(const Action &a, Done done)
             setStatus(tr("Tender: %1").arg(a.str(u"tender")));
             return done(true);
         }
-        const QJsonValue amount = a.data.value(u"amount");
+        // An Amount of 0 (a field emptied in Edit page) is no amount: the typed amount, or what's due.
+        // (Owner 2026-12-13: an MFR COUPON button copied from BH COUPON said "Enter an amount." after $2.00.)
+        const QJsonValue amount = a.data.value(u"amount").toDouble() > 0 ? a.data.value(u"amount") : QJsonValue();
         // A card, on a screen with a card reader: the reader takes it (one
         // beside the screen is run by the store's computer).
         if (cardReader_.kind() == u"counter" && !amount.isDouble())
