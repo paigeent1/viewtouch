@@ -555,6 +555,15 @@ ApplicationWindow {
         id: offline
         readonly property bool standby: !!root.controller.pos && (root.controller.pos as PosService).standbyReady
         visible: !!root.controller.pos && !root.controller.pos.online
+        // How long the server has been gone: after a minute, Reboot needs no manager PIN (nothing can check
+        // one, and the tablet itself may be what's stuck). Owner 2026-12-14: the store's Pi was off the Wi-Fi.
+        property double lostAt: 0
+        property bool longGone: false
+        onVisibleChanged: { lostAt = visible ? Date.now() : 0; longGone = false }
+        Timer {
+            interval: 5000; repeat: true; running: offline.visible
+            onTriggered: offline.longGone = Date.now() - offline.lostAt >= 60000
+        }
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.topMargin: 12
@@ -1214,8 +1223,9 @@ ApplicationWindow {
         property string enteredPin: ""
         property int secondsLeft: 10
 
+        readonly property bool noServer: offline.visible && offline.longGone
         function openPrompt() {
-            enteredPin = ""; secondsLeft = 10; visible = true; rebootTimeoutTimer.restart()
+            enteredPin = ""; secondsLeft = noServer ? 20 : 10; visible = true; rebootTimeoutTimer.restart()
         }
         function closePrompt() {
             rebootTimeoutTimer.stop(); enteredPin = ""; visible = false
@@ -1247,7 +1257,10 @@ ApplicationWindow {
                 anchors.fill: parent; anchors.margins: 18; spacing: 12
                 Text {
                     width: parent.width; horizontalAlignment: Text.AlignHCenter
-                    text: qsTr("Manager PIN Required to Reboot (%1s)").arg(rebootPinModal.secondsLeft)
+                    wrapMode: Text.WordWrap
+                    text: rebootPinModal.noServer
+                          ? qsTr("No server for a minute: touch Reboot Now (no PIN needed) (%1s)").arg(rebootPinModal.secondsLeft)
+                          : qsTr("Manager PIN Required to Reboot (%1s)").arg(rebootPinModal.secondsLeft)
                     color: "#f0f4f8"; font.pixelSize: 20; font.bold: true
                 }
                 Rectangle {
@@ -1284,8 +1297,9 @@ ApplicationWindow {
                         width: 160; height: 54; text: qsTr("Reboot Now"); baseColor: "#8a2c2c"; fontScale: 0.36
                         onClicked: {
                             const p = rebootPinModal.enteredPin
+                            const noServer = rebootPinModal.noServer
                             rebootPinModal.closePrompt()
-                            root.controller.command("rebootApp", ({ pin: p }))
+                            root.controller.command("rebootApp", ({ pin: p, noServer: noServer }))
                         }
                     }
                 }

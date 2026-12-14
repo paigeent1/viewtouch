@@ -2556,6 +2556,17 @@ void LayoutController::runCommand(const QString &name, const QVariantMap &args, 
 #ifdef Q_OS_ANDROID
         if (!pos_)
             return done(false);
+        // The server gone a minute or more (the screen counts it): no PIN to check against, and rebooting a
+        // tablet harms nothing. Only while it's really still gone (owner 2026-12-14).
+        if (args.value(u"noServer"_s).toBool() && !pos_->property("online").toBool()) {
+            setStatus(tr("Rebooting tablet..."));
+            done(true);
+            QJniObject activity = QNativeInterface::QAndroidApplication::context();
+            if (activity.isValid())
+                QJniObject::callStaticMethod<void>("org/viewtouch/pos/Kiosk", "reboot", "(Landroid/app/Activity;)V",
+                                                   activity.object<jobject>());
+            return;
+        }
         pos_->invoke(u"rebootWithPin"_s, {args.value(u"pin"_s).toString()}, [this, done](const QVariant &ok) {
             if (!ok.toBool())
                 return done(false);

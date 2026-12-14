@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-14 08:46 ET — Bob (Claude) — Tablet Reboot works without a PIN after a minute with no server
+- **What:** Tablet app: changed. Main.qml: the offline banner remembers when the server went; after 60 s, the login screen's Reboot opens the same pad titled 'No server for a minute: touch Reboot Now (no PIN needed)' (20 s); layoutcontroller rebootApp with noServer reboots without rebootWithPin, only while pos.online is still false.
+- **Why:** Owner 2026-12-14 8:45 video: BHDAN 1 'Reconnecting to the server', Reboot asked for the manager PIN and did nothing (the PIN is checked by the server, which was off the Wi-Fi).
+- **Files:** (none)
+- **Next person must know:** BHDAN's Pi is on Wi-Fi and dropped 12-13 8:02 PM, never rejoined; told the owner autoconnect-retries 0 and powersave 2, and an Ethernet cable.
+
 ### 2026-12-13 16:00 ET — Bob (Claude) — Test fix: test_checks includes core/mfr_coupon.hh
 - **What:** Tests only: the coupon tests' include was missing (build 788 didn't compile its tests).
 - **Why:** CI for build 788.
