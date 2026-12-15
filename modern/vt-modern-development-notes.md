@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 09:16 ET — Bob (Claude) — Gross Profit by Department report, in the End of Day PDF
+- **What:** Server: changed. Tablet app: changed (Reports tab). New report 'gp' (Reports > Gross Profit; also over a range): ViewTouch's own sales by department (item's category) with ILSA's Department Sales columns (Units, Retail, Discount, Cost, Buydowns, Adj. cost, GP% as ILSA, GP% w/o no-cost, No-cost retail) via new core::legacy::gpByDepartment; cost at the time of sale, buydowns as negative cost (ILSA's promotions), line discounts on their line, whole-sale discounts shared out by retail. Added to the End of Day PDF after Categories and to the day's saved reports. i18n 'Gross Profit'. Test in test_checks.
+- **Why:** Owner 2026-12-15 9:14: 'i want GP numbers on that report' (the End of Day PDF).
+- **Files:** (none)
+- **Next person must know:** GP is only as good as each line's cost at the time of sale (kept since 2026-11-07); lines without one count at 0% margin as ILSA does.
+
 ### 2026-12-15 09:07 ET — Bob (Claude) — vt-eod-dropbox: End of Day PDFs copied to Dropbox every hour
 - **What:** New scripts/bin/vt-eod-dropbox: rclone copy --ignore-existing of <data>/eod-archive/*.pdf to 'dropbox:POS project/EOD Reports/<STORE>/<YYYY>/' (STORE from the hostname: vt-bhdan-pi -> BHDAN, VT-HCA-PI -> HCA; VT_STORE overrides). Never deletes or replaces anything on either side. --install adds an hourly cron at :20 and copies now; --remove; --list shows the Pi's PDFs and Dropbox's.
 - **Why:** Owner 2026-12-15: EOD reports and exceptions to Dropbox (they were only kept on each Pi; the long-term archive folder was never set).

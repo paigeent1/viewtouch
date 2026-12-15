@@ -54,7 +54,7 @@ void PosService::archiveEndOfDay()
     const QDate date = QDateTime::fromMSecsSinceEpoch(s_->day.openedAt ? s_->day.openedAt : now()).date();
     std::vector<Report> summary;
     for (const QString &id : {u"sales"_s, u"deposit"_s, u"drawer"_s, u"servers"_s, u"tips"_s, u"labor"_s,
-                              u"categories"_s, u"items"_s, u"hourly"_s, u"expenses"_s, u"exceptions"_s})
+                              u"categories"_s, u"gp"_s, u"items"_s, u"hourly"_s, u"expenses"_s, u"exceptions"_s})
         summary.push_back(buildReport(id));
     const QByteArray pdf = s_->printer ? s_->printer->endOfDayPdf(s_->settings, summary, exceptionTickets(), s_->day.id,
                                                                   s_->day.openedAt)

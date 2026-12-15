@@ -475,6 +475,29 @@ Report itemMovement(const std::vector<GroupRow> &rows, const std::string &by, bo
     return r;
 }
 
+Report gpByDepartment(const std::vector<GroupRow> &depts, const ReportContext &ctx)
+{
+    Report r;
+    r.id = "gp";
+    r.title = "Gross Profit by Department";
+    r.subtitle = ctx.period;
+    r.columns = {"Department"};
+    r.columns.insert(r.columns.end(), kDeptColumns.begin(), kDeptColumns.end());
+    Sums all;
+    for (const GroupRow &g : depts) {
+        Sums one;
+        one.add(g.units, g.sales, g.cost, g.noCostSales, g.buydowns, g.discounts);
+        all.add(g.units, g.sales, g.cost, g.noCostSales, g.buydowns, g.discounts);
+        r.line(gpCells(g.label, one, true, ctx));
+    }
+    r.total(gpCells("All departments", all, true, ctx));
+    if (depts.empty())
+        r.note("No sales.");
+    gpNotes(r, true);
+    r.note("Discounts on the whole sale are shared out over its lines by their retail.");
+    return r;
+}
+
 Report gpByPeriod(const std::vector<PeriodRow> &rows, bool byYear, const ReportContext &ctx)
 {
     Report r;

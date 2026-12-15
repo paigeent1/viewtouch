@@ -182,6 +182,9 @@ Report departmentSales(const std::vector<GroupRow> &depts, const std::vector<Gro
 // by: item | upc | brand | dept. `more`: more rows than shown (the biggest sellers first).
 Report itemMovement(const std::vector<GroupRow> &rows, const std::string &by, bool more, const ReportContext &ctx);
 Report gpByPeriod(const std::vector<PeriodRow> &rows, bool byYear, const ReportContext &ctx);
+// Gross profit by department from ViewTouch's own sales (the day's, or a range's): the same columns and GP%
+// as ILSA's Department Sales. Owner 2026-12-15: GP numbers on the End of Day report.
+Report gpByDepartment(const std::vector<GroupRow> &depts, const ReportContext &ctx);
 // ILSA's Z numbers (name -> cents: "tax", "tender:<type>", "payouts", "totals:<column>") beside the
 // imported receipts and, when given, ViewTouch's own checks on the same days.
 Report sideBySide(const std::map<std::string, std::int64_t> &ilsaZ, const ZTotals &imported,

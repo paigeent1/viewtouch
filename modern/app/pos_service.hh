@@ -2028,6 +2028,8 @@ public:
     // Ingredients at or below their low mark.
     QVariantList lowStock() const;
     core::Report foodCostReport(const std::vector<core::Check> &closed, const core::ReportContext &ctx) const;
+    // Gross profit by department (ILSA's columns) from these closed checks: pos_day.cpp.
+    core::Report gpReport(const std::vector<core::Check> &closed, const core::ReportContext &ctx) const;
     core::Report menuEngineeringReport(const std::vector<core::Check> &closed, const core::ReportContext &ctx) const;
     // What a line cost: its cost at the time of sale when it has one (costAtSale), else (lines rung before
     // costs were kept) its item's cost today. `source` (when given): 2 at the time of sale, 1 today's

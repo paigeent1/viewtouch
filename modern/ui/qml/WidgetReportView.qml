@@ -37,7 +37,7 @@ Item {
 
     readonly property var reportIds: [
         { id: "sales", label: qsTr("Sales") }, { id: "items", label: qsTr("Items") },
-        { id: "categories", label: qsTr("Categories") }, { id: "hourly", label: qsTr("By Hour") },
+        { id: "categories", label: qsTr("Categories") }, { id: "gp", label: qsTr("Gross Profit") }, { id: "hourly", label: qsTr("By Hour") },
         { id: "servers", label: qsTr("Servers") }, { id: "employee_items", label: qsTr("By Employee") },
         { id: "tips", label: qsTr("Tips") },
         { id: "labor", label: qsTr("Labor") },

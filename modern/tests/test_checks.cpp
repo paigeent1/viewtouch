@@ -467,3 +467,24 @@ TEST_CASE("A scanned manufacturer coupon is taken at its value on the MFR coupon
     CHECK_FALSE(pos.scanMfrCoupon(coupon));   // the same coupon twice
     CHECK_FALSE(pos.scanMfrCoupon(u"81101002820014850832001101213200101"_s));   // expired 1/1/2020
 }
+
+TEST_CASE("Gross Profit by Department: today's sales, on its own report and in End of Day", "[checks][reports][gp]")
+{
+    // Owner 2026-12-15: GP numbers on the End of Day report.
+    PosService pos(test::seedPosData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+    pos.logout();
+    REQUIRE(pos.loginWithPin(u"1111"_s));
+    openTable(pos, u"T3"_s, "cobb");
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+    const QVariantMap gp = pos.report(u"gp"_s);
+    CHECK(gp[u"title"_s].toString() == u"Gross Profit by Department"_s);
+    bool total = false;
+    for (const QVariant &v : gp[u"rows"_s].toList())
+        if (v.toMap()[u"cells"_s].toStringList().value(0) == u"All departments"_s)
+            total = true;
+    CHECK(total);
+}

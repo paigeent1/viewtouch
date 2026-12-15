@@ -3,6 +3,7 @@
 #include "app/pos_json.hh"
 #include "app/i18n.hh"
 #include "app/pos_service.hh"
+#include "core/legacy_sales.hh"
 
 #include <algorithm>
 #include <set>
@@ -55,7 +56,7 @@ const QStringList kReportIds = {u"sales"_s, u"items"_s, u"categories"_s, u"hourl
                                 u"labor"_s, u"drawer"_s, u"expenses"_s, u"purchases"_s, u"audit"_s, u"accounts"_s, u"gc_activated"_s, u"gc_balances"_s, u"gc_inactive"_s, u"gc_tx"_s, u"kitchen"_s, u"foodcost"_s, u"engineering"_s, u"turns"_s,
                                 u"exceptions"_s, u"deposit"_s, u"customers"_s,
                                 u"royalty"_s, u"accounting"_s, u"checklists"_s, u"drivers"_s, u"changes"_s, u"stock"_s, u"employee_items"_s, u"timeclock"_s, u"costdiffs"_s, u"barvariance"_s, u"kegs"_s,
-                                u"buydowns"_s, u"transfers"_s, u"retailpurchases"_s, u"retailcostdiffs"_s};
+                                u"buydowns"_s, u"transfers"_s, u"retailpurchases"_s, u"retailcostdiffs"_s, u"gp"_s};
 
 // "buydowns|sonoma": the Buydowns report, only that buydown (its id, ID number or part of its name).
 bool isBuydowns(const QString &id) { return id == u"buydowns" || id.startsWith(u"buydowns|"); }
@@ -1834,6 +1835,72 @@ bool PosService::saveExceptionTickets()
 
 // --- reports ---------------------------------------------------------------------------
 
+// Gross profit by department: each sold line's department (its item's category), retail without tax, cost at
+// the time of sale (none: a no-cost line, at its retail, as ILSA), its buydown (a promotion: lowers the cost,
+// as ILSA's), discounts on it, and whole-sale discounts shared out by retail. Owner 2026-12-15: GP numbers on
+// the End of Day report.
+Report PosService::gpReport(const std::vector<Check> &closed, const ReportContext &ctx) const
+{
+    std::map<std::string, std::string> names;
+    for (const MenuCategory &cat : s_->categories())
+        names[cat.id] = cat.name;
+    std::map<std::string, core::legacy::GroupRow> rows;
+    for (const Check &c : closed) {
+        if (c.training || c.status != CheckStatus::Closed)
+            continue;
+        const TaxRates &rates = c.ratesFor(s_->settings.tax);
+        const Totals t = c.totals(rates);
+        Money wholeSale;   // discounts on the whole sale (not on one line)
+        std::map<std::int64_t, Money> onLine;
+        for (const Payment &p : c.payments)
+            if (p.kind == TenderKind::Discount) {
+                const auto it = t.discountBy.find(p.id);
+                const Money off = it == t.discountBy.end() ? Money() : it->second;
+                (p.lineId != 0 ? onLine[p.lineId] : wholeSale) += off;
+            }
+        Money retailAll;
+        for (const OrderLine &l : c.lines)
+            if (!l.voided && !l.itemId.empty() && !l.isGiftCard())
+                retailAll += c.lineSales(l, rates);
+        Money shared;   // whole-sale discount given out so far (the last line takes what's left)
+        const OrderLine *lastLine = nullptr;
+        for (const OrderLine &l : c.lines)
+            if (!l.voided && !l.itemId.empty() && !l.isGiftCard())
+                lastLine = &l;
+        for (const OrderLine &l : c.lines) {
+            if (l.voided || l.itemId.empty() || l.isGiftCard())
+                continue;
+            const MenuItem *m = findItem(qs(l.itemId));
+            const std::string dept = m ? m->family : std::string();
+            core::legacy::GroupRow &g = rows[dept];
+            if (g.label.empty())
+                g.label = names.contains(dept) ? names[dept] : (dept.empty() ? std::string("(no department)") : dept);
+            const Money sales = c.lineSales(l, rates);
+            g.units += l.quantity;
+            g.sales += sales;
+            ++g.lines;
+            if (const std::optional<Money> cost = l.costAtSale())
+                g.cost += *cost;
+            else
+                g.noCostSales += sales;
+            g.buydowns -= l.buydownTotal();
+            Money off = onLine.contains(l.id) ? onLine[l.id] : Money();
+            if (wholeSale.cents() != 0 && retailAll.cents() != 0) {
+                const Money part = &l == lastLine ? wholeSale - shared
+                                                  : Money::fromCents(wholeSale.cents() * sales.cents() / retailAll.cents());
+                shared += part;
+                off += part;
+            }
+            g.discounts -= off;
+        }
+    }
+    std::vector<core::legacy::GroupRow> list;
+    for (auto &[key, g] : rows)
+        list.push_back(std::move(g));
+    std::ranges::sort(list, [](const auto &a, const auto &b) { return a.sales > b.sales; });
+    return core::legacy::gpByDepartment(list, ctx);
+}
+
 Report PosService::buildReport(const QString &id) const
 {
     const ReportContext ctx = reportContext(tr("Today, since %1").arg(clockText(s_->day.openedAt)));
@@ -1907,6 +1974,8 @@ Report PosService::buildReport(const QString &id) const
         return hourlySales(s_->closedToday, ctx);
     if (id == u"categories")
         return categorySales(s_->closedToday, s_->menu, ctx);
+    if (id == u"gp")
+        return gpReport(s_->closedToday, ctx);
     if (id == u"foodcost")
         return foodCostReport(s_->closedToday, ctx);
     if (id == u"engineering")
@@ -1976,7 +2045,7 @@ namespace {
 const QStringList kRangeReports = {u"sales"_s, u"items"_s, u"categories"_s, u"hourly"_s, u"servers"_s,
                                    u"kitchen"_s, u"audit"_s, u"foodcost"_s, u"engineering"_s, u"turns"_s, u"exceptions"_s, u"losswatch"_s, u"customers"_s,
                                    u"royalty"_s, u"accounting"_s, u"accounts"_s, u"gc_activated"_s, u"gc_balances"_s, u"gc_inactive"_s, u"gc_tx"_s,
-                                   u"employee_items"_s, u"buydowns"_s};
+                                   u"employee_items"_s, u"buydowns"_s, u"gp"_s};
 // Over a range: the report's own id, without a filter ("employee_items|cohiba" -> "employee_items").
 bool rangeCapable(const QString &id) { return kRangeReports.contains(id.section(u'|', 0, 0)); }
 } // namespace
@@ -1995,6 +2064,8 @@ Report PosService::rangeCapableReport(const QString &id, const std::vector<Check
         return buydownsReport(closed, s_->settings.buydowns, s_->menu, ctx, reportFilter(id));
     if (id == u"categories")
         return categorySales(closed, s_->menu, ctx);
+    if (id == u"gp")
+        return gpReport(closed, ctx);
     if (id == u"hourly")
         return hourlySales(closed, ctx);
     if (id == u"servers")
