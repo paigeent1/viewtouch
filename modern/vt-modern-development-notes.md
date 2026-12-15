@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 18:40 ET — Bob (Claude) — Upstream review 2026-12-15: 3 new upstream commits, nothing urgent
+- **What:** Tablet app: no change. Server: no change. Docs only: new modern/docs/upstream-reviews/2026-12-15.md reviewing upstream 0ec9eb4a..9ed9cf4a (3 commits, 2026-12-02 and 12-03: Legacy style removed, New Screens style, a Hand to Guest clean-up). modern/docs/UPSTREAM_REVIEW.md updated.
+- **Why:** Twice-monthly scheduled upstream review (review only, nothing ported).
+- **Files:** `modern/docs/UPSTREAM_REVIEW.md`, `modern/docs/upstream-reviews/2026-12-15.md`
+- **Next person must know:** Waiting for the owner's yes: 13c6bb32's PIN-in-use check counted as a wrong PIN (saveEmployeeRecord), af412388 faster floor and seating pages. Small shared bugs: Layout::firstPageOfKind and Navigator's index lookup don't skip variantOf pages (70667052); WidgetCheckList.qml and WidgetChecklist.qml clash on case-insensitive disks (78cdd735).
+
 ### 2026-12-15 14:48 ET — Bob (Claude) — Go-live: the PatronPal cards were already imported (only balances to update)
 - **What:** Docs only. GO_LIVE.md step 5: ~1,100 PatronPal cards were imported at the start of the beta (issued 2026-01-01, 'Imported'; kept by the wipe); at go-live a fresh export updates balances and adds new cards. The first import's script isn't in the repo.
 - **Why:** Owner 2026-12-15 2:47: 'I already imported patronpal at one point'.
