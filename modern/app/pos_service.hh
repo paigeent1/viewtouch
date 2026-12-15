@@ -1420,6 +1420,8 @@ public:
     // The reports saved at End of Day (every one Reports lists but the Forecast), in order; also what
     // `vtmodern --export-reports` writes for the web reporting page.
     static QStringList endOfDayReportIds();
+    // The reports in the End of Day PDF, in its order.
+    static QStringList endOfDaySummaryIds();
 
     // --- Inventory transfers (pos_transfers.cpp; Manager > Inventory > Transfers, managers) ------
     // Retail items to another store (Store Settings > Other stores), matched there by UPC. The screen's state

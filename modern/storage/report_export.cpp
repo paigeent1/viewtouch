@@ -316,6 +316,13 @@ ReportExportResult exportReports(const ReportExportOptions &options)
         }
         if (any)
             result.days << u"%1_%2"_s.arg(date.toString(u"yyyy-MM-dd"_s)).arg(d.id);
+        if (any && options.onClosedDay) {
+            std::vector<core::Report> summary;
+            for (const QString &id : app::PosService::endOfDaySummaryIds())
+                if (const QJsonObject stored = d.reports.value(id).toObject(); !stored.isEmpty())
+                    summary.push_back(app::reportFromJson(stored));
+            options.onClosedDay(storeName, d.id, d.openedAt, summary);
+        }
     }
 
     if (withOpen) {

@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 13:29 ET — Bob (Claude) — --export-reports --eod-pdf: past days' End of Day reports in today's layout
+- **What:** Server: changed. main.cpp option --eod-pdf (with --export-reports, --from, --to): each closed day's End of Day reports, as stored that night in business_days.reports, drawn by print::writeDaySummaryPdf into '<date> day <id> (today's layout).pdf' (no exception pictures). storage ReportExportOptions::onClosedDay callback (store name, day, opened, reports in the PDF's order); PosService::endOfDaySummaryIds() is now the one list archiveEndOfDay uses. Archived PDFs untouched.
+- **Why:** Owner 2026-12-15 1:28: pull past days in the new (two-column) format to check them.
+- **Files:** (none)
+- **Next person must know:** Past days have no Gross Profit page (not kept before 794). Run with QT_QPA_PLATFORM=offscreen over ssh.
+
 ### 2026-12-15 13:25 ET — Bob (Claude) — Closing count: the deposit must be typed when one is expected
 - **What:** Tablet app: changed. Server: changed (same QML). DrawerCount.qml done(): closing with an expected deposit above $0 (a count that isn't blind), Done with the Deposit row empty goes back to it every time, with a yellow line 'Type the deposit you took out for the bank (should be $X), then Done. Type 0 if none.' (i18n es/fr/pt/zh). With no deposit expected it's asked once, as before.
 - **Why:** Owner's 12-14 End of Day (BHDAN): the 8:25 AM drawer closed 'Counted $100.00, Short -$608.58' (Done pressed twice, deposit left empty), then a new drawer opened at 5:54 PM was closed with 'Deposit $608.60, Over $608.60'. The day balanced ($0.02 over) but each drawer read as a big short and a big over.

@@ -46,6 +46,12 @@ QString pagesDir(const PosShared *s)
 
 } // namespace
 
+QStringList PosService::endOfDaySummaryIds()
+{
+    return {u"sales"_s, u"deposit"_s, u"drawer"_s, u"servers"_s, u"tips"_s, u"labor"_s,
+            u"categories"_s, u"gp"_s, u"items"_s, u"hourly"_s, u"expenses"_s, u"exceptions"_s};
+}
+
 void PosService::archiveEndOfDay()
 {
     if (s_->archiveDir.isEmpty() || s_->archiveDb.isEmpty())
@@ -53,8 +59,7 @@ void PosService::archiveEndOfDay()
     QVariantMap news{{u"at"_s, qint64(now())}, {u"dayId"_s, qint64(s_->day.id)}};
     const QDate date = QDateTime::fromMSecsSinceEpoch(s_->day.openedAt ? s_->day.openedAt : now()).date();
     std::vector<Report> summary;
-    for (const QString &id : {u"sales"_s, u"deposit"_s, u"drawer"_s, u"servers"_s, u"tips"_s, u"labor"_s,
-                              u"categories"_s, u"gp"_s, u"items"_s, u"hourly"_s, u"expenses"_s, u"exceptions"_s})
+    for (const QString &id : endOfDaySummaryIds())
         summary.push_back(buildReport(id));
     const QByteArray pdf = s_->printer ? s_->printer->endOfDayPdf(s_->settings, summary, exceptionTickets(), s_->day.id,
                                                                   s_->day.openedAt)

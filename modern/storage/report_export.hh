@@ -8,6 +8,8 @@
 #include <QStringList>
 
 #include <cstdint>
+#include <functional>
+#include <vector>
 
 namespace vt::storage {
 
@@ -30,6 +32,9 @@ struct ReportExportOptions {
     QString outDir;
     QDate from, to;            // business dates (invalid: the open day's)
     std::int64_t now = 0;      // epoch ms (0: the clock)
+    // Each closed day's End of Day reports, as kept that night, in the End of Day PDF's order (those kept):
+    // --export-reports --eod-pdf draws them in today's End of Day layout (owner 2026-12-15).
+    std::function<void(const QString &storeName, std::int64_t dayId, std::int64_t openedAt, const std::vector<core::Report> &)> onClosedDay;
 };
 
 struct ReportExportResult {

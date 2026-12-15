@@ -20,6 +20,7 @@
 #include "net/remote_session.hh"
 #include "net/tablet_care.hh"
 #include "net/stress.hh"
+#include "print/day_summary.hh"
 #include "print/printer_monitor.hh"
 #include "print/printer_finder.hh"
 #include "print/spooler.hh"
@@ -178,6 +179,9 @@ struct Options {
         u"Write every report (as Reports shows it) for each business day as JSON files in <dir>, for the web "
          "reporting page (vt-web-reports), and exit. Safe while ViewTouch runs: the database is only read. "
          "Days: --from and --to (default: the day still open)."_s, u"dir"_s};
+    QCommandLineOption eodPdf{u"eod-pdf"_s,
+        u"With --export-reports: also draw each closed day's End of Day reports (as kept that night) in today's "
+         "End of Day PDF layout, '<date> day <id> (today's layout).pdf' in <dir>. The archived PDFs aren't touched."_s};
     QCommandLineOption reportsFrom{u"from"_s, u"With --export-reports: the first business day (YYYY-MM-DD)."_s,
         u"date"_s};
     QCommandLineOption reportsTo{u"to"_s, u"With --export-reports: the last business day (YYYY-MM-DD)."_s,
@@ -2162,6 +2166,17 @@ int runExportReports(const Args &cli, const Options &o)
             return 1;
         }
     }
+    if (cli.isSet(o.eodPdf)) {
+        options.onClosedDay = [&options](const QString &storeName, std::int64_t dayId, std::int64_t openedAt,
+                                         const std::vector<vt::core::Report> &summary) {
+            const QString date = QDateTime::fromMSecsSinceEpoch(openedAt).toString(u"yyyy-MM-dd"_s);
+            QFile f(QDir(options.outDir).filePath(u"%1 day %2 (today's layout).pdf"_s.arg(date).arg(dayId)));
+            if (f.open(QIODevice::WriteOnly)) {
+                vt::print::writeDaySummaryPdf(&f, storeName + u" · End of day %1 (day %2)"_s.arg(date).arg(dayId), summary, {});
+                qInfo().noquote() << "  " << f.fileName();
+            }
+        };
+    }
     const vt::storage::ReportExportResult r = vt::storage::exportReports(options);
     if (!r.ok) {
         qCritical().noquote() << "Exporting the reports failed:" << r.error;
@@ -2567,7 +2582,7 @@ int main(int argc, char *argv[])
     const QList<QCommandLineOption> all = {o.config, o.dataDir, o.db, o.layout, o.resetLayout, o.resetMenu, o.serve,
         o.port, o.listen, o.headless, o.connect, o.pair, o.terminal, o.kiosk, o.selfOrder, o.touchKeyboard, o.customerDisplay, o.factoryReset, o.demoData, o.standby, o.pairOnly, o.windowed, o.screen, o.login, o.page, o.afterLogin, o.station, o.edit, o.select, o.size,
         o.screenshot, o.backupDir, o.backupKeep, o.backupEvery, o.backup, o.restore, o.pairingCode, o.exportDir,
-        o.exportReports, o.reportsFrom, o.reportsTo,
+        o.exportReports, o.eodPdf, o.reportsFrom, o.reportsTo,
         o.stress, o.stressMinutes, o.stressSpeed, o.stressServers, o.stressHours, o.stressLoad, o.stressExit};
     cli.addOptions(all);
     cli.process(app);
