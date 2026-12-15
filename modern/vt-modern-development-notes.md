@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 14:42 ET — Bob (Claude) — Go-live checklist (wipe the beta, ILSA, PatronPal gift cards)
+- **What:** Docs only. New modern/docs/GO_LIVE.md: update, vt-wipe-transactions --dry-run then --keep-gift-balances no, ILSA history and price book, PatronPal gift card export brought in (importer still to build), checks.
+- **Why:** Owner 2026-12-15 2:42: wipe all data from 10/29 to go-live, import ILSA, and bring PatronPal gift sales (not rung in ViewTouch during the beta) in at that time.
+- **Files:** (none)
+- **Next person must know:** Build a PatronPal gift card importer once the owner sends one PatronPal export.
+
 ### 2026-12-15 14:38 ET — Bob (Claude) — EOD PDF: Sales Summary and Deposit side by side; the business day starts when the store opens
 - **What:** Server: changed. print/day_summary.cpp rewritten around drawReport(r, x, width): the Sales Summary and Deposit and Balance are drawn side by side (each in half the page) when they fit; other label/amount reports still split at a section heading (3 columns allowed: the count); the title line shrinks to fit. app/pos_day.cpp startDay: the first drawer opened in a business day where nothing has happened yet (no checks, no other drawer) moves the day's start to then, or to the first clock-in after last night's End of Day; saved. Test in test_opening.
 - **Why:** Owner 2026-12-15 2:36 (Dec 12 preview): 'Business day should be opened around 8AM ... We are not a 24 hour operation'; 'sales and deposits should be side by side'. Also the PDF's title ran off the page.
