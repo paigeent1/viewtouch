@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 09:17 ET — Bob (Claude) — Shorter receipts: no blank feed before the cut; the logo's white border cut off
+- **What:** Server: changed. print/document.cpp renderEscPos: the three blank lines before GS V 66 0 are gone (that cut feeds the last line past the cutter by itself). print/raster.cpp rasterize: a picture's white (and transparent) border is cropped before scaling, so the logo starts at the top of the paper. Applies to every ticket with a cut (receipts, kitchen, reports).
+- **Why:** Owner 2026-12-15 9:16: register receipts have too much space at the top and bottom.
+- **Files:** (none)
+- **Next person must know:** The space at the top that's left is the printer's own gap between its print head and cutter (fixed by the printer). If a printer cuts through the last line, it doesn't do GS V 66 right: tell Bob its model.
+
 ### 2026-12-15 09:16 ET — Bob (Claude) — Gross Profit by Department report, in the End of Day PDF
 - **What:** Server: changed. Tablet app: changed (Reports tab). New report 'gp' (Reports > Gross Profit; also over a range): ViewTouch's own sales by department (item's category) with ILSA's Department Sales columns (Units, Retail, Discount, Cost, Buydowns, Adj. cost, GP% as ILSA, GP% w/o no-cost, No-cost retail) via new core::legacy::gpByDepartment; cost at the time of sale, buydowns as negative cost (ILSA's promotions), line discounts on their line, whole-sale discounts shared out by retail. Added to the End of Day PDF after Categories and to the day's saved reports. i18n 'Gross Profit'. Test in test_checks.
 - **Why:** Owner 2026-12-15 9:14: 'i want GP numbers on that report' (the End of Day PDF).

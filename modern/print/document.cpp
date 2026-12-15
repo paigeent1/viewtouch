@@ -444,7 +444,9 @@ std::string renderEscPos(const Document &doc, int width, bool accents)
     if (doc.kickDrawer)
         out += ESC + "p" + std::string(1, '\0') + "\x19\xfa";   // pulse pin 2
     if (doc.cut)
-        out += "\n\n\n" + GS + "V" + "\x42" + std::string(1, '\0');   // feed and partial cut
+        // GS V 66 0: the printer feeds the last line past its cutter by itself, then cuts. No blank lines
+        // before it (owner 2026-12-15: too much paper at the bottom of receipts).
+        out += GS + "V" + "\x42" + std::string(1, '\0');
     return out;
 }
 

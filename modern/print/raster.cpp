@@ -27,6 +27,21 @@ std::shared_ptr<const Raster> rasterize(const QByteArray &picture, int maxWidth,
             }
         }
     }
+    // The picture's own white border is paper too: cut it off, so the logo starts at the top of the receipt
+    // (owner 2026-12-15: too much space at the top).
+    {
+        int top = flat.height(), bottom = -1, left = flat.width(), right = -1;
+        for (int y = 0; y < flat.height(); ++y) {
+            const QRgb *px = reinterpret_cast<const QRgb *>(flat.constScanLine(y));
+            for (int x = 0; x < flat.width(); ++x)
+                if (qGray(px[x]) < 240) {
+                    top = std::min(top, y); bottom = std::max(bottom, y);
+                    left = std::min(left, x); right = std::max(right, x);
+                }
+        }
+        if (bottom >= top && right >= left)
+            flat = flat.copy(left, top, right - left + 1, bottom - top + 1);
+    }
     const QSize fit = flat.size().scaled(std::min(maxWidth, flat.width() * 2), std::min(maxHeight, flat.height() * 2),
                                          Qt::KeepAspectRatio);
     const QImage gray = flat.scaled(fit, Qt::IgnoreAspectRatio, Qt::SmoothTransformation)
