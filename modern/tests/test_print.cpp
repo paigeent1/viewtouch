@@ -637,15 +637,14 @@ TEST_CASE("Logo: a picture becomes black-and-white dots, fitted to the paper", "
     const auto r = print::rasterize(png, 400, 200);
     REQUIRE(r);
     CHECK(r->width == 200);                       // at most twice its size
-    CHECK(r->height == 100);
+    CHECK(r->height == 98);                       // the transparent (paper) row below it cut off (2026-12-15)
     CHECK(r->bits.size() == std::size_t(r->rowBytes() * r->height));
     CHECK(r->dot(10, 10));                        // black stays black
     CHECK_FALSE(r->dot(190, 10));                 // white stays paper
-    CHECK_FALSE(r->dot(150, 99));                 // transparent is paper
     const auto small = print::rasterize(png, 60, 200);
     REQUIRE(small);
     CHECK(small->width == 60);                    // fitted
-    CHECK(small->height == 30);
+    CHECK(small->height == 29);
     CHECK_FALSE(print::rasterize("not a picture", 100, 100));
 }
 

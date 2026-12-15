@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 09:40 ET — Bob (Claude) — Logo trim: only white rows above and below, not the sides
+- **What:** Server: changed. print/raster.cpp: the logo keeps its width (centered); only white/transparent rows above and below are cut. test_print's logo test expects the trimmed height.
+- **Why:** Build 793 CI: the side trim changed the logo's width (test 'Logo: a picture becomes black-and-white dots').
+- **Files:** (none)
+- **Next person must know:** None.
+
 ### 2026-12-15 09:17 ET — Bob (Claude) — Shorter receipts: no blank feed before the cut; the logo's white border cut off
 - **What:** Server: changed. print/document.cpp renderEscPos: the three blank lines before GS V 66 0 are gone (that cut feeds the last line past the cutter by itself). print/raster.cpp rasterize: a picture's white (and transparent) border is cropped before scaling, so the logo starts at the top of the paper. Applies to every ticket with a cut (receipts, kitchen, reports).
 - **Why:** Owner 2026-12-15 9:16: register receipts have too much space at the top and bottom.
