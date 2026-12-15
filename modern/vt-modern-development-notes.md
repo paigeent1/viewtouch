@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 12:23 ET — Bob (Claude) — EOD two columns: reports with an 'Amount' heading too
+- **What:** Server: changed. print/day_summary.cpp: the two-column layout also takes reports with one or two column headings (the Sales Summary has 'Amount'); the heading is drawn over each half.
+- **Why:** Owner's 12-14 End of Day PDF (Dropbox) shows the Sales Summary has an Amount heading: 795 would have left it full width.
+- **Files:** (none)
+- **Next person must know:** None.
+
 ### 2026-12-15 12:11 ET — Bob (Claude) — End of Day PDF: label-and-amount reports in two columns side by side
 - **What:** Server: changed. print/day_summary.cpp writeDaySummaryPdf: a report with no column headings and at most two cells a row (the Sales Summary, Deposit, Drawer...) and 12+ rows is drawn in two side-by-side columns with a rule between, split at the section heading nearest the middle, when the taller half fits on a page; its notes go below at full width. Others as before. Rows draw through drawRowIn(x, band width).
 - **Why:** Owner 2026-12-15 12:10: rearrange the EOD sales report into 2 columns to condense it.

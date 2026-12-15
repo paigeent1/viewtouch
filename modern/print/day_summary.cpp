@@ -133,26 +133,35 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
         // A label-and-amount report (the Sales Summary): two columns side by side, split at a section near the
         // middle, when it fits on a page that way. Owner 2026-12-15: condense the End of Day sales report.
         std::size_t split = 0;
-        if (cols <= 2 && r.columns.empty() && r.rows.size() >= 12) {
+        if (cols <= 2 && r.columns.size() <= 2 && r.rows.size() >= 12) {
             const std::size_t mid = r.rows.size() / 2;
             std::size_t best = mid;
             for (std::size_t i = 1; i < r.rows.size(); ++i)
                 if (r.rows[i].kind == core::ReportRow::Kind::Section
                     && (best == mid || (i > mid ? i - mid : mid - i) < (best > mid ? best - mid : mid - best)))
                     best = i;
-            const int tall = std::max(heightOf(0, best), heightOf(best, r.rows.size()));
+            const int tall = std::max(heightOf(0, best), heightOf(best, r.rows.size())) + (r.columns.empty() ? 0 : lineH + 4);
             if (tall <= bottom - margin - lineH * 4)
                 split = best;
         }
         if (split > 0) {
             const int gap = 40, half = (width - gap) / 2;
-            room(std::max(heightOf(0, split), heightOf(split, r.rows.size())));
+            room(std::max(heightOf(0, split), heightOf(split, r.rows.size())) + (r.columns.empty() ? 0 : lineH + 4));
             const int top = y;
+            const auto heading = [&](int x0) {   // "Amount" over each half
+                if (r.columns.empty())
+                    return;
+                drawRowIn(r.columns, bold, x0, half);
+                p.drawLine(x0, y, x0 + half, y);
+                y += 4;
+            };
+            heading(margin);
             drawRows(0, split, margin, half, false, false);
             const int leftEnd = y;
             y = top;
+            heading(margin + half + gap);
             p.drawLine(margin + half + gap / 2, top, margin + half + gap / 2,
-                       top + std::max(heightOf(0, split), heightOf(split, r.rows.size())));
+                       top + std::max(heightOf(0, split), heightOf(split, r.rows.size())) + (r.columns.empty() ? 0 : lineH + 4));
             drawRows(split, r.rows.size(), margin + half + gap, half, false, false);
             y = std::max(y, leftEnd);
             for (const core::ReportRow &row : r.rows)
