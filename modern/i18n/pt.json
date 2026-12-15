@@ -5622,5 +5622,6 @@
  "👁 Preview": "👁 Prévia",
  "🔍 Find an item": "🔍 Encontrar um item",
  "🔍 Find an item (name or number)": "🔍 Buscar item",
- "Gross Profit": "Lucro bruto"
+ "Gross Profit": "Lucro bruto",
+ "Type the deposit you took out for the bank (should be %1), then Done. Type 0 if none.": "Digite o depósito retirado para o banco (deveria ser %1), depois Pronto. Digite 0 se não houver."
 }

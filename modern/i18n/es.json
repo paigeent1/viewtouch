@@ -6109,5 +6109,6 @@
  "🔍 Find an item": "🔍 Buscar un artículo",
  "🔍 Find an item (name or number)": "🔍 Buscar (nombre o número)",
  "🖨 Printed Menu…": "🖨 Menú impreso…",
- "Gross Profit": "Ganancia bruta"
+ "Gross Profit": "Ganancia bruta",
+ "Type the deposit you took out for the bank (should be %1), then Done. Type 0 if none.": "Escriba el depósito que sacó para el banco (debería ser %1), luego Listo. Escriba 0 si no hay."
 }

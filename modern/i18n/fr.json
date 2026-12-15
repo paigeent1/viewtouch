@@ -5622,5 +5622,6 @@
  "👁 Preview": "👁 Aperçu",
  "🔍 Find an item": "🔍 Trouver un article",
  "🔍 Find an item (name or number)": "🔍 Trouver un article",
- "Gross Profit": "Marge brute"
+ "Gross Profit": "Marge brute",
+ "Type the deposit you took out for the bank (should be %1), then Done. Type 0 if none.": "Tapez le dépôt retiré pour la banque (devrait être %1), puis Terminé. Tapez 0 s'il n'y en a pas."
 }

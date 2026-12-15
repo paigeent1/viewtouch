@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 13:25 ET — Bob (Claude) — Closing count: the deposit must be typed when one is expected
+- **What:** Tablet app: changed. Server: changed (same QML). DrawerCount.qml done(): closing with an expected deposit above $0 (a count that isn't blind), Done with the Deposit row empty goes back to it every time, with a yellow line 'Type the deposit you took out for the bank (should be $X), then Done. Type 0 if none.' (i18n es/fr/pt/zh). With no deposit expected it's asked once, as before.
+- **Why:** Owner's 12-14 End of Day (BHDAN): the 8:25 AM drawer closed 'Counted $100.00, Short -$608.58' (Done pressed twice, deposit left empty), then a new drawer opened at 5:54 PM was closed with 'Deposit $608.60, Over $608.60'. The day balanced ($0.02 over) but each drawer read as a big short and a big over.
+- **Files:** (none)
+- **Next person must know:** The 12-14 drawers stay as recorded (the day's balance is right).
+
 ### 2026-12-15 12:23 ET — Bob (Claude) — EOD two columns: reports with an 'Amount' heading too
 - **What:** Server: changed. print/day_summary.cpp: the two-column layout also takes reports with one or two column headings (the Sales Summary has 'Amount'); the heading is drawn over each half.
 - **Why:** Owner's 12-14 End of Day PDF (Dropbox) shows the Sales Summary has an Amount heading: 795 would have left it full width.

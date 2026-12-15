@@ -126,8 +126,11 @@ Rectangle {
             row = changeStart
             return
         }
-        // Closing: the deposit taken out (asked once; left empty it's none).
-        if (hasDeposit && keepGoing !== true && !depositAsked && (counts[depositRow] ?? "") === "") {
+        // Closing: the deposit taken out. When one is expected (a count that isn't blind) it must be typed,
+        // 0 if none: left empty, the drawer closed hundreds short and the deposit was counted on a new drawer
+        // (owner 2026-12-14). Otherwise asked once; left empty it's none.
+        if (hasDeposit && keepGoing !== true && (counts[depositRow] ?? "") === ""
+            && (!depositAsked || depositExpectedCents > 0)) {
             depositAsked = true
             row = depositRow
             return
@@ -311,6 +314,18 @@ Rectangle {
                 }
             }
 
+            Text {
+                objectName: "countDepositNeeded"
+                Layout.fillWidth: true
+                visible: sheet.hasDeposit && sheet.depositAsked && sheet.depositExpectedCents > 0
+                         && (sheet.counts[sheet.depositRow] ?? "") === ""
+                text: qsTr("Type the deposit you took out for the bank (should be %1), then Done. Type 0 if none.")
+                          .arg(sheet.money(Math.max(0, sheet.depositExpectedCents)))
+                color: "#ffcc66"
+                font.pixelSize: 20
+                font.bold: true
+                wrapMode: Text.WordWrap
+            }
             RowLayout {
                 Layout.fillWidth: true
                 Text {
