@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 12:11 ET — Bob (Claude) — End of Day PDF: label-and-amount reports in two columns side by side
+- **What:** Server: changed. print/day_summary.cpp writeDaySummaryPdf: a report with no column headings and at most two cells a row (the Sales Summary, Deposit, Drawer...) and 12+ rows is drawn in two side-by-side columns with a rule between, split at the section heading nearest the middle, when the taller half fits on a page; its notes go below at full width. Others as before. Rows draw through drawRowIn(x, band width).
+- **Why:** Owner 2026-12-15 12:10: rearrange the EOD sales report into 2 columns to condense it.
+- **Files:** (none)
+- **Next person must know:** Look at tonight's End of Day PDF; if a label is cut off (…), say which.
+
 ### 2026-12-15 09:40 ET — Bob (Claude) — Logo trim: only white rows above and below, not the sides
 - **What:** Server: changed. print/raster.cpp: the logo keeps its width (centered); only white/transparent rows above and below are cut. test_print's logo test expects the trimmed height.
 - **Why:** Build 793 CI: the side trim changed the logo's width (test 'Logo: a picture becomes black-and-white dots').

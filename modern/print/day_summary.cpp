@@ -90,12 +90,12 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
         for (const core::ReportRow &row : r.rows)
             cols = std::max(cols, row.cells.size());
         const int numberCols = std::max(0, int(cols) - 1);
-        const int numberW = numberCols > 0 ? std::min(width / 5, width / (numberCols + 2)) : 0;
-        const auto drawRow = [&](const std::vector<std::string> &cells, const QFont &font) {
-            room(lineH);
+        // Draws one row in a band of the page (x0, bandW): the whole width, or half of it.
+        const auto drawRowIn = [&](const std::vector<std::string> &cells, const QFont &font, int x0, int bandW) {
             p.setFont(font);
-            const int firstW = width - numberW * std::max(0, int(cells.size()) - 1);
-            int x = margin;
+            const int numberW = numberCols > 0 ? std::min(bandW / (bandW < width ? 3 : 5), bandW / (numberCols + 2)) : 0;
+            const int firstW = bandW - numberW * std::max(0, int(cells.size()) - 1);
+            int x = x0;
             for (std::size_t i = 0; i < cells.size(); ++i) {
                 const int w = i == 0 ? firstW : numberW;
                 const Qt::Alignment a = (i == 0 ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter;
@@ -104,20 +104,70 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
             }
             y += lineH;
         };
-        if (!r.columns.empty()) {
-            drawRow(r.columns, bold);
-            p.drawLine(margin, y, margin + width, y);
-            y += 4;
-        }
-        for (const core::ReportRow &row : r.rows) {
-            if (row.kind == core::ReportRow::Kind::Section)
-                y += lineH / 3;
-            if (row.kind == core::ReportRow::Kind::Total) {
-                p.drawLine(margin + width / 2, y, margin + width, y);
-                y += 3;
+        // (Side by side, notes are left for the whole width below.)
+        const auto drawRows = [&](std::size_t from, std::size_t to, int x0, int bandW, bool paging, bool notes = true) {
+            for (std::size_t i = from; i < to; ++i) {
+                const core::ReportRow &row = r.rows[i];
+                if (!notes && row.kind == core::ReportRow::Kind::Note)
+                    continue;
+                if (row.kind == core::ReportRow::Kind::Section && i != from)
+                    y += lineH / 3;
+                if (paging)
+                    room(lineH * 2);
+                if (row.kind == core::ReportRow::Kind::Total) {
+                    p.drawLine(x0 + bandW / 2, y, x0 + bandW, y);
+                    y += 3;
+                }
+                const bool strong = row.kind == core::ReportRow::Kind::Section || row.kind == core::ReportRow::Kind::Total;
+                drawRowIn(row.cells, strong ? bold : body, x0, bandW);
             }
-            const bool strong = row.kind == core::ReportRow::Kind::Section || row.kind == core::ReportRow::Kind::Total;
-            drawRow(row.cells, strong ? bold : body);
+        };
+        const auto heightOf = [&](std::size_t from, std::size_t to) {
+            int h = 0;
+            for (std::size_t i = from; i < to; ++i)
+                if (r.rows[i].kind != core::ReportRow::Kind::Note)
+                    h += lineH + (r.rows[i].kind == core::ReportRow::Kind::Section && i != from ? lineH / 3 : 0)
+                     + (r.rows[i].kind == core::ReportRow::Kind::Total ? 3 : 0);
+            return h;
+        };
+        // A label-and-amount report (the Sales Summary): two columns side by side, split at a section near the
+        // middle, when it fits on a page that way. Owner 2026-12-15: condense the End of Day sales report.
+        std::size_t split = 0;
+        if (cols <= 2 && r.columns.empty() && r.rows.size() >= 12) {
+            const std::size_t mid = r.rows.size() / 2;
+            std::size_t best = mid;
+            for (std::size_t i = 1; i < r.rows.size(); ++i)
+                if (r.rows[i].kind == core::ReportRow::Kind::Section
+                    && (best == mid || (i > mid ? i - mid : mid - i) < (best > mid ? best - mid : mid - best)))
+                    best = i;
+            const int tall = std::max(heightOf(0, best), heightOf(best, r.rows.size()));
+            if (tall <= bottom - margin - lineH * 4)
+                split = best;
+        }
+        if (split > 0) {
+            const int gap = 40, half = (width - gap) / 2;
+            room(std::max(heightOf(0, split), heightOf(split, r.rows.size())));
+            const int top = y;
+            drawRows(0, split, margin, half, false, false);
+            const int leftEnd = y;
+            y = top;
+            p.drawLine(margin + half + gap / 2, top, margin + half + gap / 2,
+                       top + std::max(heightOf(0, split), heightOf(split, r.rows.size())));
+            drawRows(split, r.rows.size(), margin + half + gap, half, false, false);
+            y = std::max(y, leftEnd);
+            for (const core::ReportRow &row : r.rows)
+                if (row.kind == core::ReportRow::Kind::Note) {
+                    room(lineH);
+                    drawRowIn(row.cells, body, margin, width);
+                }
+        } else {
+            if (!r.columns.empty()) {
+                room(lineH);
+                drawRowIn(r.columns, bold, margin, width);
+                p.drawLine(margin, y, margin + width, y);
+                y += 4;
+            }
+            drawRows(0, r.rows.size(), margin, width, true);
         }
         y += lineH;
     }
