@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 14:48 ET — Bob (Claude) — Go-live: the PatronPal cards were already imported (only balances to update)
+- **What:** Docs only. GO_LIVE.md step 5: ~1,100 PatronPal cards were imported at the start of the beta (issued 2026-01-01, 'Imported'; kept by the wipe); at go-live a fresh export updates balances and adds new cards. The first import's script isn't in the repo.
+- **Why:** Owner 2026-12-15 2:47: 'I already imported patronpal at one point'.
+- **Files:** (none)
+- **Next person must know:** Find the first import's script (Neil's folder / the Pi) or build one against a fresh export.
+
 ### 2026-12-15 14:42 ET — Bob (Claude) — Go-live checklist (wipe the beta, ILSA, PatronPal gift cards)
 - **What:** Docs only. New modern/docs/GO_LIVE.md: update, vt-wipe-transactions --dry-run then --keep-gift-balances no, ILSA history and price book, PatronPal gift card export brought in (importer still to build), checks.
 - **Why:** Owner 2026-12-15 2:42: wipe all data from 10/29 to go-live, import ILSA, and bring PatronPal gift sales (not rung in ViewTouch during the beta) in at that time.

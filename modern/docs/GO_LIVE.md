@@ -16,11 +16,13 @@ patronpal stuff and bring into vt at that time as well."
    New checks start at 100001 (`--next-check N` for another number).
 4. **ILSA:** the final ILSA export, then `vt-ilsa-history EXPORT` (history and the tie-out), and the price book
    (`vt-ilsa-pricebook`) so prices and costs are ILSA's of that day.
-5. **PatronPal gift cards:** export every card with its current balance from PatronPal (CSV) on go-live day,
-   after the last PatronPal gift sale, and bring them into ViewTouch: each card's number, balance, PIN, who it's
-   for and who bought it. **Still to build:** a PatronPal importer that sets each card's balance to PatronPal's
-   (a card already in ViewTouch is updated, a new one added), with a dry run listing every change, like the
-   wipe. Bob needs one PatronPal export file to build it against.
+5. **PatronPal gift cards:** the ~1,100 PatronPal cards were already imported once, at the start of the beta
+   (about 2026-10-29; they show as "Imported", dated 2026-01-01, with their PIN, For and By). The wipe keeps
+   them. What's left: their balances moved in PatronPal during the beta (gift sales weren't rung in ViewTouch),
+   so on go-live day, after the last PatronPal gift sale, a fresh PatronPal export updates each card's balance
+   (and adds cards sold since). The first import wasn't done with a script in this repository: re-use it if it
+   was saved (Neil's folder or the Pi), or Bob builds one against the export, with a dry run listing every
+   change.
 6. **Check:** a test sale and refund on a training check; a gift card balance looked up against PatronPal;
    `vt-status` on both stores.
 
