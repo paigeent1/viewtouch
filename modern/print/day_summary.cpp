@@ -93,7 +93,7 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
         // Draws one row in a band of the page (x0, bandW): the whole width, or half of it.
         const auto drawRowIn = [&](const std::vector<std::string> &cells, const QFont &font, int x0, int bandW) {
             p.setFont(font);
-            const int numberW = numberCols > 0 ? std::min(bandW / (bandW < width ? 3 : 5), bandW / (numberCols + 2)) : 0;
+            const int numberW = numberCols > 0 ? std::min(bandW / (bandW < width ? 4 : 5), bandW / (numberCols + 2)) : 0;
             const int firstW = bandW - numberW * std::max(0, int(cells.size()) - 1);
             int x = x0;
             for (std::size_t i = 0; i < cells.size(); ++i) {
@@ -133,15 +133,27 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
         // A label-and-amount report (the Sales Summary): two columns side by side, split at a section near the
         // middle, when it fits on a page that way. Owner 2026-12-15: condense the End of Day sales report.
         std::size_t split = 0;
-        if (cols <= 2 && r.columns.size() <= 2 && r.rows.size() >= 12) {
+        // Only at a section heading (never in the middle of one drawer's count: 2026-12-15 preview), and only
+        // when every label fits in half the page (no "…").
+        const int halfLabelW = (width - 40) / 2 - (width - 40) / 2 / 4 - 10;
+        const bool labelsFit = std::ranges::all_of(r.rows, [&](const core::ReportRow &row) {
+            if (row.cells.empty() || row.kind == core::ReportRow::Kind::Note)
+                return true;
+            const QFont &f = row.kind == core::ReportRow::Kind::Section || row.kind == core::ReportRow::Kind::Total ? bold : body;
+            return QFontMetrics(f, &pdf).horizontalAdvance(q(row.cells.front())) <= halfLabelW;
+        });
+        if (cols <= 2 && r.columns.size() <= 2 && r.rows.size() >= 12 && labelsFit) {
             const std::size_t mid = r.rows.size() / 2;
-            std::size_t best = mid;
+            std::size_t best = 0;
             for (std::size_t i = 1; i < r.rows.size(); ++i)
                 if (r.rows[i].kind == core::ReportRow::Kind::Section
-                    && (best == mid || (i > mid ? i - mid : mid - i) < (best > mid ? best - mid : mid - best)))
+                    && (best == 0 || (i > mid ? i - mid : mid - i) < (best > mid ? best - mid : mid - best)))
                     best = i;
+            // Neither side under a quarter of the rows.
+            if (best == 0 || best < r.rows.size() / 4 || r.rows.size() - best < r.rows.size() / 4)
+                best = 0;
             const int tall = std::max(heightOf(0, best), heightOf(best, r.rows.size())) + (r.columns.empty() ? 0 : lineH + 4);
-            if (tall <= bottom - margin - lineH * 4)
+            if (best > 0 && tall <= bottom - margin - lineH * 4)
                 split = best;
         }
         if (split > 0) {

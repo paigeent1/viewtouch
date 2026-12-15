@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 14:22 ET — Bob (Claude) — EOD two columns: split only at a section, never with a label cut off
+- **What:** Server: changed. print/day_summary.cpp: the two-column split must fall on a section heading with at least a quarter of the rows each side (a one-drawer Drawers report stays full width instead of splitting mid-count); no split if any label would be cut short in half the page; half-page amounts take a quarter of the half (labels get more room).
+- **Why:** Owner's 12-15 previews (Dropbox EOD Reports/BHDAN/Preview, run with 798): Dec 10's Drawers split between two coin lines; 'Expected deposit (leaving $100.00)' showed as 'leaving $100.…'.
+- **Files:** (none)
+- **Next person must know:** Re-run the preview after this build to check.
+
 ### 2026-12-15 13:29 ET — Bob (Claude) — --export-reports --eod-pdf: past days' End of Day reports in today's layout
 - **What:** Server: changed. main.cpp option --eod-pdf (with --export-reports, --from, --to): each closed day's End of Day reports, as stored that night in business_days.reports, drawn by print::writeDaySummaryPdf into '<date> day <id> (today's layout).pdf' (no exception pictures). storage ReportExportOptions::onClosedDay callback (store name, day, opened, reports in the PDF's order); PosService::endOfDaySummaryIds() is now the one list archiveEndOfDay uses. Archived PDFs untouched.
 - **Why:** Owner 2026-12-15 1:28: pull past days in the new (two-column) format to check them.
