@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Copies this store's End of Day PDFs (the day's reports, the Exceptions report and the exception checks'
+# pictures; data/eod-archive/<YYYY>/<date> day <id>.pdf) to Dropbox:
+#   POS project/EOD Reports/<STORE>/<YYYY>/
+# Copy only: nothing is ever deleted or changed in Dropbox or on the Pi (a day archived again is a new file).
+# Uses the Pi's rclone "dropbox:" remote (the same one vt-ilsa-pricebook uses).
+#
+#   vt-eod-dropbox            copy now and say what went
+#   vt-eod-dropbox --list     what's on this Pi, and what's in Dropbox for this store
+#   vt-eod-dropbox --install  copy every hour at :20 (cron), and now
+#   vt-eod-dropbox --remove   stop the hourly copy
+#
+# Owner 2026-12-15: EOD reports and exceptions to Dropbox.
+set -u
+ARCHIVE="${VT_EOD_ARCHIVE:-$HOME/.local/share/ViewTouch/ViewTouch/eod-archive}"
+host=$(hostname | tr '[:lower:]' '[:upper:]')
+host=${host#VT-}; host=${host%-PI}
+STORE="${VT_STORE:-$host}"
+DEST="dropbox:POS project/EOD Reports/$STORE"
+LOG="$HOME/.vt-eod-dropbox.log"
+CRON="20 * * * * $HOME/viewtouch-main/scripts/bin/vt-eod-dropbox --quiet >> $LOG 2>&1"
+
+case "${1:-}" in
+--install)
+    ( crontab -l 2>/dev/null | grep -v 'vt-eod-dropbox'; echo "$CRON" ) | crontab -
+    echo "Every hour at :20, $STORE's End of Day PDFs go to Dropbox: POS project/EOD Reports/$STORE"
+    exec "$0"
+    ;;
+--remove)
+    crontab -l 2>/dev/null | grep -v 'vt-eod-dropbox' | crontab -
+    echo "The hourly copy to Dropbox is off."
+    exit 0
+    ;;
+--list)
+    echo "On this Pi ($ARCHIVE):"
+    find "$ARCHIVE" -name '*.pdf' -printf '  %P  (%k KB)\n' 2>/dev/null | sort || true
+    echo "In Dropbox (POS project/EOD Reports/$STORE):"
+    rclone lsf -R --files-only "$DEST" 2>/dev/null | sort | sed 's/^/  /' || echo "  (nothing yet)"
+    exit 0
+    ;;
+esac
+
+command -v rclone >/dev/null || { echo "rclone isn't installed: sudo apt-get install -y rclone, then rclone config (remote 'dropbox')."; exit 1; }
+[ -d "$ARCHIVE" ] || { echo "No End of Day archive yet at $ARCHIVE (made at the first End of Day)."; exit 0; }
+stamp=$(date '+%Y-%m-%d %H:%M')
+# --ignore-existing: a file already there is never replaced; no --delete: nothing there is ever removed.
+if out=$(rclone copy --ignore-existing --include '*.pdf' -v "$ARCHIVE" "$DEST" 2>&1); then
+    sent=$(printf '%s\n' "$out" | grep -c ': Copied' || true)
+    if [ "${1:-}" = "--quiet" ]; then
+        [ "$sent" -gt 0 ] && echo "$stamp sent $sent PDF(s) to $DEST"
+    else
+        printf '%s\n' "$out" | grep ': Copied' | sed 's/.*INFO  : /  sent: /; s/: Copied.*//'
+        echo "$stamp: $sent new PDF(s) sent to Dropbox: POS project/EOD Reports/$STORE"
+    fi
+else
+    echo "$stamp Couldn't copy to Dropbox:"
+    printf '%s\n' "$out" | tail -n 5
+    exit 1
+fi
