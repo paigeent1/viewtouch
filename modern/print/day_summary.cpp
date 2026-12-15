@@ -65,6 +65,9 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
             newPage();
     };
 
+    // The store's name and the date on one line: smaller when it would run off the page (2026-12-15).
+    while (cover.pointSize() > 10 && QFontMetrics(cover, &pdf).horizontalAdvance(heading) > width)
+        cover.setPointSize(cover.pointSize() - 1);
     p.setFont(cover);
     p.drawText(QRect(margin, y, width, lineH * 2), Qt::AlignLeft | Qt::AlignVCenter, heading);
     y += lineH * 2;
@@ -73,16 +76,18 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
                u"Made %1"_s.arg(QDateTime::currentDateTime().toString(u"yyyy-MM-dd h:mm AP"_s)));
     y += lineH * 2;
 
-    for (const core::Report &r : reports) {
-        if (!hasContent(r))
-            continue;
-        room(lineH * 6);   // a title with nothing under it: on the next page
+    // One report, its title over it, in a band of the page (x0, bandW). Two-column reports (a label and an
+    // amount) split side by side at a section heading when they're alone on the full width.
+    const auto drawReport = [&](const core::Report &r, int x0, int bandW, bool paging) {
+        const bool full = bandW >= width;
+        if (paging)
+            room(lineH * 6);   // a title with nothing under it: on the next page
         p.setFont(title);
-        p.drawText(QRect(margin, y, width, lineH * 2), Qt::AlignLeft | Qt::AlignVCenter, q(r.title));
+        p.drawText(QRect(x0, y, bandW, lineH * 2), Qt::AlignLeft | Qt::AlignVCenter, q(r.title));
         y += lineH * 2;
         if (!r.subtitle.empty()) {
             p.setFont(body);
-            p.drawText(QRect(margin, y, width, lineH), Qt::AlignLeft | Qt::AlignVCenter, q(r.subtitle));
+            p.drawText(QRect(x0, y, bandW, lineH), Qt::AlignLeft | Qt::AlignVCenter, q(r.subtitle));
             y += lineH;
         }
         // Columns: the first takes what the others leave.
@@ -90,12 +95,13 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
         for (const core::ReportRow &row : r.rows)
             cols = std::max(cols, row.cells.size());
         const int numberCols = std::max(0, int(cols) - 1);
-        // Draws one row in a band of the page (x0, bandW): the whole width, or half of it.
-        const auto drawRowIn = [&](const std::vector<std::string> &cells, const QFont &font, int x0, int bandW) {
+        const auto drawRowIn = [&](const std::vector<std::string> &cells, const QFont &font, int rx, int rw) {
             p.setFont(font);
-            const int numberW = numberCols > 0 ? std::min(bandW / (bandW < width ? 4 : 5), bandW / (numberCols + 2)) : 0;
-            const int firstW = bandW - numberW * std::max(0, int(cells.size()) - 1);
-            int x = x0;
+            const int numberW = numberCols > 0 ? (rw >= width ? std::min(rw / 5, rw / (numberCols + 2))
+                                                              : rw / (numberCols + 3))
+                                               : 0;
+            const int firstW = rw - numberW * std::max(0, int(cells.size()) - 1);
+            int x = rx;
             for (std::size_t i = 0; i < cells.size(); ++i) {
                 const int w = i == 0 ? firstW : numberW;
                 const Qt::Alignment a = (i == 0 ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter;
@@ -104,22 +110,31 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
             }
             y += lineH;
         };
+        const auto heading = [&](int rx, int rw) {
+            if (r.columns.empty())
+                return;
+            if (paging)
+                room(lineH);
+            drawRowIn(r.columns, bold, rx, rw);
+            p.drawLine(rx, y, rx + rw, y);
+            y += 4;
+        };
         // (Side by side, notes are left for the whole width below.)
-        const auto drawRows = [&](std::size_t from, std::size_t to, int x0, int bandW, bool paging, bool notes = true) {
+        const auto drawRows = [&](std::size_t from, std::size_t to, int rx, int rw, bool page, bool notes) {
             for (std::size_t i = from; i < to; ++i) {
                 const core::ReportRow &row = r.rows[i];
                 if (!notes && row.kind == core::ReportRow::Kind::Note)
                     continue;
                 if (row.kind == core::ReportRow::Kind::Section && i != from)
                     y += lineH / 3;
-                if (paging)
+                if (page)
                     room(lineH * 2);
                 if (row.kind == core::ReportRow::Kind::Total) {
-                    p.drawLine(x0 + bandW / 2, y, x0 + bandW, y);
+                    p.drawLine(rx + rw / 2, y, rx + rw, y);
                     y += 3;
                 }
                 const bool strong = row.kind == core::ReportRow::Kind::Section || row.kind == core::ReportRow::Kind::Total;
-                drawRowIn(row.cells, strong ? bold : body, x0, bandW);
+                drawRowIn(row.cells, strong ? bold : body, rx, rw);
             }
         };
         const auto heightOf = [&](std::size_t from, std::size_t to) {
@@ -127,70 +142,90 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
             for (std::size_t i = from; i < to; ++i)
                 if (r.rows[i].kind != core::ReportRow::Kind::Note)
                     h += lineH + (r.rows[i].kind == core::ReportRow::Kind::Section && i != from ? lineH / 3 : 0)
-                     + (r.rows[i].kind == core::ReportRow::Kind::Total ? 3 : 0);
+                         + (r.rows[i].kind == core::ReportRow::Kind::Total ? 3 : 0);
             return h;
         };
-        // A label-and-amount report (the Sales Summary): two columns side by side, split at a section near the
-        // middle, when it fits on a page that way. Owner 2026-12-15: condense the End of Day sales report.
-        std::size_t split = 0;
-        // Only at a section heading (never in the middle of one drawer's count: 2026-12-15 preview), and only
-        // when every label fits in half the page (no "…").
-        const int halfLabelW = (width - 40) / 2 - (width - 40) / 2 / 4 - 10;
+        // Split in two only on the full width, only at a section heading with a quarter of the rows each side
+        // (never in the middle of one drawer's count), and only when every label fits in half (no "…").
+        const int gap = 40, half = (width - gap) / 2;
+        const int halfLabelW = half - half / (numberCols + 3) * numberCols - 10;
         const bool labelsFit = std::ranges::all_of(r.rows, [&](const core::ReportRow &row) {
             if (row.cells.empty() || row.kind == core::ReportRow::Kind::Note)
                 return true;
             const QFont &f = row.kind == core::ReportRow::Kind::Section || row.kind == core::ReportRow::Kind::Total ? bold : body;
             return QFontMetrics(f, &pdf).horizontalAdvance(q(row.cells.front())) <= halfLabelW;
         });
-        if (cols <= 2 && r.columns.size() <= 2 && r.rows.size() >= 12 && labelsFit) {
+        std::size_t split = 0;
+        if (full && cols <= 3 && r.columns.size() <= 3 && r.rows.size() >= 12 && labelsFit) {
             const std::size_t mid = r.rows.size() / 2;
             std::size_t best = 0;
             for (std::size_t i = 1; i < r.rows.size(); ++i)
                 if (r.rows[i].kind == core::ReportRow::Kind::Section
                     && (best == 0 || (i > mid ? i - mid : mid - i) < (best > mid ? best - mid : mid - best)))
                     best = i;
-            // Neither side under a quarter of the rows.
-            if (best == 0 || best < r.rows.size() / 4 || r.rows.size() - best < r.rows.size() / 4)
-                best = 0;
-            const int tall = std::max(heightOf(0, best), heightOf(best, r.rows.size())) + (r.columns.empty() ? 0 : lineH + 4);
-            if (best > 0 && tall <= bottom - margin - lineH * 4)
+            if (best >= r.rows.size() / 4 && r.rows.size() - best >= r.rows.size() / 4
+                && std::max(heightOf(0, best), heightOf(best, r.rows.size())) + lineH + 4 <= bottom - margin - lineH * 4)
                 split = best;
         }
         if (split > 0) {
-            const int gap = 40, half = (width - gap) / 2;
-            room(std::max(heightOf(0, split), heightOf(split, r.rows.size())) + (r.columns.empty() ? 0 : lineH + 4));
+            const int tall = std::max(heightOf(0, split), heightOf(split, r.rows.size())) + (r.columns.empty() ? 0 : lineH + 4);
+            if (paging)
+                room(tall);
             const int top = y;
-            const auto heading = [&](int x0) {   // "Amount" over each half
-                if (r.columns.empty())
-                    return;
-                drawRowIn(r.columns, bold, x0, half);
-                p.drawLine(x0, y, x0 + half, y);
-                y += 4;
-            };
-            heading(margin);
-            drawRows(0, split, margin, half, false, false);
+            heading(x0, half);
+            drawRows(0, split, x0, half, false, false);
             const int leftEnd = y;
             y = top;
-            heading(margin + half + gap);
-            p.drawLine(margin + half + gap / 2, top, margin + half + gap / 2,
-                       top + std::max(heightOf(0, split), heightOf(split, r.rows.size())) + (r.columns.empty() ? 0 : lineH + 4));
-            drawRows(split, r.rows.size(), margin + half + gap, half, false, false);
+            heading(x0 + half + gap, half);
+            drawRows(split, r.rows.size(), x0 + half + gap, half, false, false);
+            p.drawLine(x0 + half + gap / 2, top, x0 + half + gap / 2, std::max(y, leftEnd));
             y = std::max(y, leftEnd);
             for (const core::ReportRow &row : r.rows)
                 if (row.kind == core::ReportRow::Kind::Note) {
-                    room(lineH);
-                    drawRowIn(row.cells, body, margin, width);
+                    if (paging)
+                        room(lineH);
+                    drawRowIn(row.cells, body, x0, bandW);
                 }
         } else {
-            if (!r.columns.empty()) {
-                room(lineH);
-                drawRowIn(r.columns, bold, margin, width);
-                p.drawLine(margin, y, margin + width, y);
-                y += 4;
-            }
-            drawRows(0, r.rows.size(), margin, width, true);
+            heading(x0, bandW);
+            drawRows(0, r.rows.size(), x0, bandW, paging, true);
         }
         y += lineH;
+    };
+    // How tall a report is in a half band (for Sales Summary beside Deposit).
+    const auto halfHeight = [&](const core::Report &r) {
+        int h = lineH * 2 + (r.subtitle.empty() ? 0 : lineH) + (r.columns.empty() ? 0 : lineH + 4) + lineH;
+        for (std::size_t i = 0; i < r.rows.size(); ++i)
+            h += lineH + (r.rows[i].kind == core::ReportRow::Kind::Section && i ? lineH / 3 : 0)
+                 + (r.rows[i].kind == core::ReportRow::Kind::Total ? 3 : 0);
+        return h;
+    };
+
+    for (std::size_t k = 0; k < reports.size(); ++k) {
+        const core::Report &r = reports[k];
+        if (!hasContent(r))
+            continue;
+        // The Sales Summary and Deposit and Balance side by side (owner 2026-12-15: "sales and deposits should
+        // be side by side"), when both fit on the page that way.
+        if (r.id == "sales" && k + 1 < reports.size() && reports[k + 1].id == "deposit" && hasContent(reports[k + 1])) {
+            const core::Report &dep = reports[k + 1];
+            const int gap = 40, half = (width - gap) / 2;
+            const int tall = std::max(halfHeight(r), halfHeight(dep));
+            if (tall <= bottom - margin) {
+                if (y + tall > bottom)
+                    newPage();
+                const int top = y;
+                drawReport(r, margin, half, false);
+                const int leftEnd = y;
+                y = top;
+                drawReport(dep, margin + half + gap, half, false);
+                p.drawLine(margin + half + gap / 2, top + lineH * 2, margin + half + gap / 2, std::max(y, leftEnd) - lineH);
+                y = std::max(y, leftEnd);
+                ++k;
+                continue;
+            }
+        }
+        drawReport(r, margin, width, true);
     }
 
     // The exception tickets, as printed (the store's copy).

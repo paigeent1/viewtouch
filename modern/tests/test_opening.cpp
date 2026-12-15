@@ -244,3 +244,17 @@ TEST_CASE("A drawer that started without its change fund is counted for the stor
     const QVariantMap info = pos.drawerInfo();
     CHECK(info.value(u"changeFundCents"_s).toLongLong() == 20000);   // the count sheet asks for it
 }
+
+TEST_CASE("Open the store: the business day starts when the store opens, not at last night's End of Day")
+{
+    // Owner 2026-12-15: the day read "since 6:11 PM" (the night before); a store opens around 8 AM.
+    app::PosData data = openingData();
+    std::int64_t clock = 1'765'000'000'000;   // last night's End of Day made the new day here
+    PosService pos(std::move(data), nullptr);
+    pos.setClock([&clock] { return clock; });
+    pos.shared()->day.openedAt = clock;
+    clock += 14 * 3600 * 1000;               // 14 hours later, the morning
+    REQUIRE(pos.loginWithPin(u"2222"_s));
+    REQUIRE(pos.startDay(kTill, kChange));
+    CHECK(pos.shared()->day.openedAt == clock);
+}

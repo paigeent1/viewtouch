@@ -898,6 +898,26 @@ bool PosService::startDay(const QVariantList &till, const QVariantList &change, 
     d.changePieces = c->first;
     if (s_->sink)
         s_->sink->saveDrawer(d);
+    // The business day starts when the store opens, not when last night's End of Day made it (owner
+    // 2026-12-15: "Business day should be opened around 8AM ... We are not a 24 hour operation"). The first
+    // drawer opened in a day where nothing happened yet moves its start here, or to the first clock-in if
+    // someone clocked in before.
+    {
+        const std::int64_t since = s_->day.openedAt;
+        const bool quiet = s_->closedToday.empty() && s_->open.empty()
+                           && std::ranges::none_of(s_->drawers, [&](const DrawerSession &o) {
+                                  return o.id != d.id && o.openedAt >= since;
+                              });
+        if (quiet && since > 0 && d.openedAt > since) {
+            std::int64_t start = d.openedAt;
+            for (const TimePunch &t : s_->punches)
+                if (t.clockIn >= since && t.clockIn < start)
+                    start = t.clockIn;
+            s_->day.openedAt = start;
+            if (s_->sink)
+                s_->sink->saveDay(s_->day, {});
+        }
+    }
     // The opening slip: what was counted, bill by bill (owner 2026-11-29).
     if (s_->printer)
         s_->printer->printReport(s_->settings, openingReport(d, reportContext(tr("Drawer opened"))), receiptPrinter());

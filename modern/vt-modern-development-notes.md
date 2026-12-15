@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-15 14:38 ET — Bob (Claude) — EOD PDF: Sales Summary and Deposit side by side; the business day starts when the store opens
+- **What:** Server: changed. print/day_summary.cpp rewritten around drawReport(r, x, width): the Sales Summary and Deposit and Balance are drawn side by side (each in half the page) when they fit; other label/amount reports still split at a section heading (3 columns allowed: the count); the title line shrinks to fit. app/pos_day.cpp startDay: the first drawer opened in a business day where nothing has happened yet (no checks, no other drawer) moves the day's start to then, or to the first clock-in after last night's End of Day; saved. Test in test_opening.
+- **Why:** Owner 2026-12-15 2:36 (Dec 12 preview): 'Business day should be opened around 8AM ... We are not a 24 hour operation'; 'sales and deposits should be side by side'. Also the PDF's title ran off the page.
+- **Files:** (none)
+- **Next person must know:** End of Day file names and 'Today, since …' now follow the morning's opening. Past days keep their old start.
+
 ### 2026-12-15 14:22 ET — Bob (Claude) — EOD two columns: split only at a section, never with a label cut off
 - **What:** Server: changed. print/day_summary.cpp: the two-column split must fall on a section heading with at least a quarter of the rows each side (a one-drawer Drawers report stays full width instead of splitting mid-count); no split if any label would be cut short in half the page; half-page amounts take a quarter of the half (labels get more room).
 - **Why:** Owner's 12-15 previews (Dropbox EOD Reports/BHDAN/Preview, run with 798): Dec 10's Drawers split between two coin lines; 'Expected deposit (leaving $100.00)' showed as 'leaving $100.…'.
