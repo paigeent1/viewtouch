@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-16 15:04 ET — Bob (Claude) — Guest screen: ✕ on a slide saves at once, as adding one does
+- **What:** Server: changed. Tablet app: changed. LayoutController::removeGuestSlide(line) (sitesetup.cpp): takes the line out of Store Settings' displaySlides and saves the store record (managers), status 'Taken off the guest screen.'; FieldEditor's ✕ on the list with addPicture calls it after removing the row from the form.
+- **Why:** Owner 2026-12-16 3:04: deleted a video on the guest screen list and nothing asked to save (adding saves at once; removing only changed the form, so leaving the page kept it).
+- **Files:** (none)
+- **Next person must know:** Other row lists still save with the form's Save button.
+
 ### 2026-12-16 10:43 ET — Bob (Claude) — Test fix: the item-return exception ticket test doesn't close its check
 - **What:** Tests only. test_pos_m4: the return's check stays open (open checks count for exception tickets too); closing a refund check needed more steps than the test gave it.
 - **Why:** Build 804 CI: the new test failed at REQUIRE(closeCheck()), not at what it checks.

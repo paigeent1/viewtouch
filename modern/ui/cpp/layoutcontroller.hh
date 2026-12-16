@@ -145,6 +145,9 @@ public:
     // A video (MP4, MOV, M4V) goes to addGuestVideo. onGuestList false (a billboard's own list,
     // Store Settings > Billboards): kept by the store, not added to the guest screen's slides.
     Q_INVOKABLE QString addGuestPicture(const QString &fileOrUrl, bool onGuestList = true);
+    // Takes one slide (a message, picture or video line) off the guest screen and saves Store Settings at
+    // once, as adding one does (owner 2026-12-16: a video deleted with ✕ came back: nothing asked to Save).
+    Q_INVOKABLE bool removeGuestSlide(const QString &line);
     // A video from those folders (500 MB at most): copied as it is into ~/Pictures/Guest Screen (too
     // big for the store's pictures; in the background when it comes from the Dropbox copy) and added
     // to the slides as "video:<that path>", its sound off (guestslides.hh). Returns the line, or "".

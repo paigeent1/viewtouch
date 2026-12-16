@@ -879,9 +879,12 @@ ColumnLayout {
                         enabled: !fe.readOnly
                         onClicked: {
                             const r = rowsBox.rows.slice()
-                            r.splice(rowLine.index, 1)
+                            const gone = r.splice(rowLine.index, 1)[0] ?? []
                             rowsBox.rows = r
                             rowsBox.save()
+                            // The guest screen's list: taken off and saved at once, as adding is.
+                            if (fe.field.addPicture && fe.controller)
+                                fe.controller.removeGuestSlide(String(gone[0] ?? ""))
                         }
                     }
                 }

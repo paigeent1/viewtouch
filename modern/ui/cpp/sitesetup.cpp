@@ -676,6 +676,27 @@ QString LayoutController::addGuestPicture(const QString &fileOrUrl, bool onGuest
     return *refused ? QString() : line;
 }
 
+bool LayoutController::removeGuestSlide(const QString &line)
+{
+    if (!pos_)
+        return false;
+    if (!pos_->can(u"manager"_s)) {
+        setStatus(tr("A manager changes the guest screen."));
+        return false;
+    }
+    const QVariantList records = pos_->adminRecords(u"store"_s);
+    if (records.isEmpty())
+        return false;
+    QVariantMap record = records.first().toMap();
+    QStringList slides = record.value(u"displaySlides"_s).toString().split(u'\n', Qt::SkipEmptyParts);
+    if (slides.removeAll(line) == 0)
+        return true;   // only in this form so far: nothing saved to take back
+    record.insert(u"displaySlides"_s, slides.join(u'\n'));
+    pos_->adminSave(u"store"_s, 0, record);
+    setStatus(tr("Taken off the guest screen."));
+    return true;
+}
+
 QString LayoutController::addGuestVideo(const QString &fileOrUrl, bool onGuestList)
 {
     if (!pos_)
