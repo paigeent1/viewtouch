@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-16 15:06 ET — Bob (Claude) — Guest screen: ✕ no longer saves by itself (owner's call); Save is the way
+- **What:** Reverted 'Guest screen: removing a slide saves at once' (removeGuestSlide gone; ✕ only changes the form, Store Settings' Save saves it).
+- **Why:** Owner 2026-12-16 3:05: 'save was unresponsive. fix that not automatic deleting'.
+- **Files:** `modern/ui/cpp/layoutcontroller.hh`, `modern/ui/cpp/sitesetup.cpp`, `modern/ui/qml/FieldEditor.qml`
+- **Next person must know:** Find why Store Settings' Save did nothing after removing a video at BHDAN (owner to say what showed).
+
 ### 2026-12-16 15:04 ET — Bob (Claude) — Guest screen: ✕ on a slide saves at once, as adding one does
 - **What:** Server: changed. Tablet app: changed. LayoutController::removeGuestSlide(line) (sitesetup.cpp): takes the line out of Store Settings' displaySlides and saves the store record (managers), status 'Taken off the guest screen.'; FieldEditor's ✕ on the list with addPicture calls it after removing the row from the form.
 - **Why:** Owner 2026-12-16 3:04: deleted a video on the guest screen list and nothing asked to save (adding saves at once; removing only changed the form, so leaving the page kept it).
