@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-16 10:04 ET — Bob (Claude) — Exception tickets: item returns and refunds get the check's ticket
+- **What:** Server: changed. app/pos_day.cpp exceptionTickets(): a check with an item return (a return line, or an itemReturn event) or a refund (refund event) gets its STORE COPY: EXCEPTION ticket in the End of Day PDF and the saved exception tickets, like voids and reopens. Test in test_pos_m4.
+- **Why:** Owner 2026-12-16 10:03 (12-15's End of Day, file '2026-12-14 day 21'): 'Item return 5 x GAMB TUB FFKG $2.49 200CT ($12.45) (Wrong item) Mill Reynolds' was in the Exceptions report but had no ticket; check #836 had one only because it was reopened.
+- **Files:** (none)
+- **Next person must know:** Past days' PDFs stay as they are.
+
 ### 2026-12-15 18:40 ET — Bob (Claude) — Upstream review 2026-12-15: 3 new upstream commits, nothing urgent
 - **What:** Tablet app: no change. Server: no change. Docs only: new modern/docs/upstream-reviews/2026-12-15.md reviewing upstream 0ec9eb4a..9ed9cf4a (3 commits, 2026-12-02 and 12-03: Legacy style removed, New Screens style, a Hand to Guest clean-up). modern/docs/UPSTREAM_REVIEW.md updated.
 - **Why:** Twice-monthly scheduled upstream review (review only, nothing ported).

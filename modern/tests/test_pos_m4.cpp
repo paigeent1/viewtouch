@@ -1065,3 +1065,19 @@ TEST_CASE("Royalty and accounting: fees on net sales; a balanced journal by acco
     CHECK(rowIn(journal, "Journal", "4000 Food sales (salads)")[2] == "$22.25");
     CHECK(!rowIn(journal, "Journal", "4900 Comps").empty());
 }
+
+TEST_CASE("Exception tickets: a check with an item return gets one", "[m4][reports][exceptions]")
+{
+    // Owner 2026-12-16: a return (5 x GAMB TUB, Wrong item) was in the Exceptions report but not its tickets.
+    Pos p;
+    p.login("1234");
+    p.openDrawer("10000");
+    REQUIRE(p.pos.startCheck(core::CheckType::Quick));
+    REQUIRE(p.pos.addItemReturn(u"cobb"_s, 1250, 1, u"Wrong item"_s, {}));
+    REQUIRE(p.pos.tender(u"cash"_s));
+    REQUIRE(p.pos.closeCheck());
+    const auto tickets = p.pos.exceptionTickets();
+    REQUIRE(tickets.size() == 1);
+    CHECK(tickets[0].check.has_value());
+    CHECK(tickets[0].title.find("item return") != std::string::npos);
+}
