@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-16 16:16 ET — Bob (Claude) — Guest screen list: ▲ ▼ to reorder; ▼ on every reorderable list; a test for ✕ on the last row
+- **What:** Server: changed. Tablet app: changed. pos_admin_fields.cpp displaySlides gets reorder (▲ on each row, as billboards' lists had). FieldEditor.qml: a ▼ beside ▲ on reorderable lists (rowDown). test_pos_flow settings rows test: ✕ on the last tip-out row shows 'Save 1 change' and saving empties tipOuts (would have caught today's bug).
+- **Why:** Owner 2026-12-16 4:16: 'there are no arrows to reorder the items on the guest screen'; and 4:09 'kind of a big oversight there Bob' (the last-row ✕ bug had no test).
+- **Files:** (none)
+- **Next person must know:** None.
+
 ### 2026-12-16 16:08 ET — Bob (Claude) — Lists in settings: ✕ on the last row now counts as a change (Save lights up)
 - **What:** Tablet app: changed. Server: changed (same QML). FieldEditor.qml rows list ✕: the form gets the change (fe.commit of the list without the row) before the row is taken away. Removing the last row destroyed the ✕ button's own delegate (the Repeater's model is the row count) before rowsBox.save() ran, so the form never knew and Save stayed grayed out. Applies to every row list in settings (guest screen slides, tip choices, rewards...).
 - **Why:** Owner 2026-12-16 3:05 and 4:07: removed a video from the guest screen list; Save was grayed out.

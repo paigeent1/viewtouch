@@ -872,6 +872,22 @@ ColumnLayout {
                     }
                     Button {
                         Layout.minimumHeight: fe.minHeight
+                        objectName: "rowDown"
+                        visible: fe.field.reorder === true
+                        text: "▼"
+                        implicitWidth: 44
+                        implicitHeight: 44
+                        enabled: !fe.readOnly && rowLine.index < rowsBox.rows.length - 1
+                        onClicked: {
+                            const r = rowsBox.rows.slice()
+                            const moved = r.splice(rowLine.index, 1)[0]
+                            r.splice(rowLine.index + 1, 0, moved)
+                            rowsBox.rows = r
+                            rowsBox.save()
+                        }
+                    }
+                    Button {
+                        Layout.minimumHeight: fe.minHeight
                         objectName: "rowRemove"
                         text: "✕"
                         implicitWidth: 44

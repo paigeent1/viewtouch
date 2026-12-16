@@ -576,7 +576,8 @@ QVariantList PosService::adminFields(const QString &panel)
                   tr("An MP4 file on the Pi (/home/pi/Videos/promo.mp4), played muted on a loop in the left third "
                      "between guests. Screens that can't play video show the picture above.")),
             // "addPicture": a second button, for a picture from Dropbox (FieldEditor's guest picture picker).
-            with(asRows(field(u"displaySlides"_s, tr("Customer display: between guests"), u"text"_s,
+            // ▲ ▼ on each row: the order they're shown in (owner 2026-12-16).
+            with(with(asRows(field(u"displaySlides"_s, tr("Customer display: between guests"), u"text"_s,
                               tr("Shown in turn on the guest screen: each message 7 seconds, each picture 10, each "
                                  "video until it ends (with Sound on, on the guest monitor's speakers; muted while "
                                  "a check is open). + Add a picture or video shows the ones in Dropbox > POS "
@@ -584,6 +585,7 @@ QVariantList PosService::adminFields(const QString &panel)
                                  "promotions are added by themselves.")),
                         tr("+ Add a message")),
                  u"addPicture"_s, tr("+ Add a picture or video")),
+                 u"reorder"_s, true),
             with(with(with(asRows(field(u"tipPercents"_s, tr("Tip choices for guests (%)"), u"text"_s,
                                         tr("Shown on the customer display, up to 6.")),
                                   tr("+ Add a tip choice"), {column(tr("Percent"), "int", 120, {}, u"18"_s)},

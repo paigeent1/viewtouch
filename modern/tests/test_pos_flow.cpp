@@ -8696,6 +8696,18 @@ TEST_CASE("UI: Store Settings by touch: numbers with - and +, switches, lists as
     CHECK(s.pos.shared()->settings.tipOuts[0].role == "busser");
     CHECK(s.pos.shared()->settings.tipOuts[0].percentBp == 1500);
     CHECK(s.pos.shared()->settings.tipOuts[0].basis == "tips");
+
+    // ✕ on the last row (here the only one) is a change: Save lights up (owner 2026-12-16: a guest screen video
+    // removed with ✕ left Save grayed out; taking the last row away took its button away before it told the form).
+    QTest::qWait(60);
+    tipOuts = setting(u"Tip-outs"_s);
+    REQUIRE(tipOuts);
+    s.tapItem(Screen::findBy(tipOuts, "objectName", u"rowRemove"_s));
+    QTest::qWait(60);
+    CHECK(text(u"Save 1 change"_s));
+    s.tapItem(by(u"adminSave"_s));
+    QTest::qWait(80);
+    CHECK(s.pos.shared()->settings.tipOuts.empty());
 }
 
 TEST_CASE("UI: the tip pool is one table: a row a job, its share", "[flow][ui][settings]")
