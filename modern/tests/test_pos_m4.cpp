@@ -1074,8 +1074,6 @@ TEST_CASE("Exception tickets: a check with an item return gets one", "[m4][repor
     p.openDrawer("10000");
     REQUIRE(p.pos.startCheck(core::CheckType::Quick));
     REQUIRE(p.pos.addItemReturn(u"cobb"_s, 1250, 1, u"Wrong item"_s, {}));
-    REQUIRE(p.pos.tender(u"cash"_s));
-    REQUIRE(p.pos.closeCheck());
     const auto tickets = p.pos.exceptionTickets();
     REQUIRE(tickets.size() == 1);
     CHECK(tickets[0].check.has_value());

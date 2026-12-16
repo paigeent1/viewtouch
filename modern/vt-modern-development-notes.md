@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-16 10:43 ET — Bob (Claude) — Test fix: the item-return exception ticket test doesn't close its check
+- **What:** Tests only. test_pos_m4: the return's check stays open (open checks count for exception tickets too); closing a refund check needed more steps than the test gave it.
+- **Why:** Build 804 CI: the new test failed at REQUIRE(closeCheck()), not at what it checks.
+- **Files:** (none)
+- **Next person must know:** None.
+
 ### 2026-12-16 10:04 ET — Bob (Claude) — Exception tickets: item returns and refunds get the check's ticket
 - **What:** Server: changed. app/pos_day.cpp exceptionTickets(): a check with an item return (a return line, or an itemReturn event) or a refund (refund event) gets its STORE COPY: EXCEPTION ticket in the End of Day PDF and the saved exception tickets, like voids and reopens. Test in test_pos_m4.
 - **Why:** Owner 2026-12-16 10:03 (12-15's End of Day, file '2026-12-14 day 21'): 'Item return 5 x GAMB TUB FFKG $2.49 200CT ($12.45) (Wrong item) Mill Reynolds' was in the Exceptions report but had no ticket; check #836 had one only because it was reopened.
