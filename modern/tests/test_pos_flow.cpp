@@ -294,6 +294,20 @@ struct Screen : Session {
         return nullptr;
     }
 
+    // Every visible item with that property, in the order they're laid out (rows of a list, top to bottom).
+    static QList<QQuickItem *> findAllBy(QQuickItem *root, const char *property, const QString &value)
+    {
+        QList<QQuickItem *> out;
+        for (QQuickItem *item : root->childItems()) {
+            if (!item->isVisible())
+                continue;
+            if (item->property(property).toString() == value)
+                out << item;
+            out << findAllBy(item, property, value);
+        }
+        return out;
+    }
+
     // Voids and comps ask why first (Store Settings): the first reason.
     void giveReason()
     {
@@ -8697,17 +8711,40 @@ TEST_CASE("UI: Store Settings by touch: numbers with - and +, switches, lists as
     CHECK(s.pos.shared()->settings.tipOuts[0].percentBp == 1500);
     CHECK(s.pos.shared()->settings.tipOuts[0].basis == "tips");
 
-    // ✕ on the last row (here the only one) is a change: Save lights up (owner 2026-12-16: a guest screen video
-    // removed with ✕ left Save grayed out; taking the last row away took its button away before it told the form).
+    // ✕ on any row is a change: Save lights up (owner 2026-12-16: a guest screen video removed with ✕, not the
+    // last row, left Save grayed out; the list rebuilds every row when one goes, ✕'s own included, before it
+    // told the form). Three rows, the middle one taken out.
     QTest::qWait(60);
     tipOuts = setting(u"Tip-outs"_s);
     REQUIRE(tipOuts);
-    s.tapItem(Screen::findBy(tipOuts, "objectName", u"rowRemove"_s));
+    for (int i = 0; i < 2; ++i) {
+        s.tapItem(Screen::findBy(tipOuts, "objectName", u"rowAdd"_s));
+        QTest::qWait(60);
+        tipOuts = setting(u"Tip-outs"_s);
+    }
+    const QList<QQuickItem *> cells = Screen::findAllBy(tipOuts, "objectName", u"rowCell"_s);
+    REQUIRE(cells.size() >= 3);
+    for (int i = 1; i < 3; ++i) {
+        s.tapItem(cells[i]);
+        for (const char *k = i == 1 ? "5" : "3"; *k; ++k)
+            QTest::keyClick(s.window, *k);
+        QTest::keyClick(s.window, Qt::Key_Return);
+        QTest::qWait(60);
+    }
+    s.tapItem(by(u"adminSave"_s));
+    QTest::qWait(80);
+    REQUIRE(s.pos.shared()->settings.tipOuts.size() == 3);
+    tipOuts = setting(u"Tip-outs"_s);
+    const QList<QQuickItem *> removes = Screen::findAllBy(tipOuts, "objectName", u"rowRemove"_s);
+    REQUIRE(removes.size() == 3);
+    s.tapItem(removes[1]);
     QTest::qWait(60);
     CHECK(text(u"Save 1 change"_s));
     s.tapItem(by(u"adminSave"_s));
     QTest::qWait(80);
-    CHECK(s.pos.shared()->settings.tipOuts.empty());
+    REQUIRE(s.pos.shared()->settings.tipOuts.size() == 2);
+    CHECK(s.pos.shared()->settings.tipOuts[0].percentBp == 1500);
+    CHECK(s.pos.shared()->settings.tipOuts[1].percentBp == 300);
 }
 
 TEST_CASE("UI: the tip pool is one table: a row a job, its share", "[flow][ui][settings]")

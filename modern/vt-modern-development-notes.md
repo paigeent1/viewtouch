@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-16 16:18 ET — Bob (Claude) — Correction: ✕ failed on any row, not just the last; the test removes a middle row
+- **What:** Tests only (and the record). The rows Repeater's model is rows.length (a number): changing it rebuilds every row, so ✕'s own row went whichever row it was, before rowsBox.save() ran. 808's fix (commit first, like the Sound switch's put) covers every row. test_pos_flow: three tip-out rows, the middle one removed: 'Save 1 change', saved, the other two kept in order. New Screen::findAllBy.
+- **Why:** Owner 2026-12-16 4:17: 'the video wasnt the last item on the list either so you made another wrong assumption. when I turn the volume on or mute the save button lights up'.
+- **Files:** (none)
+- **Next person must know:** Earlier notes saying 'the last row' are wrong: any row.
+
 ### 2026-12-16 16:16 ET — Bob (Claude) — Guest screen list: ▲ ▼ to reorder; ▼ on every reorderable list; a test for ✕ on the last row
 - **What:** Server: changed. Tablet app: changed. pos_admin_fields.cpp displaySlides gets reorder (▲ on each row, as billboards' lists had). FieldEditor.qml: a ▼ beside ▲ on reorderable lists (rowDown). test_pos_flow settings rows test: ✕ on the last tip-out row shows 'Save 1 change' and saving empties tipOuts (would have caught today's bug).
 - **Why:** Owner 2026-12-16 4:16: 'there are no arrows to reorder the items on the guest screen'; and 4:09 'kind of a big oversight there Bob' (the last-row ✕ bug had no test).
