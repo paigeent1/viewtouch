@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-16 16:08 ET — Bob (Claude) — Lists in settings: ✕ on the last row now counts as a change (Save lights up)
+- **What:** Tablet app: changed. Server: changed (same QML). FieldEditor.qml rows list ✕: the form gets the change (fe.commit of the list without the row) before the row is taken away. Removing the last row destroyed the ✕ button's own delegate (the Repeater's model is the row count) before rowsBox.save() ran, so the form never knew and Save stayed grayed out. Applies to every row list in settings (guest screen slides, tip choices, rewards...).
+- **Why:** Owner 2026-12-16 3:05 and 4:07: removed a video from the guest screen list; Save was grayed out.
+- **Files:** (none)
+- **Next person must know:** Not an automatic save (owner's call): Save saves.
+
 ### 2026-12-16 15:06 ET — Bob (Claude) — Guest screen: ✕ no longer saves by itself (owner's call); Save is the way
 - **What:** Reverted 'Guest screen: removing a slide saves at once' (removeGuestSlide gone; ✕ only changes the form, Store Settings' Save saves it).
 - **Why:** Owner 2026-12-16 3:05: 'save was unresponsive. fix that not automatic deleting'.
