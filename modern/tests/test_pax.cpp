@@ -393,7 +393,8 @@ TEST_CASE("Store's PAX on every register: off keeps cards typed in; on, any scre
     REQUIRE(waitFor([&] { return pos.counterCharge().isEmpty(); }));
     CHECK(pos.payments().isEmpty());
     REQUIRE_FALSE(notices.isEmpty());
-    CHECK(notices.last().contains(u"SUSPEND"_s));
+    CHECK(notices.last().contains(u"SUSPEND"_s));   // a retail (quick) sale
+    CHECK(tablet.finishAtRegisterText().contains(u"Leave the check open"_s));   // hospitality: no SUSPEND there
 
     // A register given its own reader in Terminals keeps it.
     REQUIRE(pos.adminSave(u"terminals"_s, -1, {{u"name"_s, u"Tablet 3"_s}, {u"cardReader"_s, u"simulated"_s}}));

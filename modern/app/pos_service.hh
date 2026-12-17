@@ -1997,7 +1997,9 @@ public:
     bool presentTestCard(bool decline);   // Stripe test mode: a card "tapped" on the reader
     void pairCounterReader(const QVariantMap &record);
     QString counterReaderId() const;
-    QString paxUnavailableMessage(const QString &why) const;
+    QString paxUnavailableMessage(const QString &why, std::int64_t checkId) const;
+    // A sale this screen can't take: SUSPEND (retail) or leave it open (hospitality), for the main register.
+    QString finishAtRegisterText(std::int64_t checkId = 0) const;
     QString counterReaderLabel(const QString &id) const;
     enum class RefundStart { NotNeeded, Started, CantNow };
     RefundStart refundCardPayment(const core::Check &c, const core::Payment &p);

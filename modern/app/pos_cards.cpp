@@ -679,9 +679,19 @@ int paxSeq = 0;   // which card a PAX answer is for
 
 // The store's PAX can't take this card (owner 2026-12-17): the screen says so
 // and the cashier suspends the sale for the main register.
-QString PosService::paxUnavailableMessage(const QString &why) const
+QString PosService::paxUnavailableMessage(const QString &why, std::int64_t checkId) const
 {
-    return tr("Card terminal not available: %1\nTouch SUSPEND and finish the sale at the main register.").arg(why);
+    return tr("Card terminal not available: %1").arg(why) + u"\n"_s + finishAtRegisterText(checkId);
+}
+
+// Where to finish a sale this screen can't take (owner 2026-12-17): retail
+// has SUSPEND; the hospitality screens don't, their checks just stay open.
+QString PosService::finishAtRegisterText(std::int64_t checkId) const
+{
+    const auto it = s_->open.find(checkId ? checkId : currentId_);
+    if (it != s_->open.end() && it->second.type == core::CheckType::Quick)
+        return tr("Touch SUSPEND and finish the sale at the main register.");
+    return tr("Leave the check open and settle it at the main register.");
 }
 
 QString PosService::paxAddress() const
@@ -713,7 +723,7 @@ bool PosService::startPax(const QVariantMap &charge)
 {
     const QString reader = counterReaderId();
     if (!s_->paxCall)
-        return fail(paxUnavailableMessage(tr("This computer can't reach the card terminal.")));
+        return fail(paxUnavailableMessage(tr("This computer can't reach the card terminal."), charge.value(u"checkId"_s).toLongLong()));
     const bool hold = charge.value(u"hold"_s).toBool();
     const qint64 amount = charge.value(u"amountCents"_s).toLongLong();
     const qint64 tip = charge.value(u"tipCents"_s).toLongLong();
@@ -755,7 +765,7 @@ void PosService::paxAnswer(const QVariantMap &answer)
         if (answer.value(u"unknown"_s).toBool())   // it may have gone through: not "declined"
             return counterDone(tr("No answer from the card terminal. %1").arg(why));
         if (answer.value(u"unavailable"_s).toBool())   // nothing charged: finish at the main register
-            return counterDone(paxUnavailableMessage(why));
+            return counterDone(paxUnavailableMessage(why, state.value(u"checkId"_s).toLongLong()));
         return counterDone(answer.value(u"canceled"_s).toBool() ? tr("Card payment canceled.")
                                                                  : tr("Card declined: %1").arg(why.isEmpty() ? tr("try another card") : why));
     }

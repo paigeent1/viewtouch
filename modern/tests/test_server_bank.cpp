@@ -299,7 +299,8 @@ TEST_CASE("Which terminals have a cash drawer", "[bank][drawers]")
     REQUIRE(host.tender(u"cash"_s));
     QSignalSpy notices(&host, &PosService::notice);
     CHECK_FALSE(host.closeCheck());
-    CHECK(notices.last()[0].toString().contains(u"Host has no cash drawer"_s));
+    CHECK(notices.last()[0].toString().contains(u"No cash drawer here"_s));
+    CHECK(notices.last()[0].toString().contains(u"main register"_s));
     host.logout();
     CHECK(kicks.drawerKicks == 0);
 

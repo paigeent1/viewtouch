@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-17 09:13 ET — Bob (Claude) — Can't-take-it messages: SUSPEND on retail, leave the check open on hospitality
+- **What:** Server: changed. PosService::finishAtRegisterText(): a Quick (retail) check says 'Touch SUSPEND and finish the sale at the main register.'; any other check (tables, tabs, takeout) 'Leave the check open and settle it at the main register.' Used by the PAX-unavailable message (now 'Card terminal not available: <why>' + that line) and by Cash at Close Check on a terminal without a drawer when the person has no bank of their own ('No cash drawer here.' + that line; was 'X has no cash drawer. Take cash on a terminal with one, or use your own bank.'). noDrawerMessage itself (No Sale, opening a drawer) unchanged; server banks still take cash on tablets. test_server_bank and test_pax updated; i18n es/fr/pt/zh.
+- **Why:** Kevin 2026-12-17: hospitality screens have no SUSPEND, only retail does, so the wording must fit the screen.
+- **Files:** (none)
+- **Next person must know:** The hospitality wording assumes the main register can open that table's or tab's check (it stays open on its table). Confirm at HCA.
+
 ### 2026-12-17 09:07 ET — Bob (Claude) — Every register can take cards on the store's PAX; suspend when it isn't available
 - **What:** Tablet app: unchanged (reads the server's answer). Server: changed. Store Settings > Cash: new switch 'Every register takes cards on the store's PAX terminal' (cardsOnStorePax, default OFF). On: a register or tablet with no card reader in Terminals sends Credit Card to the store's PAX (a real one before the practice one); the Pi talks to the PAX, so any screen at the store works, a new tablet too. A register's own reader in Terminals still wins. Off: tenders as now (run on the terminal by hand, touched in ViewTouch). When the PAX can't take the card (not reachable, busy with another screen's card, bad address) nothing is charged and that screen says 'Card terminal not available: <why> / Touch SUSPEND and finish the sale at the main register.' (answer flag unavailable; pos_cards.cpp paxUnavailableMessage). Tests in test_pax.cpp; i18n es/fr/pt/zh.
 - **Why:** Kevin 2026-12-17: any tablet must be able to take cards on its location's PAX, and if the PAX isn't available the cashier is told to suspend the sale for the main register. Semi-integration isn't live yet, so the switch is off and tenders stay as they are.

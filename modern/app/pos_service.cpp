@@ -2705,8 +2705,8 @@ bool PosService::closeCheck()
     // bank starts with the first cash sale); otherwise it goes in this
     // terminal's drawer, which must be open.
     DrawerSession *drawer = !cash ? nullptr : serverBank() ? ensureMyBank() : myDrawer();
-    if (cash && !drawer)
-        return fail(noDrawerMessage());
+    if (cash && !drawer)   // a tablet without a drawer: the main register takes the cash (owner 2026-12-17)
+        return fail(terminalHasDrawer() ? noDrawerMessage() : tr("No cash drawer here.") + u"\n"_s + finishAtRegisterText());
 
     if (waitingForLater(*c) && c->unsentCount() > 0)
         return fail(tr("This order is for %1: close it when it's picked up.").arg(dueText(c->dueAt)));
