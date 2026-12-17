@@ -735,6 +735,8 @@ void PosService::paxAnswer(const QVariantMap &answer)
     const QVariantMap state = counter_;
     if (!answer.value(u"approved"_s).toBool()) {
         const QString why = answer.value(u"message"_s).toString();
+        if (answer.value(u"unknown"_s).toBool())   // it may have gone through: not "declined"
+            return counterDone(tr("No answer from the card terminal. %1").arg(why));
         return counterDone(answer.value(u"canceled"_s).toBool() ? tr("Card payment canceled.")
                                                                  : tr("Card declined: %1").arg(why.isEmpty() ? tr("try another card") : why));
     }
@@ -754,6 +756,9 @@ void PosService::paxAnswer(const QVariantMap &answer)
                            {u"checkId"_s, state.value(u"checkId"_s)}, {u"tenderId"_s, state.value(u"tenderId"_s)},
                            {u"processor"_s, u"pax"_s}};
     const bool ok = addCardPayment(paid);
+    if (ok && answer.value(u"partial"_s).toBool())
+        emit notice(tr("The card was approved for only %1. The rest is still due: take cash or another card.")
+                        .arg(format(Money::fromCents(charged))));
     counterDone(ok ? QString()
                    : tr("The card was approved (%1) but isn't on the check: add it by hand or void it on the terminal.").arg(reference));
 }

@@ -27,6 +27,7 @@ if(TARGET vtm_layout)
     test_buydowns.cpp   # Mass Updates > Buydowns / Promotions: the setup, the register's line, reports, scan data, a file for another store
     test_system_discounts.cpp   # Mass Updates > System Discounts: setup, the register's lines, tax, receipt, Copy to New, import
     test_kits.cpp   # sampler kits and Mix-Match at the store
+    test_pax.cpp   # the PAX card terminal: POSLink messages, a pretend terminal on the network
     test_legacy.cpp   # ILSA sales history (legacy_fixture.inc: vt-ilsa-history --self-test --write-fixture)
     )
 endif()
