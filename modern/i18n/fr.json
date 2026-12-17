@@ -5623,5 +5623,6 @@
  "🔍 Find an item": "🔍 Trouver un article",
  "🔍 Find an item (name or number)": "🔍 Trouver un article",
  "Gross Profit": "Marge brute",
- "Type the deposit you took out for the bank (should be %1), then Done. Type 0 if none.": "Tapez le dépôt retiré pour la banque (devrait être %1), puis Terminé. Tapez 0 s'il n'y en a pas."
+ "Type the deposit you took out for the bank (should be %1), then Done. Type 0 if none.": "Tapez le dépôt retiré pour la banque (devrait être %1), puis Terminé. Tapez 0 s'il n'y en a pas.",
+ "Drawer counted. %n check(s) still open: settle or cancel, then Close the Day.": {"one": "Tiroir compté. %n addition ouverte : réglez-la ou annulez-la, puis Clôturer la journée.", "other": "Tiroir compté. %n additions ouvertes : réglez-les ou annulez-les, puis Clôturer la journée."}
 }

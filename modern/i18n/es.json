@@ -6110,5 +6110,6 @@
  "🔍 Find an item (name or number)": "🔍 Buscar (nombre o número)",
  "🖨 Printed Menu…": "🖨 Menú impreso…",
  "Gross Profit": "Ganancia bruta",
- "Type the deposit you took out for the bank (should be %1), then Done. Type 0 if none.": "Escriba el depósito que sacó para el banco (debería ser %1), luego Listo. Escriba 0 si no hay."
+ "Type the deposit you took out for the bank (should be %1), then Done. Type 0 if none.": "Escriba el depósito que sacó para el banco (debería ser %1), luego Listo. Escriba 0 si no hay.",
+ "Drawer counted. %n check(s) still open: settle or cancel, then Close the Day.": {"one": "Caja contada. %n cuenta abierta: cóbrela o cancélela y luego Cierre del día.", "other": "Caja contada. %n cuentas abiertas: cóbrelas o cancélelas y luego Cierre del día."}
 }

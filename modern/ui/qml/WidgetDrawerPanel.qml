@@ -34,6 +34,8 @@ Item {
     }
     // After Close drawer (not a shift count): the summary below, then Close the Day? (owner 2026-12-02).
     property bool askCloseDay: false
+    property bool notYet: false   // "Not yet": hidden until this screen is opened again
+    Component.onCompleted: notYet = false
     DrawerCount {
         id: counter
         objectName: "drawerCount"
@@ -41,7 +43,7 @@ Item {
         anchors.fill: parent
         z: 60
         pos: w.pos
-        onCounted: keepGoing => w.askCloseDay = !keepGoing && !w.bank && w.pos !== null && w.pos.can("manager")
+        onCounted: keepGoing => { w.notYet = false; w.askCloseDay = !keepGoing && !w.bank && w.pos !== null && w.pos.can("manager") }
     }
 
     component Line: RowLayout {
@@ -181,7 +183,10 @@ Item {
         // Drawer counted at close: go on to Close the Day.
         Rectangle {
             objectName: "askCloseDay"
-            visible: w.askCloseDay && !(w.d.open ?? false)
+            // Right after the count, and afterwards for as long as every drawer is counted and the day isn't
+            // closed (a manager): coming back to this screen shows it again.
+            visible: (w.askCloseDay || (!w.notYet && (w.d.dayToClose ?? false) && !w.bank && w.pos !== null && w.pos.can("manager")))
+                     && !(w.d.open ?? false)
             Layout.fillWidth: true
             Layout.preferredHeight: w.unit * 4.6
             radius: 10
@@ -193,7 +198,9 @@ Item {
                 spacing: w.unit * 0.4
                 Text {
                     Layout.fillWidth: true
-                    text: qsTr("Drawer counted. Close the day now?")
+                    text: (w.d.openChecks ?? 0) > 0
+                          ? qsTr("Drawer counted. %n check(s) still open: settle or cancel, then Close the Day.", "", w.d.openChecks)
+                          : qsTr("Drawer counted. Close the day now?")
                     color: "white"
                     font.family: w.face
                     font.pixelSize: w.unit
@@ -214,7 +221,7 @@ Item {
                     Layout.fillHeight: true
                     text: qsTr("Not yet")
                     fontScale: 0.34
-                    onClicked: w.askCloseDay = false
+                    onClicked: { w.askCloseDay = false; w.notYet = true }
                 }
             }
         }

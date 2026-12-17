@@ -1295,6 +1295,12 @@ QVariantMap PosService::drawerInfo() const
     QVariantMap out = drawerState();
     out.insert(u"opening"_s, openingInfo());
     out.insert(u"askCardTotal"_s, s_->settings.askCardTerminalTotal && !serverBank());
+    // Every drawer counted and closed, and the day had sales: it's waiting for Close the Day. Shown on the
+    // drawer screen until the day is closed, not only right after the count (owner 2026-12-17: Mill counted,
+    // went back to settle an open check, came back and the Close the Day offer was gone).
+    out.insert(u"dayToClose"_s, !s_->closedToday.empty()
+                                    && std::ranges::none_of(s_->drawers, [](const DrawerSession &o) { return o.open(); }));
+    out.insert(u"openChecks"_s, qint64(s_->open.size()));
     return out;
 }
 

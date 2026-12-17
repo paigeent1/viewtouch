@@ -5622,5 +5622,6 @@
  "🔍 Find an item": "🔍 查找菜品",
  "🔍 Find an item (name or number)": "🔍 查找菜品（名称或编号）",
  "Gross Profit": "毛利",
- "Type the deposit you took out for the bank (should be %1), then Done. Type 0 if none.": "输入取出存入银行的金额（应为 %1），然后点完成。没有则输入 0。"
+ "Type the deposit you took out for the bank (should be %1), then Done. Type 0 if none.": "输入取出存入银行的金额（应为 %1），然后点完成。没有则输入 0。",
+ "Drawer counted. %n check(s) still open: settle or cancel, then Close the Day.": {"other": "钱箱已清点。还有 %n 张单未结：结账或取消，然后结束当天。"}
 }

@@ -258,3 +258,13 @@ TEST_CASE("Open the store: the business day starts when the store opens, not at 
     REQUIRE(pos.startDay(kTill, kChange));
     CHECK(pos.shared()->day.openedAt == clock);
 }
+
+TEST_CASE("The drawer screen keeps offering Close the Day once every drawer is counted")
+{
+    // Owner 2026-12-17: Mill counted the drawer, went to settle a forgotten check, came back: no Close the Day.
+    app::PosData data = openingData();
+    PosService pos(std::move(data), nullptr);
+    REQUIRE(pos.loginWithPin(u"2222"_s));
+    REQUIRE(pos.startDay(kTill, kChange));
+    CHECK_FALSE(pos.drawerInfo().value(u"dayToClose"_s).toBool());   // a drawer is open
+}

@@ -290,5 +290,6 @@
  "✓ Ready (%n note(s))": {
   "one": "✓ Ready (%n note)",
   "other": "✓ Ready (%n notes)"
- }
+ },
+ "Drawer counted. %n check(s) still open: settle or cancel, then Close the Day.": {"one": "Drawer counted. %n check still open: settle or cancel it, then Close the Day.", "other": "Drawer counted. %n checks still open: settle or cancel them, then Close the Day."}
 }

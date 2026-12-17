@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-17 08:23 ET — Bob (Claude) — Drawer screen: Close the Day stays offered until the day is closed
+- **What:** Server: changed. Tablet app: changed. drawerInfo() adds dayToClose (the day had sales and no drawer is open) and openChecks. WidgetDrawerPanel: the 'Close the day now?' box shows right after a count as before, and also whenever dayToClose (managers, drawer mode), until 'Not yet' (hidden until the screen is opened again) or the day is closed; with open checks it says 'Drawer counted. N check(s) still open: settle or cancel, then Close the Day.' (i18n). Test in test_opening.
+- **Why:** Owner 2026-12-17 8:13; the BHDAN log: check 913 (6:54 PM) left unpaid, the same sale rung again as 914 and paid by card; drawer counted and closed 7:10:14 PM; 913 then paid by card 7:10:58; back at the drawer the offer was gone (only right after a count); End of Day wasn't run until 12-17 8:12 AM.
+- **Files:** (none)
+- **Next person must know:** 12-16: checks 913 and 914 are both $52.09 Credit Card: the owner is checking the terminal batch (one may need a refund).
+
 ### 2026-12-16 16:18 ET — Bob (Claude) — Correction: ✕ failed on any row, not just the last; the test removes a middle row
 - **What:** Tests only (and the record). The rows Repeater's model is rows.length (a number): changing it rebuilds every row, so ✕'s own row went whichever row it was, before rowsBox.save() ran. 808's fix (commit first, like the Sound switch's put) covers every row. test_pos_flow: three tip-out rows, the middle one removed: 'Save 1 change', saved, the other two kept in order. New Screen::findAllBy.
 - **Why:** Owner 2026-12-16 4:17: 'the video wasnt the last item on the list either so you made another wrong assumption. when I turn the volume on or mute the save button lights up'.
