@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-17 16:15 ET — Bob (Claude) — vt-netwatch: Pi network drop reports to Dropbox (temporary)
+- **What:** New scripts/bin/vt-netwatch (Pi only; server and tablet app unchanged). Run by cron twice a minute (--install / --remove / --list): pings the default router; when it can't, notes the time; when it's back, writes a report (lost/back times, how long, Pi start time, power throttling, iw link, the Wi-Fi journal lines from 3 min before, the last log lines before) to ~/.vt-netwatch and copies it to Dropbox 'POS project/Pi network/<STORE>/'. Only reports; never restarts anything. Tested here with stand-in commands.
+- **Why:** Kevin 2026-12-17: the BHDAN Pi keeps dropping off Wi-Fi. UniFi shows every drop starting at :02:32, the moment of the hourly WPA group rekey (the Pi's journal shows 'Group rekeying completed' at 16:02:28). He set a longer rekey interval in UniFi at 4:13 PM and asked to be notified if it drops again. A scheduled check reads the Dropbox folder hourly.
+- **Files:** (none)
+- **Next person must know:** Temporary: once the drops stop (owner: 'kill it if resolved in a few hours'), run vt-netwatch --remove on BHDAN and delete the hourly scheduled check. The Pi's journal is now persistent (/etc/systemd/journald.conf.d/90-vt-keep-logs.conf, 200M, sync 60 s).
+
 ### 2026-12-17 09:13 ET — Bob (Claude) — Can't-take-it messages: SUSPEND on retail, leave the check open on hospitality
 - **What:** Server: changed. PosService::finishAtRegisterText(): a Quick (retail) check says 'Touch SUSPEND and finish the sale at the main register.'; any other check (tables, tabs, takeout) 'Leave the check open and settle it at the main register.' Used by the PAX-unavailable message (now 'Card terminal not available: <why>' + that line) and by Cash at Close Check on a terminal without a drawer when the person has no bank of their own ('No cash drawer here.' + that line; was 'X has no cash drawer. Take cash on a terminal with one, or use your own bank.'). noDrawerMessage itself (No Sale, opening a drawer) unchanged; server banks still take cash on tablets. test_server_bank and test_pax updated; i18n es/fr/pt/zh.
 - **Why:** Kevin 2026-12-17: hospitality screens have no SUSPEND, only retail does, so the wording must fit the screen.

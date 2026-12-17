@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# vt-netwatch: notice when this Pi loses its network, and when it's back,
+# put a short report in Dropbox:
+#   POS project/Pi network/<STORE>/<date> <time> drop.txt
+# (when it dropped, for how long, and the Wi-Fi log lines around it).
+# It only reports: it never restarts the Wi-Fi or the Pi.
+#
+#   vt-netwatch --install   check twice a minute (cron)
+#   vt-netwatch --remove    stop checking
+#   vt-netwatch --list      the reports so far
+#   vt-netwatch             one check (what cron runs)
+#
+# Uses the Pi's rclone "dropbox:" remote (the same one vt-eod-dropbox uses).
+# Owner 2026-12-17: temporary, while the BHDAN Pi's Wi-Fi drops are chased
+# (the hourly group rekey at :02:32). Remove it once they've stopped.
+set -u
+host=$(hostname | tr '[:lower:]' '[:upper:]')
+host=${host#VT-}; host=${host%-PI}
+STORE="${VT_STORE:-$host}"
+DEST="dropbox:POS project/Pi network/$STORE"
+DIR="$HOME/.vt-netwatch"
+STATE="$DIR/down-since"
+LOG="$HOME/.vt-netwatch.log"
+SELF="$HOME/viewtouch-main/scripts/bin/vt-netwatch"
+CRON1="* * * * * $SELF >> $LOG 2>&1 # vt-netwatch"
+CRON2="* * * * * sleep 30 && $SELF >> $LOG 2>&1 # vt-netwatch"
+
+case "${1:-}" in
+--install)
+    mkdir -p "$DIR"
+    ( crontab -l 2>/dev/null | grep -v 'vt-netwatch'; echo "$CRON1"; echo "$CRON2" ) | crontab -
+    echo "Checking the network twice a minute. A drop's report goes to Dropbox: POS project/Pi network/$STORE"
+    exit 0 ;;
+--remove)
+    crontab -l 2>/dev/null | grep -v 'vt-netwatch' | crontab -
+    echo "Stopped checking the network (reports stay in $DIR and Dropbox)."
+    exit 0 ;;
+--list)
+    echo "On this Pi ($DIR):"; ls -1 "$DIR"/*.txt 2>/dev/null | sed 's|.*/|  |' || echo "  (none)"
+    [ -f "$STATE" ] && echo "Down now, since $(date -d @"$(cat "$STATE")" '+%F %T')"
+    exit 0 ;;
+esac
+
+mkdir -p "$DIR"
+now=$(date +%s)
+gw=$(ip route show default 2>/dev/null | awk '{print $3; exit}')
+up=0
+if [ -n "$gw" ] && ping -c 1 -W 3 "$gw" >/dev/null 2>&1; then
+    up=1
+elif [ -n "$gw" ] && ping -c 1 -W 3 "$gw" >/dev/null 2>&1; then   # one more try
+    up=1
+fi
+
+if [ "$up" = 0 ]; then
+    if [ ! -f "$STATE" ]; then
+        echo "$now" > "$STATE"
+        echo "$(date '+%F %T') network lost (router ${gw:-none})"
+    fi
+    exit 0
+fi
+
+if [ -f "$STATE" ]; then
+    since=$(cat "$STATE")
+    rm -f "$STATE"
+    secs=$(( now - since ))
+    name="$(date -d @"$since" '+%Y-%m-%d %H%M%S') drop.txt"
+    {
+        echo "$STORE Pi network drop"
+        echo "Lost:  $(date -d @"$since" '+%F %T')  (noticed; it may have started up to 30 s earlier)"
+        echo "Back:  $(date -d @"$now" '+%F %T')"
+        echo "Down:  about $(( secs / 60 )) min $(( secs % 60 )) s"
+        echo "Pi started: $(uptime -s)   (a start after 'Lost' means it was rebooted)"
+        echo "Power: $(vcgencmd get_throttled 2>/dev/null)"
+        echo
+        echo "== Wi-Fi now"
+        iw dev wlan0 link 2>/dev/null
+        echo
+        echo "== Wi-Fi log, 3 min before to now"
+        journalctl --since "@$(( since - 180 ))" --no-pager 2>/dev/null \
+            | grep -iE "wlan0|wpa_supplicant|brcmfmac|rekey|CTRL-EVENT|NetworkManager.*(state change|reason|starting|exiting)|under-voltage" \
+            | grep -v "DSCP-POLICY\|device (lo)" | head -150
+        echo
+        echo "== last log lines before it was noticed"
+        journalctl --since "@$(( since - 120 ))" --until "@$(( since + 5 ))" --no-pager 2>/dev/null \
+            | grep -v "rpi-connect-wayvnc" | tail -40
+    } > "$DIR/$name"
+    echo "$(date '+%F %T') network back after ${secs}s: $name"
+    touch "$DIR/.unsent"
+fi
+
+# Send reports not in Dropbox yet (tried again each check until it works).
+if [ -f "$DIR/.unsent" ] && command -v rclone >/dev/null; then
+    rclone copy --ignore-existing --include '*.txt' "$DIR" "$DEST" 2>>"$LOG" && rm -f "$DIR/.unsent"
+fi
+exit 0
