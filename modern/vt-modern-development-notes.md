@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-17 18:41 ET — Bob (Claude) — VNC removed from both Pis (BHDAN and HCA)
+- **What:** Pi settings only (server and tablet app unchanged). Owner removed VNC on BHDAN and HCA: raspi-config do_vnc 1, apt-get purge wayvnc realvnc-vnc-server, autoremove. HCA had both installed but no VNC service running; BHDAN's wayvnc.service was failing to bind its socket and restarting every ~90 s (restart counter 59 at 17:25, 88 at 18:08), filling the journal. Raspberry Pi Connect (rpi-connect) was not targeted. Also found: BHDAN already has network-manager 1.52.1-1+rpt5 and all 25 updates from the 12-17 04:50 check (installed later that day).
+- **Why:** Owner 2026-12-17 18:30: 'Uninstall vnc. I'm not using it.' Seen in the vt-netwatch drop reports (5:26 PM and 6:09 PM drops, ~1 min each, not at :02 past the hour, no rekey line; the reports' Wi-Fi sections were empty).
+- **Files:** `(Pi settings only)`
+- **Next person must know:** Nothing ties VNC to the Wi-Fi drops; BHDAN's drops after the 4:13 PM rekey change are still unexplained. vt-netwatch's Wi-Fi sections came back empty, so the reports don't capture the cause yet.
+
 ### 2026-12-17 16:15 ET — Bob (Claude) — vt-netwatch: Pi network drop reports to Dropbox (temporary)
 - **What:** New scripts/bin/vt-netwatch (Pi only; server and tablet app unchanged). Run by cron twice a minute (--install / --remove / --list): pings the default router; when it can't, notes the time; when it's back, writes a report (lost/back times, how long, Pi start time, power throttling, iw link, the Wi-Fi journal lines from 3 min before, the last log lines before) to ~/.vt-netwatch and copies it to Dropbox 'POS project/Pi network/<STORE>/'. Only reports; never restarts anything. Tested here with stand-in commands.
 - **Why:** Kevin 2026-12-17: the BHDAN Pi keeps dropping off Wi-Fi. UniFi shows every drop starting at :02:32, the moment of the hourly WPA group rekey (the Pi's journal shows 'Group rekeying completed' at 16:02:28). He set a longer rekey interval in UniFi at 4:13 PM and asked to be notified if it drops again. A scheduled check reads the Dropbox folder hourly.
