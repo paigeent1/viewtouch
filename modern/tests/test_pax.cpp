@@ -1,6 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "app/pos_json.hh"
+#include "app/pos_service.hh"
 #include "net/pax_terminal.hh"
+#include "pos_fixture.hh"
 #include "net/poslink.hh"
 #include "qt_catch.hh"
 
@@ -290,6 +293,10 @@ TEST_CASE("PAX terminal on the network: approved, declined, partial, canceled, n
         std::optional<QVariantMap> a;
         pax.send(t.address(), {{u"type"_s, u"sale"_s}, {u"amountCents"_s, 1000}}, [&](const QVariantMap &m) { a = m; });
         REQUIRE(waitFor([&] { return t.requests.size() == 1; }));
+        // Another screen's card while this one waits: busy, nothing charged.
+        const auto busy = run(pax, t.address(), {{u"type"_s, u"sale"_s}, {u"amountCents"_s, 500}});
+        REQUIRE(busy);
+        CHECK(busy->value(u"unavailable"_s).toBool());
         pax.cancel(t.address());
         REQUIRE(waitFor([&] { return a.has_value(); }));
         CHECK(t.requests.size() == 2);
@@ -323,8 +330,73 @@ TEST_CASE("PAX terminal on the network: approved, declined, partial, canceled, n
         REQUIRE(a);
         CHECK_FALSE(a->value(u"approved"_s).toBool());
         CHECK_FALSE(a->value(u"unknown"_s).toBool());
+        CHECK(a->value(u"unavailable"_s).toBool());
         const auto bad = run(pax, u"not an address"_s, {{u"type"_s, u"sale"_s}, {u"amountCents"_s, 1000}});
         REQUIRE(bad);
         CHECK_FALSE(bad->value(u"approved"_s).toBool());
     }
+}
+
+TEST_CASE("Store's PAX on every register: off keeps cards typed in; on, any screen's Credit Card goes to it", "[pax][cards]")
+{
+    using vt::app::PosService;
+    PosService pos(vt::test::seedPosData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+    PaxTerminal pax;
+    pax.setTimeouts(1500, 1500, 1500);
+    pos.shared()->paxCall = [&pax](const QString &address, const QVariantMap &request,
+                                   std::function<void(const QVariantMap &)> done) { pax.send(address, request, std::move(done)); };
+    FakeTerminal t;
+    t.reply = [](FakeTerminal &f, const std::string &) {
+        f.send(framed(creditAnswer("000000", us({"00", "APPROVAL", "123456"}), "298")));
+    };
+    QVariantMap reader = pos.adminNewRecord(u"cardReaders"_s);
+    reader[u"label"_s] = u"Counter PAX"_s;
+    reader[u"address"_s] = t.address();
+    REQUIRE(pos.adminSave(u"cardReaders"_s, -1, reader));
+
+    // Off (as the stores run now): no screen sends cards to the PAX.
+    PosService tablet(pos.shared(), u"Tablet 3"_s);
+    CHECK(pos.terminalCardReader().isEmpty());
+    CHECK(tablet.terminalCardReader().isEmpty());
+
+    // On: every screen, a tablet the store has never seen too.
+    QVariantMap store = pos.adminRecords(u"store"_s).value(0).toMap();
+    store[u"cardsOnStorePax"_s] = true;
+    REQUIRE(pos.adminSave(u"store"_s, 0, store));
+    CHECK(pos.shared()->settings.cardsOnStorePax);
+    CHECK(vt::app::settingsFromJson(vt::app::toJson(pos.shared()->settings)).cardsOnStorePax);
+    const QString counter = u"counter:pax:"_s + t.address();
+    CHECK(pos.terminalCardReader() == counter);
+    CHECK(tablet.terminalCardReader() == counter);
+
+    REQUIRE(pos.startCheck(vt::core::CheckType::Quick));
+    REQUIRE(pos.addItem(u"coffee"_s));   // $2.98
+    REQUIRE(pos.startCounterCharge(u"credit"_s));
+    REQUIRE(waitFor([&] { return pos.counterCharge().isEmpty(); }));
+    REQUIRE(pos.payments().size() == 1);
+    CHECK(pos.totals()[u"balanceCents"_s].toLongLong() == 0);
+    REQUIRE(t.requests.size() == 1);
+    CHECK(pl::split(t.requests[0], pl::FS)[3] == "298");
+
+    // The PAX can't be reached: this screen says to suspend for the main register; nothing paid.
+    QStringList notices;
+    QObject::connect(&pos, &vt::app::PosSession::notice, [&](const QString &n) { notices << n; });
+    t.server.close();
+    pos.shared()->settings.stripeReaders.clear();
+    pos.shared()->settings.stripeReaders.push_back({"pax:127.0.0.1:1", "Gone", "pax"});
+    REQUIRE(pos.startCheck(vt::core::CheckType::Quick));
+    REQUIRE(pos.addItem(u"coffee"_s));
+    REQUIRE(pos.startCounterCharge(u"credit"_s));
+    REQUIRE(waitFor([&] { return pos.counterCharge().isEmpty(); }));
+    CHECK(pos.payments().isEmpty());
+    REQUIRE_FALSE(notices.isEmpty());
+    CHECK(notices.last().contains(u"SUSPEND"_s));
+
+    // A register given its own reader in Terminals keeps it.
+    REQUIRE(pos.adminSave(u"terminals"_s, -1, {{u"name"_s, u"Tablet 3"_s}, {u"cardReader"_s, u"simulated"_s}}));
+    CHECK(tablet.terminalCardReader() == u"simulated"_s);
+    CHECK(pos.terminalCardReader() == u"counter:pax:127.0.0.1:1"_s);
 }

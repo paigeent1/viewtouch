@@ -779,6 +779,10 @@ QVariantList PosService::adminFields(const QString &panel)
             field(u"askCardTerminalTotal"_s, tr("Ask for the card terminal's total at Close drawer"), u"bool"_s,
                   tr("While cards are run on a separate card terminal: Close drawer asks for its total (from its "
                      "batch report), and the count slip shows it beside the cards rung in ViewTouch, over or short.")),
+            field(u"cardsOnStorePax"_s, tr("Every register takes cards on the store's PAX terminal"), u"bool"_s,
+                  tr("On: Credit Card on any register or tablet sends the amount to this store's PAX terminal "
+                     "(Card Readers), unless Terminals gives that register a reader of its own. "
+                     "Off: card payments are run on the terminal by hand and touched in ViewTouch, as now.")),
             with(with(asRows(field(u"cashDenominations"_s, tr("Bills and coins"), u"text"_s,
                                    tr("Counting a drawer: how many of each. Largest first.")),
                              tr("+ Add a bill or coin"), {column(tr("Worth"), "money", 140)},

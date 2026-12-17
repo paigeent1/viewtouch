@@ -22,6 +22,8 @@
 //            brand, last4, amountCents (approved, with any tip added on the
 //            terminal), tipCents (added on the terminal), partial + dueCents
 //            (approved for less than asked), duplicate, entry, authCode,
+//            unavailable (the terminal couldn't be reached or is busy with
+//            another screen's card: nothing was charged),
 //            unknown (the request went out but no answer came back: the card
 //            may have been charged, look at the terminal before running it
 //            again)}.

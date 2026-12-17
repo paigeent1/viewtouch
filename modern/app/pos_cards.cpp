@@ -36,8 +36,18 @@ QString cardText(const Payment &p)
 QString PosService::terminalCardReader() const
 {
     for (const TerminalConfig &t : s_->settings.terminals)
-        if (qs(t.name) == terminal_)
+        if (qs(t.name) == terminal_ && !t.cardReader.empty())
             return qs(t.cardReader);
+    // Store Settings > Cash: every register (a new tablet too) uses the store's
+    // PAX terminal; the Pi talks to it, so any screen at the store can.
+    if (s_->settings.cardsOnStorePax) {
+        const PosSettings::StripeReader *pax = nullptr;
+        for (const PosSettings::StripeReader &r : s_->settings.stripeReaders)
+            if (r.id.starts_with("pax:") && (!pax || pax->id == "pax:simulated"))
+                pax = &r;   // a real one before the practice one
+        if (pax)
+            return u"counter:"_s + qs(pax->id);
+    }
     return {};
 }
 
@@ -667,6 +677,13 @@ int paxSeq = 0;   // which card a PAX answer is for
 
 } // namespace
 
+// The store's PAX can't take this card (owner 2026-12-17): the screen says so
+// and the cashier suspends the sale for the main register.
+QString PosService::paxUnavailableMessage(const QString &why) const
+{
+    return tr("Card terminal not available: %1\nTouch SUSPEND and finish the sale at the main register.").arg(why);
+}
+
 QString PosService::paxAddress() const
 {
     const QString here = counterReaderId();
@@ -696,7 +713,7 @@ bool PosService::startPax(const QVariantMap &charge)
 {
     const QString reader = counterReaderId();
     if (!s_->paxCall)
-        return fail(tr("This computer can't reach the card terminal."));
+        return fail(paxUnavailableMessage(tr("This computer can't reach the card terminal.")));
     const bool hold = charge.value(u"hold"_s).toBool();
     const qint64 amount = charge.value(u"amountCents"_s).toLongLong();
     const qint64 tip = charge.value(u"tipCents"_s).toLongLong();
@@ -737,6 +754,8 @@ void PosService::paxAnswer(const QVariantMap &answer)
         const QString why = answer.value(u"message"_s).toString();
         if (answer.value(u"unknown"_s).toBool())   // it may have gone through: not "declined"
             return counterDone(tr("No answer from the card terminal. %1").arg(why));
+        if (answer.value(u"unavailable"_s).toBool())   // nothing charged: finish at the main register
+            return counterDone(paxUnavailableMessage(why));
         return counterDone(answer.value(u"canceled"_s).toBool() ? tr("Card payment canceled.")
                                                                  : tr("Card declined: %1").arg(why.isEmpty() ? tr("try another card") : why));
     }

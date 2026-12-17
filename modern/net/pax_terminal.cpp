@@ -51,7 +51,8 @@ bool PaxTerminal::parseAddress(const QString &address, QString *host, quint16 *p
 void PaxTerminal::send(const QString &address, const QVariantMap &request, Done done)
 {
     if (busy_.contains(address)) {
-        done({{u"approved"_s, false}, {u"message"_s, QObject::tr("The card terminal is busy with another card.")}});
+        done({{u"approved"_s, false}, {u"unavailable"_s, true},
+              {u"message"_s, QObject::tr("The card terminal is busy with another card.")}});
         return;
     }
     if (address == u"simulated")
@@ -85,7 +86,7 @@ void PaxTerminal::talk(const QString &address, const QVariantMap &request, Done 
     QString host;
     quint16 port = 0;
     if (!parseAddress(address, &host, &port)) {
-        done({{u"approved"_s, false},
+        done({{u"approved"_s, false}, {u"unavailable"_s, true},
               {u"message"_s, QObject::tr("\"%1\" isn't a card terminal address: give it as 192.168.1.50 or 192.168.1.50:10009.").arg(address)}});
         return;
     }
@@ -222,8 +223,13 @@ void PaxTerminal::lost(const QString &address, const QString &why)
     if (it == busy_.end())
         return;
     const QString type = it->second.request.value(u"type"_s).toString();
-    if (!it->second.sent || type == u"void" || type == u"return") {
-        // Nothing went out, or nothing was charged: say so plainly.
+    if (!it->second.sent) {
+        // Never reached it: nothing was charged; the cashier finishes elsewhere.
+        answer(address, {{u"approved"_s, false}, {u"unavailable"_s, true}, {u"message"_s, why}});
+        return;
+    }
+    if (type == u"void" || type == u"return") {
+        // Nothing is charged by these: say so plainly.
         answer(address, {{u"approved"_s, false}, {u"message"_s, why}});
         return;
     }
