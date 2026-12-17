@@ -14,6 +14,8 @@
 # Owner 2026-12-17: temporary, while the BHDAN Pi's Wi-Fi drops are chased
 # (the hourly group rekey at :02:32). Remove it once they've stopped.
 set -u
+# cron's PATH has no /usr/sbin, where iw lives (the first reports' "Wi-Fi now" came out empty).
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 host=$(hostname | tr '[:lower:]' '[:upper:]')
 host=${host#VT-}; host=${host%-PI}
 STORE="${VT_STORE:-$host}"
@@ -42,8 +44,25 @@ case "${1:-}" in
 esac
 
 mkdir -p "$DIR"
+AT_LOSS="$DIR/at-loss"
 now=$(date +%s)
 gw=$(ip route show default 2>/dev/null | awk '{print $3; exit}')
+wif=$(iw dev 2>/dev/null | awk '/Interface/{print $2; exit}'); wif=${wif:-wlan0}
+
+# What the Wi-Fi looks like right now (taken when the drop is noticed and again when it's back).
+wifi_state() {
+    echo "-- iw link ($wif)"
+    iw dev "$wif" link 2>&1
+    echo "-- NetworkManager"
+    nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device 2>&1 | grep -v '^lo:'
+    echo "-- address and route"
+    ip -br addr show "$wif" 2>&1
+    ip route show default 2>&1
+    echo "-- router in the neighbor table (FAILED/INCOMPLETE = it doesn't answer on the local network)"
+    [ -n "$gw" ] && ip neigh show "$gw" 2>&1
+    echo "-- ping the internet (1.1.1.1), to tell the router apart from the Wi-Fi"
+    ping -c 1 -W 3 1.1.1.1 2>&1 | grep -E "bytes from|packet loss" || echo "no answer"
+}
 up=0
 if [ -n "$gw" ] && ping -c 1 -W 3 "$gw" >/dev/null 2>&1; then
     up=1
@@ -54,6 +73,7 @@ fi
 if [ "$up" = 0 ]; then
     if [ ! -f "$STATE" ]; then
         echo "$now" > "$STATE"
+        { echo "Taken $(date '+%F %T'), while the router didn't answer:"; wifi_state; } > "$AT_LOSS" 2>&1
         echo "$(date '+%F %T') network lost (router ${gw:-none})"
     fi
     exit 0
@@ -72,17 +92,33 @@ if [ -f "$STATE" ]; then
         echo "Pi started: $(uptime -s)   (a start after 'Lost' means it was rebooted)"
         echo "Power: $(vcgencmd get_throttled 2>/dev/null)"
         echo
-        echo "== Wi-Fi now"
-        iw dev wlan0 link 2>/dev/null
+        echo "== Wi-Fi while it was down"
+        cat "$AT_LOSS" 2>/dev/null || echo "(not taken)"
+        rm -f "$AT_LOSS"
         echo
-        echo "== Wi-Fi log, 3 min before to now"
-        journalctl --since "@$(( since - 180 ))" --no-pager 2>/dev/null \
-            | grep -iE "wlan0|wpa_supplicant|brcmfmac|rekey|CTRL-EVENT|NetworkManager.*(state change|reason|starting|exiting)|under-voltage" \
-            | grep -v "DSCP-POLICY\|device (lo)" | head -150
+        echo "== Wi-Fi now (back)"
+        wifi_state
+        echo
+        echo "== Wi-Fi log, 3 min before to now (NetworkManager, wpa_supplicant, kernel Wi-Fi driver)"
+        canread=1
+        if [ -z "$(journalctl -u NetworkManager -n 1 -q --no-pager 2>/dev/null)" ]; then
+            canread=0
+            echo "(can't read NetworkManager's log as $(id -un): add it to the adm group)"
+        fi
+        wlog=$( { journalctl --since "@$(( since - 180 ))" --no-pager -o short-precise -q \
+                      -u NetworkManager -u wpa_supplicant 2>/dev/null
+                  journalctl --since "@$(( since - 180 ))" --no-pager -o short-precise -q -k 2>/dev/null \
+                      | grep -iE "brcmfmac|ieee80211|cfg80211|$wif|under-voltage|voltage normalised"
+                } | grep -v "DSCP-POLICY\|device (lo)" | sort -s -k1,3 | head -200 )
+        if [ -n "$wlog" ]; then
+            echo "$wlog"
+        elif [ "$canread" = 1 ]; then
+            echo "(none: the Wi-Fi logged nothing, so it didn't disconnect; the Pi stayed on the Wi-Fi while the router didn't answer)"
+        fi
         echo
         echo "== last log lines before it was noticed"
         journalctl --since "@$(( since - 120 ))" --until "@$(( since + 5 ))" --no-pager 2>/dev/null \
-            | grep -v "rpi-connect-wayvnc" | tail -40
+            | grep -v "rpi-connect-wayvnc\|pam_unix(cron:session)\|CRON\[" | tail -40
     } > "$DIR/$name"
     echo "$(date '+%F %T') network back after ${secs}s: $name"
     touch "$DIR/.unsent"
