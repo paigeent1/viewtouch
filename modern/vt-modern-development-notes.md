@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-18 13:30 ET — Bob (Claude) — End of Day PDF: Item Sales and Sales by Category in two columns
+- **What:** Server: changed. print/day_summary.cpp drawFlowing(): Item Sales and Sales by Category are drawn in two columns side by side, page after page (left column, then right, then the next page), in 7 pt type (was 9 pt, one column). Each page's two columns come out even when the rest fits on it; a category heading never ends a column alone; amount columns as wide as their amounts, the item name takes the rest. Notes wrap under it. Other reports unchanged (Gross Profit is 10 columns wide: stays full width).
+- **Why:** Kevin 2026-12-18: 'can you get font on sales by item/dept to a 2 column format? plan to mostly view by screen and can zoom'.
+- **Files:** (none)
+- **Next person must know:** Not checked by a test that looks at the page: check the Dropbox previews after the update.
+
 ### 2026-12-18 12:39 ET — Bob (Claude) — End of Day PDF: amounts no longer cut off; Store Settings picks its reports
 - **What:** Server: changed (tablet app: Store Settings shows the new list; no app change). print/day_summary.cpp: each number column is as wide as its widest amount (was an even share: 'Net sales $3696…', the Gross Profit table's '$1833…'); headings too wide for their column wrap to two lines; one-line notes wrap instead of '…'; a report's title moves to the next page with its first rows (Drawers was left alone at the foot of page 1). Store Settings > End of Day report: 'Reports in the End of Day PDF' (eodReports): rows with ▲ ▼ ✕ and + Add a report (the usual 12 plus Buydowns, Transfers, Audit Trail, Accounting). Empty = the usual list (saving the usual list stores empty, so new reports join it). Used by End of Day and --eod-pdf previews. test_eod_archive: the picker; i18n es/fr/pt/zh.
 - **Why:** Kevin 2026-12-18 with the 12-17 day 23 PDF: asked where the report is set up and whether a report writer can change it (there is none). He chose: fix the three layout problems and add a report picker.

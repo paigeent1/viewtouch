@@ -281,6 +281,135 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
         }
         y += lineH;
     };
+    // Item Sales and Sales by Category in two columns side by side, page after page, in smaller type (owner
+    // 2026-12-18: "mostly view by screen and can zoom"). Each page's columns come out even when what's left fits.
+    const auto drawFlowing = [&](const core::Report &r) {
+        QFont small = body;
+        small.setPointSizeF(7);
+        QFont smallBold = small;
+        smallBold.setBold(true);
+        const QFontMetrics fmS(small, &pdf), fmSB(smallBold, &pdf);
+        const int lh = fmS.height() + 3;
+        const int gap = 40, colW = (width - gap) / 2;
+        std::size_t cols = r.columns.size();
+        for (const core::ReportRow &row : r.rows)
+            cols = std::max(cols, row.cells.size());
+        // Amount columns as wide as their widest amount or heading; the name takes the rest ("…" if longer).
+        std::vector<int> w(cols, 0);
+        for (const core::ReportRow &row : r.rows) {
+            if (row.kind == core::ReportRow::Kind::Note)
+                continue;
+            for (std::size_t j = 1; j < row.cells.size(); ++j) {
+                const std::size_t c = cols - row.cells.size() + j;
+                w[c] = std::max(w[c], (strongRow(row) ? fmSB : fmS).horizontalAdvance(q(row.cells[j])) + 12);
+            }
+        }
+        for (std::size_t j = 1; j < r.columns.size(); ++j) {
+            const std::size_t c = cols - r.columns.size() + j;
+            w[c] = std::max(w[c], fmSB.horizontalAdvance(q(r.columns[j])) + 12);
+        }
+        const auto drawCells = [&](const std::vector<std::string> &cells, const QFont &f, int x0) {
+            p.setFont(f);
+            const QFontMetrics fm(f, &pdf);
+            int rest = 0;
+            for (std::size_t j = 1; j < cells.size(); ++j)
+                rest += w[cols - cells.size() + j];
+            int x = x0;
+            for (std::size_t j = 0; j < cells.size(); ++j) {
+                const int cw = j == 0 ? colW - rest : w[cols - cells.size() + j];
+                if (j == 0)
+                    p.drawText(QRect(x, y, cw, lh), Qt::AlignLeft | Qt::AlignVCenter,
+                               fm.elidedText(q(cells[j]), Qt::ElideRight, cw - 8));
+                else
+                    p.drawText(QRect(x, y, cw - 3, lh), Qt::AlignRight | Qt::AlignVCenter,
+                               fm.elidedText(q(cells[j]), Qt::ElideRight, cw - 6));
+                x += cw;
+            }
+            y += lh;
+        };
+        const int headH = r.columns.empty() ? 0 : lh + 4;
+        const auto drawHead = [&](int x0) {
+            if (r.columns.empty())
+                return;
+            drawCells(r.columns, smallBold, x0);
+            p.drawLine(x0, y, x0 + colW, y);
+            y += 4;
+        };
+        std::vector<std::size_t> rows;
+        for (std::size_t i = 0; i < r.rows.size(); ++i)
+            if (r.rows[i].kind != core::ReportRow::Kind::Note)
+                rows.push_back(i);
+        const auto rowH = [&](std::size_t k) {
+            const core::ReportRow &row = r.rows[rows[k]];
+            return lh + (row.kind == core::ReportRow::Kind::Section && k ? lh / 3 : 0)
+                   + (row.kind == core::ReportRow::Kind::Total ? 3 : 0);
+        };
+        int left = 0;
+        for (std::size_t k = 0; k < rows.size(); ++k)
+            left += rowH(k);
+
+        const int titleH = lineH * 2 + (r.subtitle.empty() ? 0 : lineH);
+        room(titleH + headH + lh * 4);
+        p.setFont(title);
+        p.drawText(QRect(margin, y, width, lineH * 2), Qt::AlignLeft | Qt::AlignVCenter, q(r.title));
+        y += lineH * 2;
+        if (!r.subtitle.empty()) {
+            p.setFont(body);
+            p.drawText(QRect(margin, y, width, lineH), Qt::AlignLeft | Qt::AlignVCenter, q(r.subtitle));
+            y += lineH;
+        }
+        std::size_t k = 0;
+        while (k < rows.size()) {
+            // One page: the left column, then the right one.
+            const int top = y;
+            const int avail = bottom - top - headH;
+            // All that's left fits on this page: share it out evenly; otherwise fill the left column.
+            const int target = left <= 2 * avail ? (left + 1) / 2 : avail;
+            int ends[2] = {top, top};
+            for (int side = 0; side < 2 && k < rows.size(); ++side) {
+                const int x0 = margin + side * (colW + gap);
+                y = top;
+                drawHead(x0);
+                int used = 0;
+                while (k < rows.size()) {
+                    const int h = rowH(k);
+                    const bool section = r.rows[rows[k]].kind == core::ReportRow::Kind::Section;
+                    // Full, or a heading that would end the column with nothing under it: next column.
+                    if (used > 0 && (y + h > bottom || (side == 0 && used + h > target)
+                                     || (section && y + h + lh > bottom)))
+                        break;
+                    const core::ReportRow &row = r.rows[rows[k]];
+                    if (row.kind == core::ReportRow::Kind::Section && used > 0)
+                        y += lh / 3;
+                    if (row.kind == core::ReportRow::Kind::Total) {
+                        p.drawLine(x0 + colW / 2, y, x0 + colW, y);
+                        y += 3;
+                    }
+                    drawCells(row.cells, strongRow(row) ? smallBold : small, x0);
+                    used += h;
+                    left -= h;
+                    ++k;
+                }
+                ends[side] = y;
+            }
+            if (ends[1] > top)
+                p.drawLine(margin + colW + gap / 2, top, margin + colW + gap / 2, std::max(ends[0], ends[1]));
+            y = std::max(ends[0], ends[1]);
+            if (k < rows.size())
+                newPage();
+        }
+        // Notes under it, the whole width.
+        for (const core::ReportRow &row : r.rows)
+            if (row.kind == core::ReportRow::Kind::Note && !row.cells.empty()) {
+                const QString text = q(row.cells.front());
+                const int h = fmS.boundingRect(QRect(0, 0, width, 10000), Qt::TextWordWrap, text).height() + 4;
+                room(h);
+                p.setFont(small);
+                p.drawText(QRect(margin, y, width, h), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, text);
+                y += h;
+            }
+        y += lineH;
+    };
     // How tall a report is in a half band (for Sales Summary beside Deposit).
     const auto halfHeight = [&](const core::Report &r) {
         int h = lineH * 2 + (r.subtitle.empty() ? 0 : lineH) + (r.columns.empty() ? 0 : lineH + 4) + lineH;
@@ -314,7 +443,10 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
                 continue;
             }
         }
-        drawReport(r, margin, width, true);
+        if (r.id == "items" || r.id == "categories")
+            drawFlowing(r);
+        else
+            drawReport(r, margin, width, true);
     }
 
     // The exception tickets, as printed (the store's copy).
