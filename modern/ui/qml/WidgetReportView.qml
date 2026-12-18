@@ -36,6 +36,7 @@ Item {
     readonly property real keyH: Math.max(w.unit * 2.2, w.zone ? w.zone.touch(46) : 0)
 
     readonly property var reportIds: [
+        { id: "eod", label: qsTr("End of Day") },
         { id: "sales", label: qsTr("Sales") }, { id: "items", label: qsTr("Items") },
         { id: "categories", label: qsTr("Categories") }, { id: "gp", label: qsTr("Gross Profit") }, { id: "hourly", label: qsTr("By Hour") },
         { id: "servers", label: qsTr("Servers") }, { id: "employee_items", label: qsTr("By Employee") },

@@ -1417,10 +1417,11 @@ public:
     QVariantMap report(const QString &id, qint64 dayId = 0) override;
     bool printReport(const QString &id, qint64 dayId = 0);
     core::Report buildReport(const QString &id) const;
+    // "eod": the End of Day PDF's reports in Store Settings' order, one after another (one(id) gives each).
+    core::Report endOfDaySummary(const std::function<core::Report(const QString &)> &one) const;
     // The reports saved at End of Day (every one Reports lists but the Forecast), in order; also what
     // `vtmodern --export-reports` writes for the web reporting page.
     static QStringList endOfDayReportIds();
-    // The reports in the End of Day PDF, in its order.
     // The End of Day PDF's reports in order: Store Settings' list (one id a line), or the usual one.
     static QStringList endOfDaySummaryIds(const std::string &chosen = {});
     // Each report the End of Day PDF can carry: id and title, in the usual order first.

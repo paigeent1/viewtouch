@@ -1932,8 +1932,33 @@ Report PosService::gpReport(const std::vector<Check> &closed, const ReportContex
     return core::legacy::gpByDepartment(list, ctx);
 }
 
+// The End of Day summary on one screen (owner 2026-12-18): the reports in the End of Day PDF, in Store
+// Settings' order, one after another, each under its title; empty ones left out, as in the PDF.
+Report PosService::endOfDaySummary(const std::function<Report(const QString &)> &one) const
+{
+    Report out;
+    out.id = "eod";
+    out.title = tr("End of Day summary").toStdString();
+    for (const QString &id : endOfDaySummaryIds(s_->settings.eodReports)) {
+        const Report r = one(id);
+        if (std::ranges::none_of(r.rows, [](const ReportRow &row) { return row.kind != ReportRow::Kind::Note; }))
+            continue;
+        if (out.subtitle.empty())
+            out.subtitle = r.subtitle;
+        out.rows.push_back({ReportRow::Kind::Section, {"== " + r.title + " =="}});
+        if (!r.columns.empty())
+            out.rows.push_back({ReportRow::Kind::Section, r.columns});
+        out.rows.insert(out.rows.end(), r.rows.begin(), r.rows.end());
+    }
+    if (out.rows.empty())
+        out.rows.push_back({ReportRow::Kind::Note, {tr("Nothing yet today.").toStdString()}});
+    return out;
+}
+
 Report PosService::buildReport(const QString &id) const
 {
+    if (id == u"eod")
+        return endOfDaySummary([this](const QString &one) { return buildReport(one); });
     const ReportContext ctx = reportContext(tr("Today, since %1").arg(clockText(s_->day.openedAt)));
     if (id == u"coach")
         return coachReport(ctx);
@@ -2347,6 +2372,13 @@ QVariantMap PosService::report(const QString &id, qint64 dayId)
         for (const PastDay &p : s_->pastDays)
             if (p.day.id == dayId)
                 return toVariant(serviceReport(p.day.openedAt, p.day.closedAt ? p.day.closedAt : now() + 1, dayLabel(p.day)));
+    if (id == u"eod")   // a closed day's: from the reports saved that night
+        for (const PastDay &p : s_->pastDays)
+            if (p.day.id == dayId)
+                return toVariant(endOfDaySummary([&p](const QString &one) {
+                    const QJsonObject stored = p.reports.value(one).toObject();
+                    return stored.isEmpty() ? Report{} : reportFromJson(stored);
+                }));
     for (const PastDay &p : s_->pastDays) {
         if (p.day.id == dayId) {
             // A closed day's reports were saved at End of Day, unfiltered.

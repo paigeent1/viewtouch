@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-18 16:04 ET — Bob (Claude) — Reports > End of Day: the End of Day summary on one screen
+- **What:** Tablet app: changed (WidgetReportView.qml: a first report button, End of Day). Server: changed. Report id 'eod' (PosService::endOfDaySummary): the reports in the End of Day PDF, in Store Settings' order (eodReports), one after another, each under '== title ==' with its column headings, empty ones left out (as in the PDF). Today: live (buildReport); a past day: from the reports saved that night. Print and PDF work as for any report (PDF is the plain report layout, not the two-column End of Day layout). Not saved at End of Day itself (not in kReportIds). test_eod_archive; i18n.
+- **Why:** Kevin 2026-12-18: 'add a report button on the reports screen that builds the EOD archive summary based on the order in the options menu. I dont see one'.
+- **Files:** (none)
+
 ### 2026-12-18 14:43 ET — Bob (Claude) — Opening count: Start the day with nothing counted goes to the till
 - **What:** Tablet app: changed (DrawerCount.qml). Server: no change. On the Open the store count, Start the day with no till line typed (and the store starts with a till) moves to the till's first line and says 'Nothing counted in the till yet. This store starts with $100.00: count it, then Start the day (type 0 if it's empty).' Then the same for the change fund when the store keeps one. Typing 0 counts as counted, so a real empty till can still open. UI test in test_pos_flow (objectName countOpeningNeeded); i18n es/fr/pt/zh.
 - **Why:** Kevin 2026-12-18: why did 12-17's first drawer expect $0? From the database (drawer 38: startingCash 0, no till or change pieces), the opening slip and the day starting 'since 8:14 AM' (only startDay moves it): Mill touched Start the day on the opening count with nothing typed at 8:14; the drawer opened at $0; he counted $100/$200 at 8:16, which closed it 'over $100' and carried into drawer 39. Kevin chose: don't open; go to the till.

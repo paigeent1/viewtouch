@@ -422,3 +422,32 @@ TEST_CASE("Store Settings picks the End of Day PDF's reports and their order", "
     REQUIRE(pos.adminSave(u"store"_s, 0, store));
     CHECK(pos.shared()->settings.eodReports.empty());
 }
+
+TEST_CASE("Reports > End of Day: the End of Day PDF's reports in Store Settings' order, on one screen",
+          "[eodarchive][settings]")
+{
+    PosService pos(test::seedPosData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+    REQUIRE(pos.startCheck(core::CheckType::Quick));
+    pos.addItem(u"coffee"_s);
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+
+    const auto titles = [&] {
+        QStringList out;
+        for (const QVariant &row : pos.report(u"eod"_s).value(u"rows"_s).toList()) {
+            const QString first = row.toMap().value(u"cells"_s).toStringList().value(0);
+            if (first.startsWith(u"== "_s))
+                out << first;
+        }
+        return out;
+    };
+    QStringList usual = titles();
+    REQUIRE(usual.size() >= 3);
+    CHECK(usual.first() == u"== Sales Summary =="_s);   // the usual order: Sales Summary first
+
+    pos.shared()->settings.eodReports = "items\nsales";
+    CHECK(titles() == QStringList{u"== Item Sales =="_s, u"== Sales Summary =="_s});
+}
