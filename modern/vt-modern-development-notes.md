@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-18 17:16 ET — Bob (Claude) — Sales by Hour: % of day column; shorter in the End of Day PDF
+- **What:** Server: changed. core/report.cpp hourlySales: a fifth column '% of day' (the hour's net sales over the day's, one decimal; Total 100.0%) on the screen, prints, exports and the End of Day PDF. print/day_summary.cpp: Sales by Hour drawn with drawFlowing(r, 1): one compact column (3/5 of the page width) in the 7 pt type with tighter lines (was 9 pt, full width). test_reports updated.
+- **Why:** Kevin 2026-12-18: 'add column to sales by hour on right %of day; condense sales by hour length spacing between lines'.
+- **Files:** (none)
+- **Next person must know:** Past days' saved Sales by Hour (before this build) have no % of day; only days closed from now on do.
+
 ### 2026-12-18 16:04 ET — Bob (Claude) — Reports > End of Day: the End of Day summary on one screen
 - **What:** Tablet app: changed (WidgetReportView.qml: a first report button, End of Day). Server: changed. Report id 'eod' (PosService::endOfDaySummary): the reports in the End of Day PDF, in Store Settings' order (eodReports), one after another, each under '== title ==' with its column headings, empty ones left out (as in the PDF). Today: live (buildReport); a past day: from the reports saved that night. Print and PDF work as for any report (PDF is the plain report layout, not the two-column End of Day layout). Not saved at End of Day itself (not in kReportIds). test_eod_archive; i18n.
 - **Why:** Kevin 2026-12-18: 'add a report button on the reports screen that builds the EOD archive summary based on the order in the options menu. I dont see one'.

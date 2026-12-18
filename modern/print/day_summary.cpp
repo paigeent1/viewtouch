@@ -283,14 +283,15 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
     };
     // Item Sales and Sales by Category in two columns side by side, page after page, in smaller type (owner
     // 2026-12-18: "mostly view by screen and can zoom"). Each page's columns come out even when what's left fits.
-    const auto drawFlowing = [&](const core::Report &r) {
+    // (Sales by Hour: one column, the small type only: shorter, owner 2026-12-18.)
+    const auto drawFlowing = [&](const core::Report &r, int sides) {
         QFont small = body;
         small.setPointSizeF(7);
         QFont smallBold = small;
         smallBold.setBold(true);
         const QFontMetrics fmS(small, &pdf), fmSB(smallBold, &pdf);
         const int lh = fmS.height() + 3;
-        const int gap = 40, colW = (width - gap) / 2;
+        const int gap = 40, colW = sides == 1 ? width * 3 / 5 : (width - gap) / 2;   // one: a compact table
         std::size_t cols = r.columns.size();
         for (const core::ReportRow &row : r.rows)
             cols = std::max(cols, row.cells.size());
@@ -364,9 +365,9 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
             const int top = y;
             const int avail = bottom - top - headH;
             // All that's left fits on this page: share it out evenly; otherwise fill the left column.
-            const int target = left <= 2 * avail ? (left + 1) / 2 : avail;
+            const int target = sides == 1 ? avail : left <= 2 * avail ? (left + 1) / 2 : avail;
             int ends[2] = {top, top};
-            for (int side = 0; side < 2 && k < rows.size(); ++side) {
+            for (int side = 0; side < sides && k < rows.size(); ++side) {
                 const int x0 = margin + side * (colW + gap);
                 y = top;
                 drawHead(x0);
@@ -375,7 +376,7 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
                     const int h = rowH(k);
                     const bool section = r.rows[rows[k]].kind == core::ReportRow::Kind::Section;
                     // Full, or a heading that would end the column with nothing under it: next column.
-                    if (used > 0 && (y + h > bottom || (side == 0 && used + h > target)
+                    if (used > 0 && (y + h > bottom || (side == 0 && sides == 2 && used + h > target)
                                      || (section && y + h + lh > bottom)))
                         break;
                     const core::ReportRow &row = r.rows[rows[k]];
@@ -444,7 +445,9 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
             }
         }
         if (r.id == "items" || r.id == "categories")
-            drawFlowing(r);
+            drawFlowing(r, 2);
+        else if (r.id == "hourly")
+            drawFlowing(r, 1);
         else
             drawReport(r, margin, width, true);
     }

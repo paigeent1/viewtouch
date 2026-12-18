@@ -58,9 +58,10 @@ TEST_CASE("Sales by hour and by category", "[reports]")
     REQUIRE(pos.loginWithPin(u"1234"_s));
 
     const QVariantMap hourly = pos.report(u"hourly"_s);
-    CHECK(cellsOf(hourly, u"11 AM - 12 PM"_s) == QStringList{u"11 AM - 12 PM"_s, u"1"_s, u"1"_s, u"$2.75"_s});
-    CHECK(cellsOf(hourly, u"12 PM - 1 PM"_s) == QStringList{u"12 PM - 1 PM"_s, u"2"_s, u"2"_s, u"$15.00"_s});
-    CHECK(cellsOf(hourly, u"Total"_s).last() == u"$17.75"_s);
+    CHECK(cellsOf(hourly, u"11 AM - 12 PM"_s) == QStringList{u"11 AM - 12 PM"_s, u"1"_s, u"1"_s, u"$2.75"_s, u"15.5%"_s});
+    CHECK(cellsOf(hourly, u"12 PM - 1 PM"_s) == QStringList{u"12 PM - 1 PM"_s, u"2"_s, u"2"_s, u"$15.00"_s, u"84.5%"_s});
+    CHECK(cellsOf(hourly, u"Total"_s).value(3) == u"$17.75"_s);
+    CHECK(cellsOf(hourly, u"Total"_s).last() == u"100.0%"_s);
 
     const QVariantMap cats = pos.report(u"categories"_s);
     CHECK(cellsOf(cats, u"Salads"_s) == QStringList{u"Salads"_s, u"1"_s, u"$12.50"_s, u"70.4%"_s});

@@ -340,7 +340,8 @@ Report hourlySales(const std::vector<Check> &closed, const ReportContext &ctx)
     r.id = "hourly";
     r.title = "Sales by Hour";
     r.subtitle = ctx.period;
-    r.columns = {"Hour", "Checks", "Guests", "Net sales"};
+    // "% of day" on the right (owner 2026-12-18): each hour's share of the day's net sales.
+    r.columns = {"Hour", "Checks", "Guests", "Net sales", "% of day"};
     struct Tally { std::int64_t checks = 0; std::int64_t guests = 0; Money net; };
     std::map<int, Tally> hours;
     Tally all;
@@ -356,11 +357,12 @@ Report hourlySales(const std::vector<Check> &closed, const ReportContext &ctx)
         all.net += net;
     }
     for (const auto &[h, t] : hours)
-        r.line({hourLabel(h) + " - " + hourLabel((h + 1) % 24), count(t.checks), count(t.guests), ctx.money(t.net)});
+        r.line({hourLabel(h) + " - " + hourLabel((h + 1) % 24), count(t.checks), count(t.guests), ctx.money(t.net),
+                percent(t.net, all.net)});
     if (hours.empty())
         r.note("No sales yet.");
     else
-        r.total({"Total", count(all.checks), count(all.guests), ctx.money(all.net)});
+        r.total({"Total", count(all.checks), count(all.guests), ctx.money(all.net), all.net.cents() ? "100.0%" : "0%"});
     return r;
 }
 
