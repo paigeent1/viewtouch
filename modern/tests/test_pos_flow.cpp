@@ -10061,3 +10061,53 @@ TEST_CASE("UI: Menu Builder Retail: a manager's price change asks for an admin's
     REQUIRE(b.s.pos.approve(u"246810"_s));
     CHECK(b.s.pos.findItem(u"Robusto Box of 20"_s)->price.cents() == 17500);
 }
+
+TEST_CASE("UI: opening count: Start the day with nothing counted goes to the till, not a $0 drawer",
+          "[flow][ui][drawerCount][opening]")
+{
+    // Owner 2026-12-18: on 12-17 the opening count's Start the day with nothing typed opened the drawer at $0.
+    Screen s(false, 1280, 800);
+    s.pos.shared()->settings.bankBeforeSales = true;
+    s.pos.shared()->settings.openingTillCents = 10000;
+    s.pos.shared()->settings.openingChangeCents = 20000;
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    QQuickItem *root = s.window->contentItem();
+    QQuickItem *sheet = nullptr;
+    REQUIRE(QTest::qWaitFor([&] {
+        sheet = Screen::findBy(root, "objectName", u"openingCount"_s);
+        return sheet && sheet->isVisible();
+    }, 3000));
+    // Inside the opening sheet only (the drawer screen has its own count sheet).
+    const auto in = [&](const QString &name) { return Screen::findBy(sheet, "objectName", name); };
+    const auto tap = [&](const QString &name) {
+        QQuickItem *it = in(name);
+        INFO(name.toStdString());
+        REQUIRE(it);
+        REQUIRE(it->isVisible());
+        s.tapItem(it);
+        QTest::qWait(60);
+    };
+
+    tap(u"countDone"_s);   // nothing counted
+    CHECK(sheet->isVisible());
+    CHECK_FALSE(s.pos.drawerInfo()[u"open"_s].toBool());
+    QQuickItem *needed = in(u"countOpeningNeeded"_s);
+    REQUIRE(needed);
+    CHECK(needed->isVisible());
+    CHECK(needed->property("text").toString().contains(u"$100.00"_s));
+
+    tap(u"countRow-2000"_s);   // 5 x $20 = $100
+    tap(u"countKey-5"_s);
+    tap(u"countDone"_s);       // now the change fund
+    CHECK(sheet->isVisible());
+    CHECK_FALSE(s.pos.drawerInfo()[u"open"_s].toBool());
+    CHECK(needed->property("text").toString().contains(u"$200.00"_s));
+
+    tap(u"countChange-10000"_s);   // 2 x $100 = $200
+    tap(u"countKey-2"_s);
+    tap(u"countDone"_s);
+    REQUIRE(QTest::qWaitFor([&] { return s.pos.drawerInfo()[u"open"_s].toBool(); }, 2000));
+    const auto &d = s.pos.shared()->drawers.back();
+    CHECK(d.startingCash.cents() == 10000);
+    CHECK(d.changeFund.cents() == 20000);
+}

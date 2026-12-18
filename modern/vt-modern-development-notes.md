@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-18 14:43 ET — Bob (Claude) — Opening count: Start the day with nothing counted goes to the till
+- **What:** Tablet app: changed (DrawerCount.qml). Server: no change. On the Open the store count, Start the day with no till line typed (and the store starts with a till) moves to the till's first line and says 'Nothing counted in the till yet. This store starts with $100.00: count it, then Start the day (type 0 if it's empty).' Then the same for the change fund when the store keeps one. Typing 0 counts as counted, so a real empty till can still open. UI test in test_pos_flow (objectName countOpeningNeeded); i18n es/fr/pt/zh.
+- **Why:** Kevin 2026-12-18: why did 12-17's first drawer expect $0? From the database (drawer 38: startingCash 0, no till or change pieces), the opening slip and the day starting 'since 8:14 AM' (only startDay moves it): Mill touched Start the day on the opening count with nothing typed at 8:14; the drawer opened at $0; he counted $100/$200 at 8:16, which closed it 'over $100' and carried into drawer 39. Kevin chose: don't open; go to the till.
+- **Files:** (none)
+
 ### 2026-12-18 13:48 ET — Bob (Claude) — Store Settings: turn off the guest screen's receipt choice
 - **What:** Tablet app: changed (CustomerDisplay.qml hides the choice when off). Server: changed. New setting displayAskReceipt (Store Settings > Customer display: 'Customer display: ask the guest about a receipt', on by default; settings JSON display.askReceipt, missing = on). customerPrompt() carries askReceipt; the thank-you screen's Print receipt / Text me / No receipt row shows only when it's on. test_customers; i18n es/fr/pt/zh.
 - **Why:** Kevin 2026-12-18 asked where the guest screen's receipt prompt is set; there was no setting (always shown). He asked for an on/off setting.

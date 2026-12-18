@@ -23,6 +23,9 @@ Rectangle {
     property bool canSkip: false     // opening: a manager's Not now
     property int tillExpectedCents: 0
     property int changeFundCents: 0  // what the change fund should be (0: none, unless opening)
+    // Opening: Done with the till (or the change fund) not counted goes to it instead of opening at $0
+    // (owner 2026-12-18: on 12-17 Done with nothing typed opened the drawer at $0). Typing 0 counts.
+    property string openingNeeded: ""
     readonly property bool hasChange: opening || changeFundCents > 0
     readonly property int n: denominations.length
     // Rows: the drawer's bills and coins, then Other (a check taken but not rung as its own payment,
@@ -78,6 +81,7 @@ Rectangle {
         denominations = pieces
         tillExpectedCents = tillCents ?? 0
         changeFundCents = changeCents ?? 0
+        openingNeeded = ""
         counts = rowsModel.map(() => "")
         row = 0
         visible = true
@@ -98,6 +102,10 @@ Rectangle {
         return total
     }
     function cents() { return sectionCents(0) }
+    function tillTouched() {
+        for (let i = 0; i <= otherRow; ++i) if ((counts[i] ?? "") !== "") return true
+        return false
+    }
     function changeTouched() {
         for (let i = changeStart; i < changeStart + n; ++i) if ((counts[i] ?? "") !== "") return true
         return false
@@ -119,6 +127,17 @@ Rectangle {
     }
     function done(keepGoing) {
         if (opening) {
+            if (tillExpectedCents > 0 && !tillTouched()) {
+                row = 0
+                openingNeeded = qsTr("Nothing counted in the till yet. This store starts with %1: count it, then Start the day (type 0 if it's empty).").arg(money(tillExpectedCents))
+                return
+            }
+            if (changeFundCents > 0 && !changeTouched()) {
+                row = changeStart
+                openingNeeded = qsTr("Now the change fund under the drawer (it should be %1): count it, then Start the day (type 0 if there's none).").arg(money(changeFundCents))
+                return
+            }
+            openingNeeded = ""
             pos.startDay(sectionCounts(0), sectionCounts(1), otherCents())
             return   // the sheet goes away once the drawer is open
         }
@@ -314,6 +333,16 @@ Rectangle {
                 }
             }
 
+            Text {
+                objectName: "countOpeningNeeded"
+                Layout.fillWidth: true
+                visible: sheet.opening && sheet.openingNeeded !== ""
+                text: sheet.openingNeeded
+                color: "#ffcc66"
+                font.pixelSize: 20
+                font.bold: true
+                wrapMode: Text.WordWrap
+            }
             Text {
                 objectName: "countDepositNeeded"
                 Layout.fillWidth: true
