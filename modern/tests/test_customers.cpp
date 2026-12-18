@@ -440,6 +440,16 @@ TEST_CASE("Customer display: the guest chooses a tip; it goes on their card", "[
     CHECK_FALSE(pos.totals()[u"hasTips"_s].toBool());
     REQUIRE(pos.closeCheck());
     CHECK_FALSE(pos.customerPrompt()[u"tipChosen"_s].toBool());   // the next check starts clean
+
+    // Store Settings: the receipt choice after a sale is on unless turned off (owner 2026-12-18).
+    CHECK(pos.customerPrompt()[u"askReceipt"_s].toBool());
+    QVariantMap store = pos.adminRecords(u"store"_s).value(0).toMap();
+    CHECK(store[u"displayAskReceipt"_s].toBool());
+    store[u"displayAskReceipt"_s] = false;
+    REQUIRE(pos.adminSave(u"store"_s, 0, store));
+    CHECK_FALSE(pos.customerPrompt()[u"askReceipt"_s].toBool());
+    CHECK_FALSE(app::settingsFromJson(app::toJson(pos.shared()->settings)).displayAskReceipt);
+    CHECK(app::settingsFromJson(QJsonObject{}).displayAskReceipt);   // older stores: on
 }
 
 TEST_CASE("Older stores: the gift tender becomes a gift card tender, House Account is added, once", "[customers][upgrade]")

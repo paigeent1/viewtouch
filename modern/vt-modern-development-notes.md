@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-18 13:48 ET — Bob (Claude) — Store Settings: turn off the guest screen's receipt choice
+- **What:** Tablet app: changed (CustomerDisplay.qml hides the choice when off). Server: changed. New setting displayAskReceipt (Store Settings > Customer display: 'Customer display: ask the guest about a receipt', on by default; settings JSON display.askReceipt, missing = on). customerPrompt() carries askReceipt; the thank-you screen's Print receipt / Text me / No receipt row shows only when it's on. test_customers; i18n es/fr/pt/zh.
+- **Why:** Kevin 2026-12-18 asked where the guest screen's receipt prompt is set; there was no setting (always shown). He asked for an on/off setting.
+- **Files:** (none)
+
 ### 2026-12-18 13:30 ET — Bob (Claude) — End of Day PDF: Item Sales and Sales by Category in two columns
 - **What:** Server: changed. print/day_summary.cpp drawFlowing(): Item Sales and Sales by Category are drawn in two columns side by side, page after page (left column, then right, then the next page), in 7 pt type (was 9 pt, one column). Each page's two columns come out even when the rest fits on it; a category heading never ends a column alone; amount columns as wide as their amounts, the item name takes the rest. Notes wrap under it. Other reports unchanged (Gross Profit is 10 columns wide: stays full width).
 - **Why:** Kevin 2026-12-18: 'can you get font on sales by item/dept to a 2 column format? plan to mostly view by screen and can zoom'.

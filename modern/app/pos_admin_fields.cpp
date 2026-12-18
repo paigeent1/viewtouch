@@ -577,6 +577,9 @@ QVariantList PosService::adminFields(const QString &panel)
                      "between guests. Screens that can't play video show the picture above.")),
             // "addPicture": a second button, for a picture from Dropbox (FieldEditor's guest picture picker).
             // ▲ ▼ on each row: the order they're shown in (owner 2026-12-16).
+            field(u"displayAskReceipt"_s, tr("Customer display: ask the guest about a receipt"), u"bool"_s,
+                  tr("On: after a sale the guest screen shows Print receipt / No receipt (and Text me when texts are "
+                     "set up). Off: it just says thank you.")),
             with(with(asRows(field(u"displaySlides"_s, tr("Customer display: between guests"), u"text"_s,
                               tr("Shown in turn on the guest screen: each message 7 seconds, each picture 10, each "
                                  "video until it ends (with Sound on, on the guest monitor's speakers; muted while "

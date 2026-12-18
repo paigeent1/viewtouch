@@ -276,7 +276,7 @@ Rectangle {
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.topMargin: d.unit
-                visible: !d.receiptDone
+                visible: !d.receiptDone && (d.prompt.askReceipt ?? true)
                 spacing: d.unit * 0.6
                 component Choice: Rectangle {
                     id: choice

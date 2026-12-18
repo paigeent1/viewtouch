@@ -562,6 +562,8 @@ struct PosSettings {
     // A video for that spot instead (an MP4 file on the main computer, played muted on a loop),
     // on screens that can play video (the Pi with Qt Multimedia); others show displayPanel.
     std::string displayVideo;
+    // After a sale, the guest screen asks Print receipt / No receipt (owner 2026-12-18: a setting).
+    bool displayAskReceipt = true;
     bool loyaltyEnabled = false;
     int pointsPerDollar = 1;
     std::vector<Reward> rewards;

@@ -218,6 +218,7 @@ QVariantList PosService::adminRecords(const QString &panel)
               }()},
              {u"displayLogo"_s, qs(s_->settings.displayLogo)}, {u"receiptLogo"_s, s_->settings.receiptLogo}, {u"displayAccent"_s, qs(s_->settings.displayAccent)},
              {u"displayPanel"_s, qs(s_->settings.displayPanel)}, {u"displayVideo"_s, qs(s_->settings.displayVideo)},
+             {u"displayAskReceipt"_s, s_->settings.displayAskReceipt},
              {u"displaySlides"_s, [&] {
                   QStringList l;
                   for (const std::string &sl : s_->settings.displaySlides)

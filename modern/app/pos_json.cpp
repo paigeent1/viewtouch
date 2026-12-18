@@ -1550,6 +1550,7 @@ QJsonObject toJson(const PosSettings &s)
              for (const std::string &h : s.billboardDefaultHours) boardHours.append(qs(h));
              return QJsonObject{{u"logo"_s, qs(s.displayLogo)}, {u"accent"_s, qs(s.displayAccent)}, {u"slides"_s, slides},
                                 {u"panel"_s, qs(s.displayPanel)}, {u"video"_s, qs(s.displayVideo)},
+                                {u"askReceipt"_s, s.displayAskReceipt},
                                 {u"billboardHours"_s, boardHours}, {u"billboardVolume"_s, s.billboardDefaultVolume},
                                 {u"billboardMute"_s, s.billboardDefaultMute},
                                 {u"billboardPowerOff"_s, s.billboardDefaultPowerOff}};
@@ -1909,6 +1910,7 @@ PosSettings settingsFromJson(const QJsonObject &o)
     s.displayLogo = ss(display.value(u"logo").toString());
     s.displayPanel = ss(display.value(u"panel").toString());
     s.displayVideo = ss(display.value(u"video").toString());
+    s.displayAskReceipt = display.value(u"askReceipt").toBool(true);
     s.receiptLogo = o.value(u"receiptLogo").toBool();
     s.receiptFreeChoices = o.value(u"receiptFreeChoices").toBool(false);
     s.receiptShowVoids = o.value(u"receiptShowVoids").toBool(false);
