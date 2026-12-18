@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "app/eod_archive.hh"
+#include "app/pos_json.hh"
 #include "pos_fixture.hh"
 #include "print/spooler.hh"
 #include "print/ticket_printer.hh"
@@ -393,4 +394,31 @@ TEST_CASE("vt-eod-verify checks the archive the same way from the shell", "[eoda
     const QString problem = eod::verify(db, archive).problem;
     CHECK(problem == u"Day 2026-11-14: the PDF has changed since it was archived."_s);
     CHECK(out.contains(u"PROBLEM: "_s + problem));
+}
+
+TEST_CASE("Store Settings picks the End of Day PDF's reports and their order", "[eodarchive][settings]")
+{
+    // The usual list when nothing is chosen; unknown or repeated ids are dropped.
+    const QStringList usual = PosService::endOfDaySummaryIds();
+    CHECK(usual.first() == u"sales"_s);
+    CHECK(usual.last() == u"exceptions"_s);
+    CHECK(PosService::endOfDaySummaryIds("") == usual);
+    CHECK(PosService::endOfDaySummaryIds("nonsense\n") == usual);
+    CHECK(PosService::endOfDaySummaryIds("gp\nsales\ngp\nbogus\nbuydowns") == QStringList{u"gp"_s, u"sales"_s, u"buydowns"_s});
+
+    PosService pos(test::seedPosData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    QVariantMap store = pos.adminRecords(u"store"_s).value(0).toMap();
+    CHECK(store.value(u"eodReports"_s).toString() == usual.join(u'\n'));   // shown as the usual list
+    store[u"eodReports"_s] = u"deposit\nsales\nexceptions"_s;
+    REQUIRE(pos.adminSave(u"store"_s, 0, store));
+    CHECK(pos.shared()->settings.eodReports == "deposit\nsales\nexceptions");
+    CHECK(PosService::endOfDaySummaryIds(pos.shared()->settings.eodReports)
+          == QStringList{u"deposit"_s, u"sales"_s, u"exceptions"_s});
+    CHECK(app::settingsFromJson(app::toJson(pos.shared()->settings)).eodReports == "deposit\nsales\nexceptions");
+
+    // Saved back as the usual list: kept as empty, so a report added later joins it.
+    store[u"eodReports"_s] = usual.join(u'\n');
+    REQUIRE(pos.adminSave(u"store"_s, 0, store));
+    CHECK(pos.shared()->settings.eodReports.empty());
 }

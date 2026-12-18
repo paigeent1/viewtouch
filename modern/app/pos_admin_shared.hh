@@ -147,6 +147,7 @@ inline QVariantList storeSections(const QVariantList &fields)
          {"floorPlan", "startPage.server", "startPage.bartender", "startPage.cashier", "startPage.host", "startPage.manager"}},
         {"cash", PosService::tr("Cash"), {"cashMode", "terminalsHaveDrawer", "checkoutNeedsClosedChecks", "blindDrawerCount", "cashDenominations",
           "expenseCategories", "bankBeforeSales", "openingTill", "openingChange", "askCardTerminalTotal", "cardsOnStorePax"}},
+        {"eod", PosService::tr("End of Day report"), {"eodReports"}},
         {"service", PosService::tr("Responsible service"),
          {"serviceOn", "serviceCaution", "serviceStop", "serviceWindowHours", "serviceSubtract", "servicePerHour", "serviceReasons"}},
         {"bar", PosService::tr("Bar menu"), {"barMixerGroup", "barNotesGroup", "barMixerMinAbv", "barMixerCategories"}},

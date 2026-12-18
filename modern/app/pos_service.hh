@@ -1421,7 +1421,10 @@ public:
     // `vtmodern --export-reports` writes for the web reporting page.
     static QStringList endOfDayReportIds();
     // The reports in the End of Day PDF, in its order.
-    static QStringList endOfDaySummaryIds();
+    // The End of Day PDF's reports in order: Store Settings' list (one id a line), or the usual one.
+    static QStringList endOfDaySummaryIds(const std::string &chosen = {});
+    // Each report the End of Day PDF can carry: id and title, in the usual order first.
+    static QList<std::pair<QString, QString>> endOfDayReportChoices();
 
     // --- Inventory transfers (pos_transfers.cpp; Manager > Inventory > Transfers, managers) ------
     // Retail items to another store (Store Settings > Other stores), matched there by UPC. The screen's state

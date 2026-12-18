@@ -13,6 +13,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QThreadPool>
 
@@ -46,10 +47,32 @@ QString pagesDir(const PosShared *s)
 
 } // namespace
 
-QStringList PosService::endOfDaySummaryIds()
+QList<std::pair<QString, QString>> PosService::endOfDayReportChoices()
 {
-    return {u"sales"_s, u"deposit"_s, u"drawer"_s, u"servers"_s, u"tips"_s, u"labor"_s,
-            u"categories"_s, u"gp"_s, u"items"_s, u"hourly"_s, u"expenses"_s, u"exceptions"_s};
+    return {{u"sales"_s, tr("Sales Summary")}, {u"deposit"_s, tr("Deposit and Balance")}, {u"drawer"_s, tr("Drawers")},
+            {u"servers"_s, tr("Server Sales")}, {u"tips"_s, tr("Tips")}, {u"labor"_s, tr("Labor")},
+            {u"categories"_s, tr("Sales by Category")}, {u"gp"_s, tr("Gross Profit by Department")},
+            {u"items"_s, tr("Item Sales")}, {u"hourly"_s, tr("Sales by Hour")}, {u"expenses"_s, tr("Expenses")},
+            {u"exceptions"_s, tr("Exceptions")},
+            // Not in the usual list; a store can add them.
+            {u"buydowns"_s, tr("Buydowns")}, {u"transfers"_s, tr("Transfers")}, {u"audit"_s, tr("Audit Trail")},
+            {u"accounting"_s, tr("Accounting")}};
+}
+
+QStringList PosService::endOfDaySummaryIds(const std::string &chosen)
+{
+    static const QStringList usual = {u"sales"_s, u"deposit"_s, u"drawer"_s, u"servers"_s, u"tips"_s, u"labor"_s,
+                                      u"categories"_s, u"gp"_s, u"items"_s, u"hourly"_s, u"expenses"_s, u"exceptions"_s};
+    QStringList known;
+    for (const auto &[id, title] : endOfDayReportChoices())
+        known << id;
+    QStringList out;
+    for (const QString &line : QString::fromStdString(chosen).split(QRegularExpression(u"[\\n,]"_s), Qt::SkipEmptyParts)) {
+        const QString id = line.trimmed();
+        if (known.contains(id) && !out.contains(id))
+            out << id;
+    }
+    return out.isEmpty() ? usual : out;
 }
 
 void PosService::archiveEndOfDay()
@@ -59,7 +82,7 @@ void PosService::archiveEndOfDay()
     QVariantMap news{{u"at"_s, qint64(now())}, {u"dayId"_s, qint64(s_->day.id)}};
     const QDate date = QDateTime::fromMSecsSinceEpoch(s_->day.openedAt ? s_->day.openedAt : now()).date();
     std::vector<Report> summary;
-    for (const QString &id : endOfDaySummaryIds())
+    for (const QString &id : endOfDaySummaryIds(s_->settings.eodReports))
         summary.push_back(buildReport(id));
     const QByteArray pdf = s_->printer ? s_->printer->endOfDayPdf(s_->settings, summary, exceptionTickets(), s_->day.id,
                                                                   s_->day.openedAt)

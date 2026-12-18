@@ -441,6 +441,11 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             s_->settings.askCardTerminalTotal = record.value(u"askCardTerminalTotal"_s).toBool();
         if (record.contains(u"cardsOnStorePax"_s))
             s_->settings.cardsOnStorePax = record.value(u"cardsOnStorePax"_s).toBool();
+        if (record.contains(u"eodReports"_s)) {
+            // Only reports it knows, once each; the usual list is kept as empty (so new reports join it).
+            const QStringList ids = PosService::endOfDaySummaryIds(record.value(u"eodReports"_s).toString().toStdString());
+            s_->settings.eodReports = ids == PosService::endOfDaySummaryIds() ? std::string() : ids.join(u'\n').toStdString();
+        }
         if (record.contains(u"openingTill"_s))
             s_->settings.openingTillCents =
                 std::clamp<std::int64_t>(std::llround(record.value(u"openingTill"_s).toDouble() * 100), 0, 10'000'000);

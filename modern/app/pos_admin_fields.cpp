@@ -779,6 +779,19 @@ QVariantList PosService::adminFields(const QString &panel)
             field(u"askCardTerminalTotal"_s, tr("Ask for the card terminal's total at Close drawer"), u"bool"_s,
                   tr("While cards are run on a separate card terminal: Close drawer asks for its total (from its "
                      "batch report), and the count slip shows it beside the cards rung in ViewTouch, over or short.")),
+            with(asRows(field(u"eodReports"_s, tr("Reports in the End of Day PDF"), u"text"_s,
+                              tr("In this order, then the exception tickets. ▲ ▼ to move one, ✕ to leave it out. "
+                                 "A report with nothing in it that day is skipped. Sales Summary and Deposit and "
+                                 "Balance print side by side when they're next to each other.")),
+                        tr("+ Add a report"),
+                        {column(tr("Report"), "enum", 0, [] {
+                             QVariantList o;
+                             for (const auto &[id, title] : PosService::endOfDayReportChoices())
+                                 o.append(QVariantMap{{u"value"_s, id}, {u"text"_s, title}});
+                             return o;
+                         }())},
+                        uR"(^\s*(\S+)\s*$)"_s, u"%1"_s),
+                 u"reorder"_s, true),
             field(u"cardsOnStorePax"_s, tr("Every register takes cards on the store's PAX terminal"), u"bool"_s,
                   tr("On: Credit Card on any register or tablet sends the amount to this store's PAX terminal "
                      "(Card Readers), unless Terminals gives that register a reader of its own. "
