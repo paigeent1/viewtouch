@@ -487,4 +487,10 @@ TEST_CASE("Gross Profit by Department: today's sales, on its own report and in E
         if (v.toMap()[u"cells"_s].toStringList().value(0) == u"All departments"_s)
             total = true;
     CHECK(total);
+    // ViewTouch's own numbers, with GP in dollars; no ILSA wording (owner 2026-12-18).
+    CHECK(gp[u"columns"_s].toStringList()
+          == QStringList{u"Department"_s, u"Units"_s, u"Retail"_s, u"Discount"_s, u"Cost"_s, u"Buydowns"_s,
+                         u"GP $"_s, u"GP %"_s, u"No-cost sales"_s});
+    for (const QVariant &v : gp[u"rows"_s].toList())
+        CHECK_FALSE(v.toMap()[u"cells"_s].toStringList().join(u' ').contains(u"ILSA"_s));
 }

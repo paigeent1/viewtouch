@@ -36,8 +36,9 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
     QPainter p;
     if (!p.begin(&pdf))
         return false;
-    const int margin = 90;   // 0.6 in at 150 dpi
-    const int width = pdf.width() - 2 * margin;
+    const int margin = 90;   // top and bottom: 0.6 in at 150 dpi
+    const int side = 45;     // left and right: 0.3 in (owner 2026-12-18: narrower, more room for columns)
+    const int width = pdf.width() - 2 * side;
     const int bottom = pdf.height() - margin;
     QFont body(u"DejaVu Sans"_s, 9);
     QFont bold = body;
@@ -51,7 +52,7 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
     int page = 1;
     const auto footer = [&] {
         p.setFont(body);
-        p.drawText(QRect(margin, bottom, width, lineH), Qt::AlignRight | Qt::AlignVCenter,
+        p.drawText(QRect(side, bottom, width, lineH), Qt::AlignRight | Qt::AlignVCenter,
                    heading + u" · page %1"_s.arg(page));
     };
     const auto newPage = [&] {
@@ -69,10 +70,10 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
     while (cover.pointSize() > 10 && QFontMetrics(cover, &pdf).horizontalAdvance(heading) > width)
         cover.setPointSize(cover.pointSize() - 1);
     p.setFont(cover);
-    p.drawText(QRect(margin, y, width, lineH * 2), Qt::AlignLeft | Qt::AlignVCenter, heading);
+    p.drawText(QRect(side, y, width, lineH * 2), Qt::AlignLeft | Qt::AlignVCenter, heading);
     y += lineH * 2;
     p.setFont(body);
-    p.drawText(QRect(margin, y, width, lineH), Qt::AlignLeft | Qt::AlignVCenter,
+    p.drawText(QRect(side, y, width, lineH), Qt::AlignLeft | Qt::AlignVCenter,
                u"Made %1"_s.arg(QDateTime::currentDateTime().toString(u"yyyy-MM-dd h:mm AP"_s)));
     y += lineH * 2;
 
@@ -104,8 +105,14 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
                 dataNeed[c] = std::max(dataNeed[c], fm.horizontalAdvance(q(row.cells[j])) + 14);
             }
         }
-        for (std::size_t j = 1; j < r.columns.size(); ++j)
-            headNeed[cols - r.columns.size() + j] = fmBold.horizontalAdvance(q(r.columns[j])) + 14;
+        // A heading's longest word: the narrowest its column can be (2026-12-18: "Discount" ran into "Retail").
+        std::vector<int> headWord(cols, 0);
+        for (std::size_t j = 1; j < r.columns.size(); ++j) {
+            const std::size_t c = cols - r.columns.size() + j;
+            headNeed[c] = fmBold.horizontalAdvance(q(r.columns[j])) + 14;
+            for (const QString &word : q(r.columns[j]).split(u' ', Qt::SkipEmptyParts))
+                headWord[c] = std::max(headWord[c], fmBold.horizontalAdvance(word) + 14);
+        }
         const auto widthsFor = [&](int rw) {
             std::vector<int> w(cols, 0);
             if (numberCols == 0)
@@ -118,12 +125,12 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
             if (labelNeed + sum > rw) {   // headings wrap: amounts only
                 sum = 0;
                 for (std::size_t c = 1; c < cols; ++c)
-                    sum += (w[c] = std::max({dataNeed[c], std::min(headNeed[c], share)}));
+                    sum += (w[c] = std::max({dataNeed[c], headWord[c], std::min(headNeed[c], share)}));
             }
             if (labelNeed + sum > rw) {
                 sum = 0;
                 for (std::size_t c = 1; c < cols; ++c)
-                    sum += (w[c] = dataNeed[c]);
+                    sum += (w[c] = std::max(dataNeed[c], headWord[c]));
             }
             const int most = rw - std::min(labelNeed, rw / 4);   // labels keep at least a quarter
             if (sum > most && sum > 0)   // still too wide: everyone gives up the same share ("…")
@@ -139,12 +146,18 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
             int rest = 0;
             for (std::size_t j = 1; j < cells.size(); ++j)
                 rest += w[cols - cells.size() + j];
-            // A heading too wide for its column: two lines.
+            // A heading too wide for its column wraps: the row is as tall as its tallest heading.
             bool twoLines = false;
+            int h = lineH;
             if (header)
-                for (std::size_t j = 1; j < cells.size(); ++j)
-                    twoLines = twoLines || fm.horizontalAdvance(q(cells[j])) > w[cols - cells.size() + j] - 10;
-            const int h = twoLines ? lineH * 2 - 4 : lineH;
+                for (std::size_t j = 1; j < cells.size(); ++j) {
+                    const int cw = w[cols - cells.size() + j] - 8;
+                    if (fm.horizontalAdvance(q(cells[j])) > cw) {
+                        twoLines = true;
+                        h = std::max(h, fm.boundingRect(QRect(0, 0, cw, 10000), Qt::AlignRight | Qt::TextWordWrap,
+                                                        q(cells[j])).height() + 4);
+                    }
+                }
             int x = rx;
             for (std::size_t j = 0; j < cells.size(); ++j) {
                 const int cw = j == 0 ? rw - rest : w[cols - cells.size() + j];
@@ -154,6 +167,7 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
                                fm.elidedText(q(cells[j]), Qt::ElideRight, cw - 10));
                 else if (twoLines)
                     p.drawText(box.adjusted(4, 0, -4, 0), Qt::AlignRight | Qt::AlignBottom | Qt::TextWordWrap, q(cells[j]));
+                // (a two-line heading's box is cw - 8 wide, as measured above)
                 else
                     p.drawText(box.adjusted(0, 0, -4, 0), Qt::AlignRight | Qt::AlignVCenter,
                                fm.elidedText(q(cells[j]), Qt::ElideRight, cw - 8));
@@ -165,10 +179,14 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
             if (r.columns.empty())
                 return 0;
             const std::vector<int> w = widthsFor(rw);
-            bool twoLines = false;
-            for (std::size_t j = 1; j < r.columns.size(); ++j)
-                twoLines = twoLines || fmBold.horizontalAdvance(q(r.columns[j])) > w[cols - r.columns.size() + j] - 10;
-            return (twoLines ? lineH * 2 - 4 : lineH) + 4;
+            int h = lineH;
+            for (std::size_t j = 1; j < r.columns.size(); ++j) {
+                const int cw = w[cols - r.columns.size() + j] - 8;
+                if (fmBold.horizontalAdvance(q(r.columns[j])) > cw)
+                    h = std::max(h, fmBold.boundingRect(QRect(0, 0, cw, 10000), Qt::AlignRight | Qt::TextWordWrap,
+                                                        q(r.columns[j])).height() + 4);
+            }
+            return h + 4;
         };
         // A note (one line of text under a report) wraps over the whole band instead of "…".
         const auto drawNote = [&](const core::ReportRow &row, int rx, int rw, bool page) {
@@ -352,11 +370,11 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
         const int titleH = lineH * 2 + (r.subtitle.empty() ? 0 : lineH);
         room(titleH + headH + lh * 4);
         p.setFont(title);
-        p.drawText(QRect(margin, y, width, lineH * 2), Qt::AlignLeft | Qt::AlignVCenter, q(r.title));
+        p.drawText(QRect(side, y, width, lineH * 2), Qt::AlignLeft | Qt::AlignVCenter, q(r.title));
         y += lineH * 2;
         if (!r.subtitle.empty()) {
             p.setFont(body);
-            p.drawText(QRect(margin, y, width, lineH), Qt::AlignLeft | Qt::AlignVCenter, q(r.subtitle));
+            p.drawText(QRect(side, y, width, lineH), Qt::AlignLeft | Qt::AlignVCenter, q(r.subtitle));
             y += lineH;
         }
         std::size_t k = 0;
@@ -367,8 +385,8 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
             // All that's left fits on this page: share it out evenly; otherwise fill the left column.
             const int target = sides == 1 ? avail : left <= 2 * avail ? (left + 1) / 2 : avail;
             int ends[2] = {top, top};
-            for (int side = 0; side < sides && k < rows.size(); ++side) {
-                const int x0 = margin + side * (colW + gap);
+            for (int col = 0; col < sides && k < rows.size(); ++col) {
+                const int x0 = side + col * (colW + gap);
                 y = top;
                 drawHead(x0);
                 int used = 0;
@@ -376,7 +394,7 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
                     const int h = rowH(k);
                     const bool section = r.rows[rows[k]].kind == core::ReportRow::Kind::Section;
                     // Full, or a heading that would end the column with nothing under it: next column.
-                    if (used > 0 && (y + h > bottom || (side == 0 && sides == 2 && used + h > target)
+                    if (used > 0 && (y + h > bottom || (col == 0 && sides == 2 && used + h > target)
                                      || (section && y + h + lh > bottom)))
                         break;
                     const core::ReportRow &row = r.rows[rows[k]];
@@ -391,10 +409,10 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
                     left -= h;
                     ++k;
                 }
-                ends[side] = y;
+                ends[col] = y;
             }
             if (ends[1] > top)
-                p.drawLine(margin + colW + gap / 2, top, margin + colW + gap / 2, std::max(ends[0], ends[1]));
+                p.drawLine(side + colW + gap / 2, top, side + colW + gap / 2, std::max(ends[0], ends[1]));
             y = std::max(ends[0], ends[1]);
             if (k < rows.size())
                 newPage();
@@ -406,7 +424,7 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
                 const int h = fmS.boundingRect(QRect(0, 0, width, 10000), Qt::TextWordWrap, text).height() + 4;
                 room(h);
                 p.setFont(small);
-                p.drawText(QRect(margin, y, width, h), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, text);
+                p.drawText(QRect(side, y, width, h), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, text);
                 y += h;
             }
         y += lineH;
@@ -434,11 +452,11 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
                 if (y + tall > bottom)
                     newPage();
                 const int top = y;
-                drawReport(r, margin, half, false);
+                drawReport(r, side, half, false);
                 const int leftEnd = y;
                 y = top;
-                drawReport(dep, margin + half + gap, half, false);
-                p.drawLine(margin + half + gap / 2, top + lineH * 2, margin + half + gap / 2, std::max(y, leftEnd) - lineH);
+                drawReport(dep, side + half + gap, half, false);
+                p.drawLine(side + half + gap / 2, top + lineH * 2, side + half + gap / 2, std::max(y, leftEnd) - lineH);
                 y = std::max(y, leftEnd);
                 ++k;
                 continue;
@@ -449,14 +467,14 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
         else if (r.id == "hourly")
             drawFlowing(r, 1);
         else
-            drawReport(r, margin, width, true);
+            drawReport(r, side, width, true);
     }
 
     // The exception tickets, as printed (the store's copy).
     if (!ticketPictures.empty()) {
         newPage();
         p.setFont(title);
-        p.drawText(QRect(margin, y, width, lineH * 2), Qt::AlignLeft | Qt::AlignVCenter,
+        p.drawText(QRect(side, y, width, lineH * 2), Qt::AlignLeft | Qt::AlignVCenter,
                    u"Exception tickets (%1)"_s.arg(qsizetype(ticketPictures.size())));
         y += lineH * 2;
         const int gap = 24, across = 3;
@@ -481,7 +499,7 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
                 x = 0;
                 rowH = 0;
             }
-            p.drawImage(QRect(margin + x * (colW + gap), y, w, h), img);
+            p.drawImage(QRect(side + x * (colW + gap), y, w, h), img);
             rowH = std::max(rowH, h);
             ++x;
         }

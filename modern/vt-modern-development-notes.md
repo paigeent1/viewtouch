@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-19 12:54 ET — Bob (Claude) — Gross Profit: ViewTouch's own numbers with GP $; End of Day PDF side margins and headings
+- **What:** Server: changed. core/legacy_sales.cpp gpByDepartment (report 'gp', today's and the End of Day PDF's): columns Department, Units, Retail, Discount, Cost, Buydowns, GP $, GP %, No-cost sales. GP $ = Retail + Discount - Cost - Buydowns on the lines with a cost; GP % over Retail + Discount on those lines; no-cost lines (open rings) shown in No-cost sales, left out of both. No ILSA wording; the 'GP% as ILSA' and 'Adj. cost' columns are gone. The ILSA history reports (ilsa-*) keep their ILSA columns. print/day_summary.cpp: left/right margins 0.3 in (was 0.6; top/bottom unchanged); a column is never narrower than its heading's longest word, and a wrapped heading's row is as tall as its tallest heading (was a fixed two lines: 'Units' clipped, 'Retail' and 'Discount' ran together, three-line headings cut off). test_checks.
+- **Why:** Kevin 2026-12-19 with a picture of the GP table: 'decrease left and right margins. fix truncated text and add a gp $ column. remove ILSA ref and use native vt numbers since we are syncing'.
+- **Files:** (none)
+- **Next person must know:** Past days' saved GP reports keep the old columns; previews of past days show them. Check tonight's End of Day PDF.
+
 ### 2026-12-18 17:16 ET — Bob (Claude) — Sales by Hour: % of day column; shorter in the End of Day PDF
 - **What:** Server: changed. core/report.cpp hourlySales: a fifth column '% of day' (the hour's net sales over the day's, one decimal; Total 100.0%) on the screen, prints, exports and the End of Day PDF. print/day_summary.cpp: Sales by Hour drawn with drawFlowing(r, 1): one compact column (3/5 of the page width) in the 7 pt type with tighter lines (was 9 pt, full width). test_reports updated.
 - **Why:** Kevin 2026-12-18: 'add column to sales by hour on right %of day; condense sales by hour length spacing between lines'.
