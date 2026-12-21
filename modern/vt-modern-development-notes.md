@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-21 16:53 ET — Bob (Claude) — Cover sheet: coupons split by the manufacturer rule
+- **What:** Coupons (mfr) = Coupon payment types with MFR, MFG or Manufacturer in the name (same rule as the scanned coupon); all other coupons = BH Coupons.
+- **Why:** The old rule looked for BH; ILSA's button is BUTTHEAD'S COUPON (owner's photo of the ILSA subtotal screen, 2026-12-21).
+- **Files:** (none)
+
 ### 2026-12-21 16:36 ET — Bob (Claude) — TDS: 000 to 999
 - **What:** TDS is any 3 digits, leading zeros allowed (085, 000).
 - **Why:** Owner 2026-12-21: TDS is 000 to 999.

@@ -134,8 +134,12 @@ CoverSheet PosService::coverSheet() const
                 cards += p.amount;
             else if (p.kind == TenderKind::GiftCard)
                 gcRedeemed += p.amount;
-            else if (p.kind == TenderKind::Coupon)
-                (QString::fromStdString(p.tenderName).contains(u"BH"_s, Qt::CaseInsensitive) ? bh : mfr) += p.amount;
+            else if (p.kind == TenderKind::Coupon) {
+                // Manufacturer's coupons: MFR, MFG or Manufacturer in the payment type's name (as the scanned
+                // coupon finds its button); every other coupon is the store's own (BUTTHEAD'S COUPON).
+                const QString n = QString::fromStdString(p.tenderName).toLower();
+                (n.contains(u"mfr"_s) || n.contains(u"mfg"_s) || n.contains(u"manufacturer"_s) ? mfr : bh) += p.amount;
+            }
         }
         for (const OrderLine &l : k.lines)
             if (l.isGiftCard() && !l.voided)
