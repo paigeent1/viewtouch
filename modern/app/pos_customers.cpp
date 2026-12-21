@@ -118,7 +118,7 @@ QVariantMap PosService::customerSummary(const CustomerRecord &c) const
         {u"address"_s, qs(c.address)}, {u"note"_s, qs(c.note)}, {u"visits"_s, c.visits},
         {u"spent"_s, format(c.spent)}, {u"lastVisit"_s, whenText(c.lastVisit)},
         {u"houseAccount"_s, c.houseAccount}, {u"accountLimit"_s, format(c.accountLimit)},
-        {u"sourcePrice"_s, c.sourcePrice}, {u"preferentialPercent"_s, c.preferentialPercent},
+        {u"sourcePrice"_s, c.sourcePrice}, {u"preferentialPercent"_s, c.preferentialPercent}, {u"employee"_s, c.employee},
         {u"taxExempt"_s, qs(c.taxExempt)}, {u"taxExemptCert"_s, qs(c.taxExemptCert)},
         {u"taxExemptExpires"_s, qs(c.taxExemptExpires)},
         {u"sourcePriceLabel"_s, s_->settings.storePricesFrom.empty() ? QString() : tr("%1 price").arg(qs(s_->settings.storePricesFrom))},
@@ -404,6 +404,16 @@ bool PosService::saveCustomer(const QVariantMap &record)
                       u"%1 / %2%"_s.arg(src ? u"source price"_s : u"-"_s).arg(pct));
             c->sourcePrice = src;
             c->preferentialPercent = pct;
+        }
+    }
+    // One of the staff (owner 2026-12-21): a manager's decision; their purchases are Employee sales.
+    if (record.contains(u"employee"_s)) {
+        const bool staff = record.value(u"employee"_s).toBool();
+        if (staff != c->employee) {
+            if (!require(perm::Manager, tr("Marking a customer as staff")))
+                return false;
+            logChange(tr("Customers"), qs(c->name), tr("Employee"), c->employee ? tr("Yes") : tr("No"), staff ? tr("Yes") : tr("No"));
+            c->employee = staff;
         }
     }
     // Tax exempt (owner 2026-11-30): a manager's decision, with the certificate on file.

@@ -27,7 +27,8 @@ namespace vt::core::csync {
 inline const std::vector<std::string> &fieldNames()
 {
     static const std::vector<std::string> names{"name", "phone", "email", "address", "note", "sourcePrice",
-                                                "preferentialPercent", "taxExempt", "taxExemptCert", "taxExemptExpires"};
+                                                "preferentialPercent", "taxExempt", "taxExemptCert", "taxExemptExpires",
+                                                "employee"};
     return names;
 }
 
@@ -55,6 +56,8 @@ inline std::string valueOf(const CustomerRecord &c, const std::string &field)
         return c.note;
     if (field == "sourcePrice")
         return c.sourcePrice ? "1" : "";
+    if (field == "employee")
+        return c.employee ? "1" : "";
     if (field == "taxExempt")
         return c.taxExempt;
     if (field == "taxExemptCert")
@@ -85,6 +88,8 @@ inline void setValue(CustomerRecord &c, const std::string &field, const std::str
         c.note = v;
     else if (field == "sourcePrice")
         c.sourcePrice = v == "1";
+    else if (field == "employee")
+        c.employee = v == "1";
     else if (field == "taxExempt")
         c.taxExempt = v == "resale" || v == "nonprofit" || v == "outOfState" ? v : std::string();
     else if (field == "taxExemptCert")

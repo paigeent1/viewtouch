@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-21 14:07 ET — Bob (Claude) — Customers: Employee flag; employee sales on the cover sheet and as exception tickets
+- **What:** CustomerRecord.employee (manager-only checkbox on the customer form, logged change, JSON, synced to every store via customer_sync). The cover sheet's Employee sales are the closed checks whose customer is marked Employee (replaces the staff-discount guess); each such check's receipt is an End of Day exception ticket ('employee sale'). i18n.
+- **Why:** Owner 2026-12-21: employee purchases are on the honor system with a saved receipt; flag the customer, turn it off for past employees, all VT locations.
+- **Files:** (none)
+
 ### 2026-12-21 14:03 ET — Bob (Claude) — EOD cover page, part 2: Separate Deposits and the cover sheet drawn
 - **What:** Separate deposits: End of Day screen section + popup (House Payment / Cig Promo, from, check #, amount; manager; today's only, kept in settings). The cover sheet (core/cover_sheet.hh data, PosService::coverSheet in pos_eod_archive.cpp, drawn by print/cover_sheet.cpp per the approved 12-21 mockup: Deliveries top-left, Tax-exempt, Sales on account; Day totals with Customers large, Cash Deposit = counted, Closed by, Separate deposits + total, Employee sales; Humidity/TDS footer; window margins 1.5in sides, 1/4 top, 3/4 bottom; type shrinks to fit). Page 1 of the EOD PDF (landscape), and printed alone at End of Day on coverPrinter when coverPrint is on (pdf-format printers only). i18n es/fr/pt/zh.
 - **Why:** Owner 2026-12-21: replace the preprinted envelopes; layout approved from the marked-up test print.

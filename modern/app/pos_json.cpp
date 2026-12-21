@@ -2253,7 +2253,7 @@ QJsonObject toJson(const CustomerRecord &c)
         {u"address"_s, qs(c.address)}, {u"note"_s, qs(c.note)}, {u"createdAt"_s, qint64(c.createdAt)},
         {u"visits"_s, c.visits}, {u"spent"_s, qint64(c.spent.cents())}, {u"lastVisit"_s, qint64(c.lastVisit)},
         {u"houseAccount"_s, c.houseAccount}, {u"accountLimit"_s, qint64(c.accountLimit.cents())},
-        {u"sourcePrice"_s, c.sourcePrice}, {u"preferentialPercent"_s, c.preferentialPercent},
+        {u"sourcePrice"_s, c.sourcePrice}, {u"preferentialPercent"_s, c.preferentialPercent}, {u"employee"_s, c.employee},
         {u"accountBalance"_s, qint64(c.accountBalance.cents())}, {u"account"_s, ledgerJson(c.account)},
         {u"points"_s, c.points}, {u"lifetimePoints"_s, c.lifetimePoints},
         {u"lastOrder"_s, [&] {
@@ -2283,6 +2283,7 @@ CustomerRecord customerFromJson(const QJsonObject &o)
     c.lastVisit = i64(o.value(u"lastVisit"));
     c.houseAccount = o.value(u"houseAccount").toBool();
     c.sourcePrice = o.value(u"sourcePrice").toBool();
+    c.employee = o.value(u"employee").toBool();
     c.preferentialPercent = o.value(u"preferentialPercent").toDouble();
     c.accountLimit = money(o.value(u"accountLimit"));
     c.accountBalance = money(o.value(u"accountBalance"));

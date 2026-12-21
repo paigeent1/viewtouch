@@ -192,8 +192,7 @@ CoverSheet PosService::coverSheet() const
             c.deliveries.push_back({{what, "", money(m.amount), tr("Yes").toStdString()}});
         }
 
-    // Tax-exempt sales, sales on account, purchases by staff (a staff discount, or the check's customer is
-    // one of the staff).
+    // Tax-exempt sales, sales on account, purchases by staff.
     for (const Check &k : s_->closedToday) {
         if (k.training)
             continue;
@@ -214,21 +213,10 @@ CoverSheet PosService::coverSheet() const
                             who = r.name;
             c.onAccount.push_back({{who, number, money(onAccount)}});
         }
-        std::string staff;
-        for (const Payment &p : k.payments)
-            if (p.staffMeal)
-                staff = !p.reference.empty() ? p.reference : p.takenByName;
-        if (staff.empty() && !k.customer.name.empty())
-            for (const Employee &e : s_->employees)
-                if (QString::fromStdString(e.name).compare(QString::fromStdString(k.customer.name), Qt::CaseInsensitive) == 0)
-                    staff = e.name;
-        if (!staff.empty()) {
-            for (const Employee &e : s_->employees)   // who ate: an id or a name
-                if (e.id == staff)
-                    staff = e.name;
-            c.employeeSales.push_back({{initialsOf(staff) + "  ·  " + tr("check %1").arg(QString::fromStdString(number)).toStdString(),
+        // A purchase by one of the staff: the check's customer is marked Employee (owner 2026-12-21).
+        if (const CustomerRecord *who = k.customerId.empty() ? nullptr : s_->customer(k.customerId); who && who->employee)
+            c.employeeSales.push_back({{initialsOf(who->name) + "  ·  " + tr("check %1").arg(QString::fromStdString(number)).toStdString(),
                                         money(t.total)}});
-        }
     }
 
     // Separate deposits, with their own total.

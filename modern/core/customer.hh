@@ -56,6 +56,9 @@ struct CustomerRecord {
     // Applied by themselves while the customer is on the check (PosService::applyCustomerPricing).
     bool sourcePrice = false;
     double preferentialPercent = 0;
+    // One of the staff (owner 2026-12-21): their purchases are Employee sales on the End of Day cover sheet,
+    // with the receipt among the exception tickets. A manager turns it off when they leave. Synced to every store.
+    bool employee = false;
 
     // Tax exempt (owner 2026-11-30): "resale", "nonprofit" or "outOfState" ("" not), the certificate or permit
     // number and when it runs out ("YYYY-MM-DD"; "" never). Their sales are tax exempt while it's good, except

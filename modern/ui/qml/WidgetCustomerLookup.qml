@@ -26,7 +26,7 @@ Item {
             id: chosen.id ?? "", firstName: fn, lastName: ln, name: full, phone: chosen.phone ?? "", email: chosen.email ?? "",
             address: chosen.address ?? "", note: chosen.note ?? "", houseAccount: chosen.houseAccount ?? false,
             limit: chosen.accountLimitCents ? (chosen.accountLimitCents / 100).toFixed(2) : "",
-            sourcePrice: chosen.sourcePrice ?? false, preferentialPercent: chosen.preferentialPercent ? String(chosen.preferentialPercent) : "",
+            sourcePrice: chosen.sourcePrice ?? false, employee: chosen.employee ?? false, preferentialPercent: chosen.preferentialPercent ? String(chosen.preferentialPercent) : "",
             taxExempt: chosen.taxExempt ?? "", taxExemptCert: chosen.taxExemptCert ?? "", taxExemptExpires: chosen.taxExemptExpires ?? ""
         }
     }
@@ -57,6 +57,7 @@ Item {
             r.houseAccount = draft.houseAccount
             r.accountLimit = cents(draft.limit)
             r.sourcePrice = draft.sourcePrice ?? false
+            r.employee = draft.employee ?? false
             r.preferentialPercent = Number(draft.preferentialPercent || 0)
             r.taxExempt = draft.taxExempt ?? ""
             r.taxExemptCert = draft.taxExemptCert ?? ""
@@ -279,6 +280,13 @@ Item {
                             checked: w.draft.sourcePrice ?? false
                             enabled: w.manager
                             onToggled: w.setField("sourcePrice", checked)
+                        }
+                        CheckBox {
+                            objectName: "customerEmployee"
+                            text: qsTr("Employee (End of Day: Employee sales)")
+                            checked: w.draft.employee ?? false
+                            enabled: w.manager
+                            onToggled: w.setField("employee", checked)
                         }
                         Label { text: qsTr("Preferential discount %") }
                         TextField {

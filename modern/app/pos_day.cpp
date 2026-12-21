@@ -1796,6 +1796,10 @@ std::vector<PosPrinter::ExceptionTicket> PosService::exceptionTickets() const
             else if (l.isReturn())
                 note("item return");
         }
+        // A purchase by one of the staff (owner 2026-12-21: its receipt kept with the day, as the paper one was).
+        if (const CustomerRecord *who = c->customerId.empty() ? nullptr : s_->customer(c->customerId);
+            who && who->employee && c->status == CheckStatus::Closed)
+            note("employee sale");
         if (why.empty())
             continue;
         std::string title = "Check #" + std::to_string(c->id) + ": ";

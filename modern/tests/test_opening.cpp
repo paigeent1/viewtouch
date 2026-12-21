@@ -4,6 +4,7 @@
 #include "qt_catch.hh"
 #include "core/report.hh"
 #include "app/pos_json.hh"
+#include "core/customer_sync.hh"
 
 #include <algorithm>
 
@@ -370,4 +371,22 @@ TEST_CASE("The End of Day cover sheet: today's totals, deposits, the morning's h
 
     REQUIRE(pos.tickChecklistValue(u"opening"_s, 0, u"45°F Partly Cloudy, windy"_s));
     CHECK(pos.coverSheet().weather == "45°F Partly Cloudy, windy");   // as the cashier confirmed it
+}
+
+TEST_CASE("A customer marked Employee: kept, synced to the other stores, a manager's to change",
+          "[cover][customers]")
+{
+    // Owner 2026-12-21: their purchases are Employee sales on the End of Day cover sheet.
+    PosService pos(test::seedPosData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.saveCustomer(QVariantMap{{u"name"_s, u"Mill Reynolds"_s}, {u"phone"_s, u"2035550100"_s},
+                                         {u"employee"_s, true}}));
+    const auto it = std::ranges::find_if(pos.shared()->customers, [](const auto &c) { return c.name == "Mill Reynolds"; });
+    REQUIRE(it != pos.shared()->customers.end());
+    CHECK(it->employee);
+    CHECK(app::customerFromJson(app::toJson(*it)).employee);
+    CHECK(core::csync::valueOf(*it, "employee") == "1");
+    core::CustomerRecord other;
+    core::csync::setValue(other, "employee", "1");
+    CHECK(other.employee);
 }
