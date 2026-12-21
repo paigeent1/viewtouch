@@ -730,6 +730,17 @@ struct PosSettings {
         bool operator==(const ChecklistTick &) const = default;
     };
     std::int64_t checklistDayId = 0;
+    // Deposits made apart from the day's cash (owner 2026-12-21: the End of Day cover sheet's Separate deposits,
+    // not in Cash (Bank)): house-account payments received, cigarette promotion payments. Today's only
+    // (separateDepositDayId), with who took it and when.
+    struct SeparateDeposit {
+        std::int64_t id = 0, at = 0;
+        std::string by, type, from, checkNumber;   // type: "house" | "promo"
+        Money amount;
+        bool operator==(const SeparateDeposit &) const = default;
+    };
+    std::vector<SeparateDeposit> separateDeposits;
+    std::int64_t separateDepositDayId = 0;
     // Tables the host stand marked: "dirty" (until bussed), "reserved" for a
     // party, or "joined" to another table for a big party (`with`).
     struct TableState {

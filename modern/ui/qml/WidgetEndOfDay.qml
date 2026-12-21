@@ -138,6 +138,61 @@ Item {
             font.pixelSize: w.unit
         }
 
+        // Separate deposits (owner 2026-12-21): banked apart from the day's cash; the cover sheet lists them.
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: w.unit * 0.5
+            Text {
+                Layout.fillWidth: true
+                text: qsTr("Separate deposits (not in the Cash Deposit)")
+                color: "white"
+                font.family: w.face
+                font.pixelSize: w.unit * 0.9
+                font.bold: true
+                wrapMode: Text.WordWrap
+            }
+            WidgetKey {
+                objectName: "separateDepositAdd"
+                Layout.preferredWidth: w.unit * 7
+                Layout.preferredHeight: Math.max(w.unit * 1.8, w.zone ? w.zone.touch(46) : 0)
+                text: qsTr("Separate Deposit…")
+                fontScale: 0.32
+                onClicked: depositWrite.open()
+            }
+        }
+        Text {
+            visible: (w.day.separateDeposits ?? []).length === 0
+            text: qsTr("None today.")
+            color: "#8a94a6"
+            font.family: w.face
+            font.pixelSize: w.unit * 0.75
+        }
+        Repeater {
+            model: w.day.separateDeposits ?? []
+            delegate: RowLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: w.unit * 0.5
+                Text {
+                    Layout.fillWidth: true
+                    text: modelData.typeText + " · " + modelData.from + (modelData.checkNumber ? " #" + modelData.checkNumber : "")
+                          + "   " + modelData.amount + "   (" + modelData.by + " " + modelData.at + ")"
+                    color: "#d8dde6"
+                    font.family: w.face
+                    font.pixelSize: w.unit * 0.8
+                    elide: Text.ElideRight
+                }
+                WidgetKey {
+                    objectName: "separateDepositRemove-" + modelData.id
+                    Layout.preferredWidth: w.unit * 4
+                    Layout.preferredHeight: Math.max(w.unit * 1.6, w.zone ? w.zone.touch(46) : 0)
+                    text: qsTr("Remove")
+                    fontScale: 0.3
+                    onClicked: w.pos.removeSeparateDeposit(modelData.id)
+                }
+            }
+        }
+
         Item { Layout.fillHeight: true }
 
         // The last backup, and its second copy when one is set up.
@@ -254,6 +309,88 @@ Item {
                     fontScale: 0.34
                     takesTouch: true
                     onClicked: { w.pos.leaveHandoffNote(noteText.text); handoffWrite.close() }
+                }
+            }
+        }
+    }
+
+    // A separate deposit: House Payment or Cig Promo, from whom, check #, amount. Stays open until it is on the list.
+    Popup {
+        id: depositWrite
+        objectName: "depositWrite"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent ? parent.width - 24 : 600, 640)
+        modal: true
+        padding: 20
+        property string type: "house"
+        property int before: 0
+        readonly property int count: (w.day.separateDeposits ?? []).length
+        onCountChanged: if (opened && count > before) close()
+        onOpened: { type = "house"; before = count; depFrom.text = ""; depCheck.text = ""; depAmount.text = ""; depFrom.forceActiveFocus() }
+        background: Rectangle { color: "#232933"; radius: 14; border.color: "#2f6fd6"; border.width: 2 }
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 12
+            Text {
+                Layout.fillWidth: true
+                text: qsTr("Separate deposit")
+                color: "white"
+                font.pixelSize: 22
+                font.bold: true
+            }
+            RowLayout {
+                spacing: 10
+                WidgetKey {
+                    objectName: "depositHouse"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 56
+                    text: qsTr("House Payment")
+                    accent: depositWrite.type === "house"
+                    fontScale: 0.32
+                    takesTouch: true
+                    onClicked: depositWrite.type = "house"
+                }
+                WidgetKey {
+                    objectName: "depositPromo"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 56
+                    text: qsTr("Cig Promo")
+                    accent: depositWrite.type === "promo"
+                    fontScale: 0.32
+                    takesTouch: true
+                    onClicked: depositWrite.type = "promo"
+                }
+            }
+            TextField { id: depFrom; objectName: "depositFrom"; Layout.fillWidth: true; font.pixelSize: 20; placeholderText: qsTr("From (name)") }
+            TextField { id: depCheck; objectName: "depositCheck"; Layout.fillWidth: true; font.pixelSize: 20; placeholderText: qsTr("Check #") }
+            TextField {
+                id: depAmount
+                objectName: "depositAmount"
+                Layout.fillWidth: true
+                font.pixelSize: 20
+                placeholderText: qsTr("Amount, such as 120.00")
+                inputMethodHints: Qt.ImhFormattedNumbersOnly
+            }
+            RowLayout {
+                spacing: 10
+                WidgetKey {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 56
+                    text: qsTr("Cancel")
+                    fontScale: 0.34
+                    takesTouch: true
+                    onClicked: depositWrite.close()
+                }
+                WidgetKey {
+                    objectName: "depositSave"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 56
+                    text: qsTr("Save Deposit")
+                    accent: true
+                    fontScale: 0.34
+                    takesTouch: true
+                    onClicked: w.pos.addSeparateDeposit(depositWrite.type, depFrom.text, depCheck.text, depAmount.text)
                 }
             }
         }

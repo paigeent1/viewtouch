@@ -5,6 +5,7 @@
 #include "print/raster.hh"
 
 #include "pos_fixture.hh"
+#include "core/cover_sheet.hh"
 #include "print/document.hh"
 #include "print/spooler.hh"
 #include "print/ticket_printer.hh"
@@ -378,6 +379,21 @@ TEST_CASE("Exception tickets are pictures in the End of Day PDF, the store's cop
     CHECK(pdf.startsWith("%PDF"));
     CHECK(pdf.size() > 1000);
     CHECK(QDir(dir.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty());
+
+    // The cover sheet (owner 2026-12-21): page 1, landscape; and by itself, one page.
+    const auto pages = [](const QByteArray &b) { return b.count("/Type /Page") - b.count("/Type /Pages"); };
+    core::CoverSheet cover;
+    cover.store = "DANBURY";
+    cover.date = "Sun 12/20/2026";
+    cover.totals = {{"Credit Cards", "$3,661.32"}, {"Cash Deposit", "$595.00"}};
+    cover.deliveries = {{{"Forged", "12702247", "$1,253.08", ""}}, {{"HLA", "338425", "$84.00", "Yes"}}};
+    const QByteArray withCover = printer.endOfDayPdf(seed.settings, {r}, tickets, 7, 1'700'000'000'000, &cover);
+    CHECK(withCover.startsWith("%PDF"));
+    CHECK(withCover.size() > pdf.size());
+    const QByteArray one = printer.coverPdf(cover);
+    CHECK(one.startsWith("%PDF"));
+    CHECK(pages(one) == 1);
+    CHECK(pages(withCover) == pages(pdf) + 1);
 }
 
 TEST_CASE("TicketPrinter sends labels in the label printer's language, or as slips", "[print][labels]")

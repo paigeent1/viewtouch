@@ -1611,6 +1611,7 @@ QVariantMap PosService::dayInfoNow() const
                  left += v.toMap().value(u"done"_s).toBool() ? 0 : 1;
              return left;
          }()},
+        {u"separateDeposits"_s, separateDepositList()},
         {u"id"_s, qint64(s_->day.id)}, {u"opened"_s, dayLabel(s_->day)},
         {u"openChecks"_s, int(s_->open.size())}, {u"closedChecks"_s, int(s_->closedToday.size())},
         {u"netSales"_s, format(net)}, {u"drawerOpen"_s, anyOpen},

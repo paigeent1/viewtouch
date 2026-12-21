@@ -317,6 +317,71 @@ bool PosService::saveHumidorReadings(const QVariantList &readings)
     return true;
 }
 
+// Separate deposits (owner 2026-12-21): money banked apart from the day's cash — a house-account payment
+// received, a cigarette promotion payment. A manager writes each one down; the End of Day cover sheet lists
+// them with their own total, not in the Cash Deposit. Today's only.
+std::vector<PosSettings::SeparateDeposit> &PosService::separateDepositsToday() const
+{
+    PosSettings &st = s_->settings;
+    if (st.separateDepositDayId != s_->day.id) {
+        st.separateDeposits.clear();
+        st.separateDepositDayId = s_->day.id;
+    }
+    return st.separateDeposits;
+}
+
+bool PosService::addSeparateDeposit(const QString &type, const QString &from, const QString &checkNumber, const QString &amount)
+{
+    if (!require(perm::Manager, tr("Writing down a separate deposit")))
+        return false;
+    if (type != u"house" && type != u"promo")
+        return fail(tr("Choose House Payment or Cig Promo."));
+    if (from.trimmed().isEmpty())
+        return fail(tr("Type who it is from."));
+    QString a = amount.trimmed();
+    a.remove(u'$');
+    a.remove(u',');
+    bool ok = false;
+    const double value = a.toDouble(&ok);
+    if (!ok || value <= 0)
+        return fail(tr("Type the amount, such as 120.00."));
+    std::vector<PosSettings::SeparateDeposit> &list = separateDepositsToday();
+    std::int64_t id = 1;
+    for (const auto &d : list)
+        id = std::max(id, d.id + 1);
+    list.push_back({id, now(), user()->name, ss(type), ss(from.trimmed().left(60)), ss(checkNumber.trimmed().left(30)),
+                    Money::fromCents(centsFromDecimal(value))});
+    s_->saveSettings();
+    emit s_->dayChanged();
+    return true;
+}
+
+bool PosService::removeSeparateDeposit(qint64 id)
+{
+    if (!require(perm::Manager, tr("Taking off a separate deposit")))
+        return false;
+    std::vector<PosSettings::SeparateDeposit> &list = separateDepositsToday();
+    if (std::erase_if(list, [&](const auto &d) { return d.id == id; }) == 0)
+        return fail(tr("That deposit is not on today's list."));
+    s_->saveSettings();
+    emit s_->dayChanged();
+    return true;
+}
+
+QVariantList PosService::separateDepositList() const
+{
+    QVariantList out;
+    const PosSettings &st = s_->settings;
+    if (st.separateDepositDayId != s_->day.id)
+        return out;
+    for (const auto &d : st.separateDeposits)
+        out.append(QVariantMap{{u"id"_s, qint64(d.id)}, {u"type"_s, qs(d.type)},
+                               {u"typeText"_s, d.type == "house" ? tr("House pmt") : tr("Cig promo")},
+                               {u"from"_s, qs(d.from)}, {u"checkNumber"_s, qs(d.checkNumber)},
+                               {u"amount"_s, format(d.amount)}, {u"by"_s, qs(d.by)}, {u"at"_s, i18n::timeText(QDateTime::fromMSecsSinceEpoch(d.at).time())}});
+    return out;
+}
+
 bool PosService::setChecklistTick(const QString &list, const std::string &task, std::optional<std::string> value)
 {
     PosSettings &st = s_->settings;

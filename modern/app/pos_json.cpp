@@ -1565,6 +1565,15 @@ QJsonObject toJson(const PosSettings &s)
         {u"openingChecklist"_s, [&] { QJsonArray a; for (const std::string &t : s.openingChecklist) a.append(qs(t)); return a; }()},
         {u"closingChecklist"_s, [&] { QJsonArray a; for (const std::string &t : s.closingChecklist) a.append(qs(t)); return a; }()},
         {u"checklistDayId"_s, qint64(s.checklistDayId)},
+        {u"separateDepositDayId"_s, qint64(s.separateDepositDayId)},
+        {u"separateDeposits"_s, [&] {
+             QJsonArray a;
+             for (const PosSettings::SeparateDeposit &d : s.separateDeposits)
+                 a.append(QJsonObject{{u"id"_s, qint64(d.id)}, {u"at"_s, qint64(d.at)}, {u"by"_s, qs(d.by)}, {u"type"_s, qs(d.type)},
+                                      {u"from"_s, qs(d.from)}, {u"checkNumber"_s, qs(d.checkNumber)},
+                                      {u"amountCents"_s, qint64(d.amount.cents())}});
+             return a;
+         }()},
         {u"tableStates"_s, [&] {
              QJsonArray a;
              for (const PosSettings::TableState &t : s.tableStates)
@@ -1986,6 +1995,13 @@ PosSettings settingsFromJson(const QJsonObject &o)
     for (const QJsonValue &v : o.value(u"closingChecklist").toArray())
         s.closingChecklist.push_back(ss(v.toString()));
     s.checklistDayId = i64(o.value(u"checklistDayId"));
+    s.separateDepositDayId = i64(o.value(u"separateDepositDayId"));
+    for (const QJsonValue &v : o.value(u"separateDeposits").toArray()) {
+        const QJsonObject x = v.toObject();
+        s.separateDeposits.push_back({i64(x.value(u"id")), i64(x.value(u"at")), ss(x.value(u"by").toString()),
+                                      ss(x.value(u"type").toString()), ss(x.value(u"from").toString()),
+                                      ss(x.value(u"checkNumber").toString()), Money::fromCents(i64(x.value(u"amountCents")))});
+    }
     for (const QJsonValue &v : o.value(u"tableStates").toArray()) {
         const QJsonObject x = v.toObject();
         s.tableStates.push_back({ss(x.value(u"table").toString()), ss(x.value(u"state").toString()),

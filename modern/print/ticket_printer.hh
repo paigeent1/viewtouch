@@ -47,7 +47,8 @@ public:
     // End of Day: the day's summary PDF, as bytes (PosService keeps it in the End of Day archive).
     QByteArray endOfDayPdf(const core::PosSettings &settings, const std::vector<core::Report> &summary,
                            const std::vector<ExceptionTicket> &tickets, std::int64_t dayId,
-                           std::int64_t dayOpenedAt) override;
+                           std::int64_t dayOpenedAt, const core::CoverSheet *cover = nullptr) override;
+    QByteArray coverPdf(const core::CoverSheet &cover) override;
     // The store's copy of each exception ticket, as the receipt printer lays it out.
     std::vector<QImage> exceptionPictures(const core::PosSettings &settings, const std::vector<ExceptionTicket> &tickets);
     void printPdf(const core::PosSettings &settings, const QByteArray &pdf, const QString &title,

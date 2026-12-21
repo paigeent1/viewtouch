@@ -5,6 +5,7 @@
 // page, drawn on the store's computer (tablets fetch the pages a part at a time).
 
 #include "app/eod_archive.hh"
+#include "app/i18n.hh"
 #include "app/pos_json.hh"
 #include "app/pos_service.hh"
 
@@ -25,6 +26,20 @@ using namespace vt::core;
 namespace vt::app {
 
 namespace {
+
+// "Mill Reynolds" -> "MR"; one word: its first two letters.
+std::string initialsOf(const std::string &name)
+{
+    const QStringList words = QString::fromStdString(name).split(u' ', Qt::SkipEmptyParts);
+    if (words.isEmpty())
+        return {};
+    if (words.size() == 1)
+        return words[0].left(2).toUpper().toStdString();
+    QString out;
+    for (const QString &w : words)
+        out += w.left(1).toUpper();
+    return out.toStdString();
+}
 
 constexpr qint64 kPagePart = 256 * 1024;   // a page's JPEG goes to a tablet this much at a time
 constexpr int kPageDpi = 110;
@@ -75,6 +90,166 @@ QStringList PosService::endOfDaySummaryIds(const std::string &chosen)
     return out.isEmpty() ? usual : out;
 }
 
+// The End of Day cover sheet (owner 2026-12-21; core/cover_sheet.hh): today's numbers as the envelope shows
+// them. Only once the day's drawers are counted (End of Day): the Cash Deposit is what was counted.
+CoverSheet PosService::coverSheet() const
+{
+    const PosSettings &st = s_->settings;
+    const TaxRates &rates = st.tax;
+    CoverSheet c;
+    c.store = st.coverName.empty() ? st.storeName : st.coverName;
+    const QDateTime opened = QDateTime::fromMSecsSinceEpoch(s_->day.openedAt ? s_->day.openedAt : now());
+    c.date = i18n::locale().toString(opened.date(), u"ddd M/d/yyyy"_s).toStdString();
+    c.customers = std::to_string(customerCount());
+    const auto clock = [](std::int64_t ms) { return i18n::timeText(QDateTime::fromMSecsSinceEpoch(ms).time()).toStdString(); };
+
+    // The morning's ticks: the weather as the cashier confirmed it (else the internet's now), each humidor.
+    const bool ticksToday = st.checklistDayId == s_->day.id;
+    std::vector<std::string> humidity;
+    for (const QString &name : humidorNames()) {
+        const std::string h = name.toStdString();
+        const std::string key = "humidor:" + h;
+        for (const auto &t : st.checklistTicks)
+            if (ticksToday && t.list == "opening" && t.task == key && !t.value.empty()) {
+                const QStringList v = QString::fromStdString(t.value).split(u'|');
+                humidity.push_back(h + "  " + v.value(0).toStdString() + "% / " + v.value(1).toStdString() + "   ·   "
+                                   + clock(t.at) + "   ·   " + initialsOf(t.by));
+            }
+    }
+    for (std::size_t i = 0; i < humidity.size(); ++i)
+        c.humidity += (i ? "      " : "") + humidity[i];
+    for (const auto &t : st.checklistTicks)
+        if (ticksToday && t.list == "opening" && t.task == "weather" && !t.value.empty())
+            c.weather = t.value;
+    if (c.weather.empty())
+        c.weather = s_->weatherNow;
+
+    // Day totals.
+    Money cards, mfr, bh, gcRedeemed, gcSold, deposit, overShort;
+    for (const Check &k : s_->closedToday) {
+        if (k.training)
+            continue;
+        for (const Payment &p : k.payments) {
+            if (p.kind == TenderKind::Card)
+                cards += p.amount;
+            else if (p.kind == TenderKind::GiftCard)
+                gcRedeemed += p.amount;
+            else if (p.kind == TenderKind::Coupon)
+                (QString::fromStdString(p.tenderName).contains(u"BH"_s, Qt::CaseInsensitive) ? bh : mfr) += p.amount;
+        }
+        for (const OrderLine &l : k.lines)
+            if (l.isGiftCard() && !l.voided)
+                gcSold += l.total();
+    }
+    for (const DrawerSession &d : s_->drawers) {
+        Money cash;
+        for (const Check &k : s_->closedToday)
+            if (k.drawerSession == d.id)
+                cash += cashIntoDrawer(k, rates);
+        const Money inDrawer = d.open() ? d.startingCash + cash + d.movementsTotal() : d.counted;
+        deposit += inDrawer - d.startingCash;
+        if (!d.open())
+            overShort += d.overShort();
+    }
+    const auto money = [&](Money m) { return format(m).toStdString(); };
+    c.totals = {{"Credit Cards", money(cards)},       {"Cash Deposit", money(deposit)},
+                {"Coupons (mfr)", money(mfr)},        {"BH Coupons", money(bh)},
+                {"GCards Redeemed", money(gcRedeemed)}, {"GCards Sold", money(gcSold)},
+                {"Over/Short", (overShort.cents() > 0 ? "+" : "") + money(overShort)}};
+    if (const Employee *u = user())
+        c.closedBy = initialsOf(u->name) + "  " + clock(now());
+
+    // Deliveries: every invoice received today; Paid "Yes" when a pay out from a drawer matches it (its amount,
+    // or its invoice number or vendor in the pay out's reason). Pay outs matching no invoice are listed too.
+    std::vector<const CashMovement *> payouts;
+    for (const DrawerSession &d : s_->drawers)
+        for (const CashMovement &m : d.movements)
+            if (m.kind == CashMovement::Kind::Payout && m.at >= s_->day.openedAt)
+                payouts.push_back(&m);
+    std::vector<bool> used(payouts.size(), false);
+    for (const recv::Receipt &r : s_->retailReceipts) {
+        if (r.historyOnly || r.at < s_->day.openedAt)
+            continue;
+        const std::int64_t cents = r.typedTotal >= 0 ? r.typedTotal : r.totals().total;
+        std::string paid;
+        for (std::size_t i = 0; i < payouts.size(); ++i) {
+            const QString why = QString::fromStdString(payouts[i]->reason);
+            const bool match = payouts[i]->amount.cents() == cents
+                               || (!r.invoice.empty() && why.contains(QString::fromStdString(r.invoice)))
+                               || (!r.vendorName.empty() && why.contains(QString::fromStdString(r.vendorName), Qt::CaseInsensitive));
+            if (!used[i] && match) {
+                used[i] = true;
+                paid = tr("Yes").toStdString();
+                break;
+            }
+        }
+        c.deliveries.push_back({{r.vendorName, r.invoice, money(Money::fromCents(cents)), paid}});
+    }
+    for (std::size_t i = 0; i < payouts.size(); ++i)
+        if (!used[i]) {
+            const CashMovement &m = *payouts[i];
+            const std::string what = !m.reason.empty() ? m.reason : !m.category.empty() ? m.category : tr("Paid out").toStdString();
+            c.deliveries.push_back({{what, "", money(m.amount), tr("Yes").toStdString()}});
+        }
+
+    // Tax-exempt sales, sales on account, purchases by staff (a staff discount, or the check's customer is
+    // one of the staff).
+    for (const Check &k : s_->closedToday) {
+        if (k.training)
+            continue;
+        const Totals t = k.totals(rates);
+        const std::string number = "#" + std::to_string(k.id);
+        if (!k.taxExempt.empty())
+            c.taxExempt.push_back({{k.customer.name.empty() ? k.taxExempt : k.customer.name, number, money(t.total)}});
+        Money onAccount;
+        for (const Payment &p : k.payments)
+            if (p.kind == TenderKind::HouseAccount)
+                onAccount += p.amount;
+        if (onAccount.cents() != 0) {
+            std::string who = k.customer.name;
+            for (const Payment &p : k.payments)
+                if (p.kind == TenderKind::HouseAccount && who.empty())
+                    for (const CustomerRecord &r : s_->customers)
+                        if (r.id == p.reference)
+                            who = r.name;
+            c.onAccount.push_back({{who, number, money(onAccount)}});
+        }
+        std::string staff;
+        for (const Payment &p : k.payments)
+            if (p.staffMeal)
+                staff = !p.reference.empty() ? p.reference : p.takenByName;
+        if (staff.empty() && !k.customer.name.empty())
+            for (const Employee &e : s_->employees)
+                if (QString::fromStdString(e.name).compare(QString::fromStdString(k.customer.name), Qt::CaseInsensitive) == 0)
+                    staff = e.name;
+        if (!staff.empty()) {
+            for (const Employee &e : s_->employees)   // who ate: an id or a name
+                if (e.id == staff)
+                    staff = e.name;
+            c.employeeSales.push_back({{initialsOf(staff) + "  ·  " + tr("check %1").arg(QString::fromStdString(number)).toStdString(),
+                                        money(t.total)}});
+        }
+    }
+
+    // Separate deposits, with their own total.
+    Money depTotal;
+    if (st.separateDepositDayId == s_->day.id)
+        for (const auto &d : st.separateDeposits) {
+            const std::string kind = (d.type == "house" ? tr("House pmt") : tr("Cig promo")).toStdString();
+            c.deposits.push_back({{kind + " · " + d.from + (d.checkNumber.empty() ? "" : " #" + d.checkNumber), money(d.amount)}});
+            depTotal += d.amount;
+        }
+    c.depositsTotal = money(depTotal);
+
+    for (const char *w : {QT_TR_NOOP("Daily Sales Reconciliation"), QT_TR_NOOP("Weather"), QT_TR_NOOP("Deliveries"), QT_TR_NOOP("Vendor"), QT_TR_NOOP("Invoice #"), QT_TR_NOOP("Amount"), QT_TR_NOOP("Paid"),
+                          QT_TR_NOOP("Tax-exempt sales"), QT_TR_NOOP("Customer"), QT_TR_NOOP("Check #"), QT_TR_NOOP("Sales on account"), QT_TR_NOOP("Account"), QT_TR_NOOP("None to report"),
+                          QT_TR_NOOP("DAY TOTALS"), QT_TR_NOOP("Customers"), QT_TR_NOOP("Credit Cards"), QT_TR_NOOP("Cash Deposit"), QT_TR_NOOP("Coupons (mfr)"), QT_TR_NOOP("BH Coupons"),
+                          QT_TR_NOOP("GCards Redeemed"), QT_TR_NOOP("GCards Sold"), QT_TR_NOOP("Over/Short"), QT_TR_NOOP("Closed by"), QT_TR_NOOP("SEPARATE DEPOSITS"),
+                          QT_TR_NOOP("(not in the Cash Deposit)"), QT_TR_NOOP("Total"), QT_TR_NOOP("EMPLOYEE SALES"), QT_TR_NOOP("Humidity / TDS (morning):"), QT_TR_NOOP("Not entered")})
+        c.words[w] = tr(w).toStdString();
+    return c;
+}
+
 void PosService::archiveEndOfDay()
 {
     if (s_->archiveDir.isEmpty() || s_->archiveDb.isEmpty())
@@ -84,9 +259,23 @@ void PosService::archiveEndOfDay()
     std::vector<Report> summary;
     for (const QString &id : endOfDaySummaryIds(s_->settings.eodReports))
         summary.push_back(buildReport(id));
+    // The cover sheet first, when the store has one (Store Settings > EOD Cover Page: its name).
+    std::optional<CoverSheet> cover;
+    if (!s_->settings.coverName.empty())
+        cover = coverSheet();
     const QByteArray pdf = s_->printer ? s_->printer->endOfDayPdf(s_->settings, summary, exceptionTickets(), s_->day.id,
-                                                                  s_->day.openedAt)
+                                                                  s_->day.openedAt, cover ? &*cover : nullptr)
                                        : QByteArray();
+    if (cover && s_->printer && s_->settings.coverPrint) {
+        const PrinterConfig *p = s_->settings.printer(s_->settings.coverPrinter);
+        const QByteArray one = s_->printer->coverPdf(*cover);
+        if (!p || p->effectiveFormat() != "pdf")
+            emit notice(tr("The cover sheet was not printed: choose a full-page printer in Store Settings > EOD Cover Page."));
+        else if (one.isEmpty())
+            emit notice(tr("The cover sheet couldn't be made."));
+        else
+            s_->printer->printPdf(s_->settings, one, tr("Daily Sales Reconciliation"), p->id);
+    }
     QString error;
     std::optional<eod::Entry> kept;
     if (!pdf.isEmpty())

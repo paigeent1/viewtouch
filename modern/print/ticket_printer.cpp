@@ -6,6 +6,7 @@
 #include "app/pos_session.hh"
 #include "print/raster.hh"
 #include "print/ticket_image.hh"
+#include "print/cover_sheet.hh"
 #include "print/day_summary.hh"
 
 #include <algorithm>
@@ -310,7 +311,7 @@ std::vector<QImage> TicketPrinter::exceptionPictures(const PosSettings &settings
 
 QByteArray TicketPrinter::endOfDayPdf(const PosSettings &settings, const std::vector<Report> &summary,
                                       const std::vector<ExceptionTicket> &tickets, std::int64_t dayId,
-                                      std::int64_t dayOpenedAt)
+                                      std::int64_t dayOpenedAt, const core::CoverSheet *cover)
 {
     const i18n::Scope language(i18n::printLanguage(QString::fromStdString(settings.language)));
     const std::vector<QImage> pictures = exceptionPictures(settings, tickets);
@@ -318,7 +319,17 @@ QByteArray TicketPrinter::endOfDayPdf(const PosSettings &settings, const std::ve
     const QString heading = QString::fromStdString(settings.storeName) + u" · End of day %1 (day %2)"_s.arg(date).arg(dayId);
     QByteArray bytes;
     QBuffer out(&bytes);
-    if (!out.open(QIODevice::WriteOnly) || !writeDaySummaryPdf(&out, heading, summary, pictures))
+    if (!out.open(QIODevice::WriteOnly) || !writeDaySummaryPdf(&out, heading, summary, pictures, cover))
+        return {};
+    out.close();
+    return bytes;
+}
+
+QByteArray TicketPrinter::coverPdf(const core::CoverSheet &cover)
+{
+    QByteArray bytes;
+    QBuffer out(&bytes);
+    if (!out.open(QIODevice::WriteOnly) || !writeCoverPdf(&out, cover))
         return {};
     out.close();
     return bytes;

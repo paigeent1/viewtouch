@@ -4,6 +4,7 @@
 #endif
 #pragma once
 
+#include "core/cover_sheet.hh"
 #include "core/check.hh"
 #include "core/id_card.hh"
 #include "core/customer.hh"
@@ -141,12 +142,16 @@ public:
     };
     // End of Day: the day's summary as a PDF (`summary`: the reports in order, then the exception
     // tickets as pictures). Empty: none can be made here. PosService keeps it in the End of Day archive.
+    // `cover`: the End of Day cover sheet, page 1 (owner 2026-12-21).
     virtual QByteArray endOfDayPdf(const core::PosSettings &, const std::vector<core::Report> &,
-                                   const std::vector<ExceptionTicket> &, std::int64_t dayId, std::int64_t dayOpenedAt)
+                                   const std::vector<ExceptionTicket> &, std::int64_t dayId, std::int64_t dayOpenedAt,
+                                   const core::CoverSheet *cover = nullptr)
     {
-        (void)dayId; (void)dayOpenedAt;
+        (void)dayId; (void)dayOpenedAt; (void)cover;
         return {};
     }
+    // The cover sheet by itself, one landscape page (printed at End of Day on the cover sheet's printer).
+    virtual QByteArray coverPdf(const core::CoverSheet &) { return {}; }
     // A PDF on a full-page printer (a printer whose format is "pdf": a CUPS queue).
     virtual void printPdf(const core::PosSettings &, const QByteArray &pdf, const QString &title, const std::string &printerId)
     {
@@ -1641,6 +1646,11 @@ public:
     const core::PosSettings::ChecklistTick *checklistTick(const QString &list, const std::string &task) const;
     bool tickChecklistValue(const QString &list, int index, const QString &value);
     bool saveHumidorReadings(const QVariantList &readings);
+    bool addSeparateDeposit(const QString &type, const QString &from, const QString &checkNumber, const QString &amount);
+    bool removeSeparateDeposit(qint64 id);
+    QVariantList separateDepositList() const;
+    core::CoverSheet coverSheet() const;
+    std::vector<core::PosSettings::SeparateDeposit> &separateDepositsToday() const;
     static bool humidorReading(const QString &value);
     bool setChecklistTick(const QString &list, const std::string &task, std::optional<std::string> value);
     core::Report checklistReport(const core::ReportContext &ctx) const;

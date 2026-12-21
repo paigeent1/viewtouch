@@ -315,3 +315,59 @@ TEST_CASE("Opening tasks: today's weather and each humidor's Humidity and TDS, r
     REQUIRE_FALSE(back.checklistTicks.empty());
     CHECK(back.checklistTicks.back().value == "69|1.003");
 }
+
+TEST_CASE("Separate deposits: a manager writes down house payments and cig promos for the cover sheet",
+          "[cover][deposits]")
+{
+    // Owner 2026-12-21: banked apart from the day's cash, with their own total on the End of Day cover sheet.
+    PosService pos(test::seedPosData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    CHECK_FALSE(pos.addSeparateDeposit(u"other"_s, u"Smith"_s, u"1042"_s, u"120"_s));   // not a kind
+    CHECK_FALSE(pos.addSeparateDeposit(u"house"_s, u" "_s, u"1042"_s, u"120"_s));      // from no one
+    CHECK_FALSE(pos.addSeparateDeposit(u"house"_s, u"Smith"_s, u"1042"_s, u"abc"_s));  // not an amount
+    REQUIRE(pos.addSeparateDeposit(u"house"_s, u"Smith"_s, u"1042"_s, u"$120.00"_s));
+    REQUIRE(pos.addSeparateDeposit(u"promo"_s, u"Altria"_s, u"88213"_s, u"214.50"_s));
+    QVariantList list = pos.dayInfo()[u"separateDeposits"_s].toList();
+    REQUIRE(list.size() == 2);
+    CHECK(list[0].toMap()[u"from"_s].toString() == u"Smith"_s);
+    CHECK(list[1].toMap()[u"type"_s].toString() == u"promo"_s);
+    CHECK(pos.shared()->settings.separateDeposits[1].amount.cents() == 21450);
+
+    REQUIRE(pos.removeSeparateDeposit(list[0].toMap()[u"id"_s].toLongLong()));
+    CHECK(pos.dayInfo()[u"separateDeposits"_s].toList().size() == 1);
+    CHECK_FALSE(pos.removeSeparateDeposit(999));
+
+    const core::PosSettings back = app::settingsFromJson(app::toJson(pos.shared()->settings));
+    REQUIRE(back.separateDeposits.size() == 1);
+    CHECK(back.separateDeposits[0].from == "Altria");
+    CHECK(back.separateDeposits[0].amount.cents() == 21450);
+}
+
+TEST_CASE("The End of Day cover sheet: today's totals, deposits, the morning's humidity and the weather",
+          "[cover][eod]")
+{
+    PosService pos(test::seedPosData(), nullptr);
+    pos.shared()->settings.coverName = "DANBURY";
+    pos.shared()->settings.humidors = "Danbury";
+    pos.shared()->weatherNow = "45°F Partly Cloudy";
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.saveHumidorReadings(
+        {QVariantMap{{u"humidor"_s, u"Danbury"_s}, {u"humidity"_s, u"69"_s}, {u"tds"_s, u"1.003"_s}}}));
+    REQUIRE(pos.addSeparateDeposit(u"promo"_s, u"Altria"_s, u"88213"_s, u"214.50"_s));
+
+    const core::CoverSheet c = pos.coverSheet();
+    CHECK(c.store == "DANBURY");
+    CHECK(c.weather == "45°F Partly Cloudy");   // not confirmed yet: the internet's
+    CHECK(c.humidity.find("Danbury  69% / 1.003") != std::string::npos);
+    REQUIRE(c.totals.size() == 7);
+    CHECK(c.totals[0].first == "Credit Cards");
+    CHECK(c.totals[1].first == "Cash Deposit");
+    CHECK(c.totals[6].first == "Over/Short");
+    REQUIRE(c.deposits.size() == 1);
+    CHECK(c.deposits[0].cells[0].find("Altria #88213") != std::string::npos);
+    CHECK(c.depositsTotal.find("214.50") != std::string::npos);
+    CHECK_FALSE(c.closedBy.empty());
+
+    REQUIRE(pos.tickChecklistValue(u"opening"_s, 0, u"45°F Partly Cloudy, windy"_s));
+    CHECK(pos.coverSheet().weather == "45°F Partly Cloudy, windy");   // as the cashier confirmed it
+}

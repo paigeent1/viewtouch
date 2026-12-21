@@ -1,11 +1,14 @@
 #include "print/day_summary.hh"
 
+#include "print/cover_sheet.hh"
+
 #include <QDateTime>
 #include <QFont>
 #include <QFontMetrics>
 #include <QImage>
 #include <QPageSize>
 #include <QPainter>
+#include <QPageLayout>
 #include <QPdfWriter>
 
 #include <algorithm>
@@ -26,16 +29,27 @@ QString q(const std::string &s) { return QString::fromStdString(s); }
 } // namespace
 
 bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vector<core::Report> &reports,
-                        const std::vector<QImage> &ticketPictures)
+                        const std::vector<QImage> &ticketPictures, const core::CoverSheet *cover)
 {
     QPdfWriter pdf(out);
     pdf.setPageSize(QPageSize(QPageSize::Letter));
+    const QPageLayout portrait = pdf.pageLayout();
+    if (cover)   // page 1: the cover sheet, landscape (owner 2026-12-21)
+        pdf.setPageLayout(QPageLayout(QPageSize(QPageSize::Letter), QPageLayout::Landscape, QMarginsF()));
     pdf.setResolution(150);
     pdf.setTitle(heading);
     pdf.setCreator(u"ViewTouch"_s);
     QPainter p;
     if (!p.begin(&pdf))
         return false;
+    if (cover) {
+        p.save();
+        p.scale(150.0 / kCoverDpi, 150.0 / kCoverDpi);
+        drawCoverSheet(p, *cover);
+        p.restore();
+        pdf.setPageLayout(portrait);
+        pdf.newPage();
+    }
     const int margin = 90;   // top and bottom: 0.6 in at 150 dpi
     const int side = 45;     // left and right: 0.3 in (owner 2026-12-18: narrower, more room for columns)
     const int width = pdf.width() - 2 * side;
