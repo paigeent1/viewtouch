@@ -1749,11 +1749,12 @@ std::vector<PosPrinter::ExceptionTicket> PosService::exceptionTickets() const
     std::vector<PosPrinter::ExceptionTicket> out;
     // Checks with something an employee did: voids, error corrects, their discounts and comps,
     // payments or discounts taken back, reopened, item returns and refunds (owner 2026-12-16: a return was
-    // in the Exceptions report but had no ticket). Coupons and rewards are the system's.
+    // in the Exceptions report but had no ticket), IDs typed by hand or refused. Coupons and rewards are the system's.
     static const std::vector<std::pair<std::string, std::string>> kinds = {
         {"void", "void"}, {"errorCorrect", "error correct"}, {"discount", "discount"},
         {"undiscount", "discount taken back"}, {"unpay", "payment taken back"}, {"reopen", "reopened"},
-        {"taxExempt", "tax exempt"}, {"itemReturn", "item return"}, {"refund", "refund"}};
+        {"taxExempt", "tax exempt"}, {"itemReturn", "item return"}, {"refund", "refund"},
+        {"ageHand", "ID date of birth typed"}, {"ageRefused", "ID refused"}};   // owner 2026-12-21
     std::vector<const Check *> checks;
     for (const Check &c : s_->closedToday)
         checks.push_back(&c);

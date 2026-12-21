@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-21 12:05 ET — Bob (Claude) — End of Day exceptions: IDs checked by hand and IDs refused
+- **What:** Server: changed. core/report.cpp exceptionsReport (the Exceptions report in the End of Day PDF and on Reports): new sections 'IDs checked by hand (date of birth typed)' (event ageHand) and 'IDs refused' (ageRefused), by employee, times only. app/pos_day.cpp exceptionTickets: those checks get an exception ticket ('ID date of birth typed', 'ID refused'). The Exceptions screen already listed them; the report and tickets didn't. test_customers.
+- **Why:** Kevin 2026-12-21: 'ID manual date is not getting put into EOD exceptions'. Verified in the code: exceptionsReport's kinds and exceptionTickets' kinds had no ageHand/ageRefused; the 12-20 EOD PDF's Exceptions had only discounts.
+- **Files:** (none)
+
 ### 2026-12-19 12:54 ET — Bob (Claude) — Gross Profit: ViewTouch's own numbers with GP $; End of Day PDF side margins and headings
 - **What:** Server: changed. core/legacy_sales.cpp gpByDepartment (report 'gp', today's and the End of Day PDF's): columns Department, Units, Retail, Discount, Cost, Buydowns, GP $, GP %, No-cost sales. GP $ = Retail + Discount - Cost - Buydowns on the lines with a cost; GP % over Retail + Discount on those lines; no-cost lines (open rings) shown in No-cost sales, left out of both. No ILSA wording; the 'GP% as ILSA' and 'Adj. cost' columns are gone. The ILSA history reports (ilsa-*) keep their ILSA columns. print/day_summary.cpp: left/right margins 0.3 in (was 0.6; top/bottom unchanged); a column is never narrower than its heading's longest word, and a wrapped heading's row is as tall as its tallest heading (was a fixed two lines: 'Units' clipped, 'Retail' and 'Discount' ran together, three-line headings cut off). test_checks.
 - **Why:** Kevin 2026-12-19 with a picture of the GP table: 'decrease left and right margins. fix truncated text and add a gp $ column. remove ILSA ref and use native vt numbers since we are syncing'.

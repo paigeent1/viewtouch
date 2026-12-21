@@ -768,6 +768,18 @@ TEST_CASE("ID checks: alcohol asks for the ID; a scan of the license lets it in,
     REQUIRE(pos.verifyAgeHand(mmddyyyy(25)));
     CHECK(pos.currentCheck()->ageHow == "hand");
     CHECK(pos.lines().size() == 1);
+    // In the End of Day exceptions: the Exceptions report and an exception ticket (owner 2026-12-21).
+    {
+        const std::int64_t typed = pos.currentCheck()->id;
+        bool section = false;
+        for (const QVariant &row : pos.report(u"exceptions"_s)[u"rows"_s].toList())
+            section = section || row.toMap()[u"cells"_s].toStringList().value(0).startsWith(u"IDs checked by hand"_s);
+        CHECK(section);
+        bool ticket = false;
+        for (const auto &t : pos.exceptionTickets())
+            ticket = ticket || (t.check && t.check->id == typed && t.title.find("ID date of birth typed") != std::string::npos);
+        CHECK(ticket);
+    }
 
     // Not an alcohol check store: no ask.
     pos.shared()->settings.idCheckAlcohol = false;

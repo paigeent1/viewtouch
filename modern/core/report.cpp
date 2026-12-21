@@ -1170,6 +1170,9 @@ Report exceptionsReport(const std::vector<const Check *> &checks, const std::vec
         {"Reopened checks", {"reopen"}, true},
         {"Cancelled sales", {"cancel"}, true},
         {"Tax exempt sales (tax not charged)", {"taxExempt"}, true},
+        // ID checks that weren't a scan (owner 2026-12-21: weren't in the End of Day exceptions).
+        {"IDs checked by hand (date of birth typed)", {"ageHand"}, false},
+        {"IDs refused", {"ageRefused"}, false},
         {"Moved, transferred or merged", {"move", "transfer", "merge"}, false},
     };
     struct Big { Money amount; std::string what; const Check *check; std::string who; };
@@ -1352,6 +1355,8 @@ std::string exceptionReportSection(const std::string &type)
         {"cancel", "Cancelled sales"},
         {"noSale", "Drawer opened with no sale"},
         {"taxExempt", "Tax exempt sales (tax not charged)"},
+        {"ageHand", "IDs checked by hand (date of birth typed)"},
+        {"ageRefused", "IDs refused"},
     };
     const auto it = sections.find(type);
     return it == sections.end() ? std::string() : it->second;
