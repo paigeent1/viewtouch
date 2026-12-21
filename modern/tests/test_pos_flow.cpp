@@ -3547,6 +3547,13 @@ TEST_CASE("UI: ready-made layouts for each screen, and page files", "[flow][ui][
     CHECK(rectOf(u"settle"_s, u"payment"_s) == QRect(16, 152, 900, 912));
     CHECK(rectOf(u"settle"_s, u"tender-bh-coupon"_s).isValid());
     CHECK(rectOf(u"settle"_s, u"ask-tip"_s).isValid());
+    {   // CASH pays and closes in one touch (the receipt as the terminal says); BH COUPON is $2.50.
+        const vt::layout::Page *pay = s.c.editor()->editor().layout().page(u"settle"_s);
+        REQUIRE(pay);
+        REQUIRE(pay->zone(u"tender-cash"_s)->actions.size() == 2);
+        CHECK(pay->zone(u"tender-cash"_s)->actions[1].str(u"name") == u"closeCheck"_s);
+        CHECK(pay->zone(u"tender-bh-coupon"_s)->actions[0].data.value(u"amount").toInteger() == 250);
+    }
     REQUIRE(s.c.leaveEditMode(false));
 
     // The gallery on the Tables page: Buttons left.

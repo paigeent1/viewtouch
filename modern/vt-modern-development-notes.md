@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-21 18:22 ET — Bob (Claude) — Retail checkout: CASH and Credit Card close the sale; BH COUPON $2.50
+- **What:** In the Retail checkout arrangement, CASH and Credit Card run the payment then Close Check (the chain stops if money is still owed); BH COUPON takes a fixed 250 ($2.50), as the owner set BHDAN's button.
+- **Why:** Owner 2026-12-21: one touch on Cash/Credit should pay, print the receipt and stay signed in; BH coupon set to 250.
+- **Files:** (none)
+
 ### 2026-12-21 17:08 ET — Bob (Claude) — Pay screen: Retail checkout layout
 - **What:** New settle arrangement 'Retail checkout' (seed/layouts/settle.json): sale window same size as Payment types on top (900x912), keypad 600x760 (keys about twice as big), big CASH and Credit Card at right, BH COUPON / MFR COUPON, Total Sale $ Off / % Off, Ask Guest for Tip kept, Print/Undo/Close under the keypad, less-used buttons across the top. PosService::tender also finds a payment type by its name (the coupon buttons name BH COUPON / MFR COUPON).
 - **Why:** Owner 2026-12-21: VT's pay screen laid out for retail checkout like ILSA's subtotal screen; bigger number keys, purchase window unchanged; mockup approved with Ask Guest for Tip kept.

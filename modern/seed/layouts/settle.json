@@ -2197,6 +2197,10 @@
             {
               "type": "tender",
               "tender": "cash"
+            },
+            {
+              "type": "command",
+              "name": "closeCheck"
             }
           ],
           "style": {
@@ -2221,6 +2225,10 @@
             {
               "type": "tender",
               "tender": "credit"
+            },
+            {
+              "type": "command",
+              "name": "closeCheck"
             }
           ],
           "style": {
@@ -2244,7 +2252,8 @@
           "actions": [
             {
               "type": "tender",
-              "tender": "BH COUPON"
+              "tender": "BH COUPON",
+              "amount": 250
             }
           ],
           "style": {
