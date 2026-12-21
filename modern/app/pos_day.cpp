@@ -825,7 +825,23 @@ DrawerSession &PosService::startTerminalDrawer(Money till, Money change, const s
 
 // --- Open the store (PosSettings::bankBeforeSales, owner 2026-11-28) -------------------
 
+// Before the first sale: the drawer (Bank the drawer before the first sale), then each humidor's morning
+// Humidity and TDS (owner 2026-12-21: required, on every screen; they print on the End of Day cover sheet).
 QVariantMap PosService::openingInfo() const
+{
+    QVariantMap out = openingBankInfo();
+    if (!out.value(u"ask"_s).toString().isEmpty() || !user() || trainingOn_ || selfOrder_)
+        return out;
+    const QStringList humidors = humidorsToRead();
+    if (humidors.isEmpty())
+        return out;
+    out[u"ask"_s] = u"humidor"_s;
+    out[u"humidors"_s] = humidors;
+    out[u"who"_s] = userName();
+    return out;
+}
+
+QVariantMap PosService::openingBankInfo() const
 {
     const auto amount = [&](std::int64_t cents) {
         return cents % 100 ? QString::number(double(cents) / 100.0, 'f', 2) : QString::number(cents / 100);

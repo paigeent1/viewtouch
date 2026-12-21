@@ -3,6 +3,7 @@
 #include "pos_fixture.hh"
 #include "qt_catch.hh"
 #include "core/report.hh"
+#include "app/pos_json.hh"
 
 #include <algorithm>
 
@@ -267,4 +268,50 @@ TEST_CASE("The drawer screen keeps offering Close the Day once every drawer is c
     REQUIRE(pos.loginWithPin(u"2222"_s));
     REQUIRE(pos.startDay(kTill, kChange));
     CHECK_FALSE(pos.drawerInfo().value(u"dayToClose"_s).toBool());   // a drawer is open
+}
+
+TEST_CASE("Opening tasks: today's weather and each humidor's Humidity and TDS, required before sales",
+          "[opening][checklists][cover]")
+{
+    // Owner 2026-12-21: for the End of Day cover sheet.
+    PosService pos(test::seedPosData(), nullptr);
+    pos.shared()->settings.coverName = "DANBURY";
+    pos.shared()->settings.humidors = "Danbury";
+    pos.shared()->weatherNow = "45°F Partly Cloudy";
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+
+    QVariantList opening = pos.checklists()[u"opening"_s].toList();
+    REQUIRE(opening.size() >= 2);
+    CHECK(opening[0].toMap()[u"kind"_s].toString() == u"weather"_s);
+    CHECK(opening[0].toMap()[u"suggest"_s].toString() == u"45°F Partly Cloudy"_s);
+    CHECK(opening[1].toMap()[u"kind"_s].toString() == u"humidor"_s);
+    CHECK(opening[1].toMap()[u"humidor"_s].toString() == u"Danbury"_s);
+
+    // Not typed in yet: asked before the first sale.
+    QVariantMap ask = pos.openingInfo();
+    CHECK(ask[u"ask"_s].toString() == u"humidor"_s);
+    CHECK(ask[u"humidors"_s].toStringList() == QStringList{u"Danbury"_s});
+    CHECK_FALSE(pos.tickChecklist(u"opening"_s, 1));   // a value task: typed in, not just touched
+    CHECK_FALSE(pos.saveHumidorReadings({QVariantMap{{u"humidor"_s, u"Danbury"_s}, {u"humidity"_s, u"69"_s}}}));   // no TDS
+    REQUIRE(pos.saveHumidorReadings(
+        {QVariantMap{{u"humidor"_s, u"Danbury"_s}, {u"humidity"_s, u"69%"_s}, {u"tds"_s, u"1.003"_s}}}));
+    CHECK(pos.openingInfo()[u"ask"_s].toString().isEmpty());
+    opening = pos.checklists()[u"opening"_s].toList();
+    CHECK(opening[1].toMap()[u"done"_s].toBool());
+    CHECK(opening[1].toMap()[u"humidity"_s].toString() == u"69"_s);
+    CHECK(opening[1].toMap()[u"tds"_s].toString() == u"1.003"_s);
+
+    // The weather: confirmed as the internet has it, or changed.
+    REQUIRE(pos.tickChecklistValue(u"opening"_s, 0, u"45°F Partly Cloudy, windy"_s));
+    CHECK(pos.checklists()[u"opening"_s].toList()[0].toMap()[u"value"_s].toString() == u"45°F Partly Cloudy, windy"_s);
+    REQUIRE(pos.tickChecklistValue(u"opening"_s, 0, QString()));   // cleared: not done
+    CHECK_FALSE(pos.checklists()[u"opening"_s].toList()[0].toMap()[u"done"_s].toBool());
+    CHECK_FALSE(pos.tickChecklistValue(u"opening"_s, 1, u"wet|"_s));   // not a reading
+
+    // Kept with the settings (the ticks, their values, the cover page's settings).
+    const core::PosSettings back = app::settingsFromJson(app::toJson(pos.shared()->settings));
+    CHECK(back.coverName == "DANBURY");
+    CHECK(back.humidors == "Danbury");
+    REQUIRE_FALSE(back.checklistTicks.empty());
+    CHECK(back.checklistTicks.back().value == "69|1.003");
 }

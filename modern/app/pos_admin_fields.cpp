@@ -782,6 +782,24 @@ QVariantList PosService::adminFields(const QString &panel)
             field(u"askCardTerminalTotal"_s, tr("Ask for the card terminal's total at Close drawer"), u"bool"_s,
                   tr("While cards are run on a separate card terminal: Close drawer asks for its total (from its "
                      "batch report), and the count slip shows it beside the cards rung in ViewTouch, over or short.")),
+            field(u"coverName"_s, tr("Cover page: name at the top"), u"string"_s,
+                  tr("The End of Day cover sheet (Daily Sales Reconciliation, page 1 of the End of Day PDF, sized to "
+                     "show through a 10x13 window envelope): the big name at its top, such as DANBURY. Empty: no "
+                     "cover sheet.")),
+            with(field(u"coverPrinter"_s, tr("Cover page: printer"), u"enum"_s,
+                      tr("A letter-size printer of this store's (Store Settings > Printers), such as the back office's.")),
+                 u"options"_s, [this] {
+                     QVariantList o{QVariantMap{{u"value"_s, QString()}, {u"text"_s, tr("(none)")}}};
+                     for (const PrinterConfig &p : s_->settings.printers)
+                         o.append(QVariantMap{{u"value"_s, qs(p.id)}, {u"text"_s, qs(p.name)}});
+                     return o;
+                 }()),
+            field(u"coverPrint"_s, tr("Cover page: print it at End of Day"), u"bool"_s,
+                  tr("On: End of Day prints the cover sheet on that printer (landscape). It is in the End of Day PDF "
+                     "either way.")),
+            field(u"humidors"_s, tr("Humidors read each morning"), u"text"_s,
+                  tr("One a line (such as Danbury). Each is an Opening task: Humidity and TDS, typed in before the first "
+                     "sale; they print at the foot of the cover sheet.")),
             with(asRows(field(u"eodReports"_s, tr("Reports in the End of Day PDF"), u"text"_s,
                               tr("In this order, then the exception tickets. ▲ ▼ to move one, ✕ to leave it out. "
                                  "A report with nothing in it that day is skipped. Sales Summary and Deposit and "

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Fusion
 import QtQuick.Layouts
 
 // One of the day's checklists (props.list: "opening" or "closing"): touch a
@@ -83,11 +84,14 @@ Item {
                     }
                     Text {
                         Layout.fillWidth: true
-                        text: row.modelData.task
+                        // A task that records something shows what was typed (owner 2026-12-21).
+                        text: row.modelData.task + (!row.modelData.done || (row.modelData.kind ?? "") === "" ? ""
+                              : row.modelData.kind === "humidor" ? ":  " + row.modelData.humidity + "% / " + row.modelData.tds
+                              : ":  " + row.modelData.value)
                         color: row.modelData.done ? "#b8c0cc" : w.ink
                         font.family: w.face
                         font.pixelSize: w.unit
-                        font.strikeout: row.modelData.done
+                        font.strikeout: row.modelData.done && (row.modelData.kind ?? "") === ""
                         elide: Text.ElideRight
                     }
                     Text {
@@ -98,9 +102,94 @@ Item {
                         font.pixelSize: w.unit * 0.75
                     }
                 }
-                TapHandler { id: tap; onTapped: { if (TouchGuard.covered(point.scenePressPosition, parent)) return; w.pos.tickChecklist(w.list, row.index) } }
+                TapHandler { id: tap; onTapped: {
+                    if (TouchGuard.covered(point.scenePressPosition, parent)) return
+                    if ((row.modelData.kind ?? "") !== "") editor.open(row.index, row.modelData)
+                    else w.pos.tickChecklist(w.list, row.index)
+                } }
             }
         }
         Item { Layout.fillHeight: true }
+    }
+
+    // Typing in a task's value: the weather (filled in from the internet, to confirm or change) or a humidor's
+    // humidity and TDS. Clear it to make the task not done.
+    Rectangle {
+        id: editor
+        objectName: "checklistEditor"
+        anchors.fill: parent
+        visible: false
+        radius: 12
+        color: "#f0181c22"
+        property int index: -1
+        property string kind: ""
+        property string title: ""
+        function open(i, t) {
+            index = i
+            kind = t.kind
+            title = t.task
+            first.text = t.kind === "humidor" ? (t.humidity ?? "") : (t.done ? t.value : (t.suggest ?? ""))
+            second.text = t.kind === "humidor" ? (t.tds ?? "") : ""
+            visible = true
+            first.forceActiveFocus()
+        }
+        MouseArea { anchors.fill: parent }
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: w.unit
+            spacing: w.unit * 0.5
+            Text {
+                Layout.fillWidth: true
+                text: editor.title
+                color: "white"
+                font.pixelSize: w.unit * 1.1
+                font.bold: true
+                wrapMode: Text.WordWrap
+            }
+            TextField {
+                id: first
+                objectName: "checklistEditorFirst"
+                Layout.fillWidth: true
+                placeholderText: editor.kind === "humidor" ? qsTr("Humidity %") : qsTr("Weather")
+                inputMethodHints: editor.kind === "humidor" ? Qt.ImhFormattedNumbersOnly : Qt.ImhNone
+                font.pixelSize: w.unit
+            }
+            TextField {
+                id: second
+                objectName: "checklistEditorSecond"
+                visible: editor.kind === "humidor"
+                Layout.fillWidth: true
+                placeholderText: qsTr("TDS")
+                inputMethodHints: Qt.ImhFormattedNumbersOnly
+                font.pixelSize: w.unit
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: w.unit * 0.4
+                WidgetKey {
+                    objectName: "checklistEditorSave"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: w.unit * 2.4
+                    text: qsTr("Save")
+                    fontScale: 0.3
+                    onClicked: {
+                        const v = editor.kind === "humidor"
+                            ? (first.text.trim() === "" && second.text.trim() === "" ? "" : first.text.trim() + "|" + second.text.trim())
+                            : first.text.trim()
+                        w.pos.tickChecklistValue(w.list, editor.index, v)
+                        editor.visible = false
+                    }
+                }
+                WidgetKey {
+                    objectName: "checklistEditorCancel"
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: w.unit * 2.4
+                    text: qsTr("Cancel")
+                    fontScale: 0.3
+                    onClicked: editor.visible = false
+                }
+            }
+            Item { Layout.fillHeight: true }
+        }
     }
 }

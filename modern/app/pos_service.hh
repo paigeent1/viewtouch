@@ -361,6 +361,8 @@ public:
     QString imageFile(const QString &ref);
     // Texts a guest (set up by main when a texting service is configured).
     std::function<void(const QString &phone, const QString &message)> sendText;
+    // The weather now ("45°F Partly Cloudy"), kept fresh by main from the internet (the store's ZIP).
+    std::string weatherNow;
     // Stripe, on the store's computer (net/stripe_api.cpp, set by main): a
     // card reader's connection token, and refunds. Each answers once,
     // with an error text when it didn't work.
@@ -1378,8 +1380,9 @@ public:
     // the change fund (typed like 100.00), or, a manager, go on without a bank until signing out.
     bool startDay(const QVariantList &till, const QVariantList &change, qint64 otherCents = 0);   // how many of each bill and coin
     bool skipOpening();
-    // What Open the store shows here: {ask: "bank" | "wait" | "", till, change, ...}.
+    // What Open the store shows here: {ask: "bank" | "wait" | "humidor" | "", till, change, humidors...}.
     QVariantMap openingInfo() const;
+    QVariantMap openingBankInfo() const;
     // This person counts drawers blind (not seeing what should be there).
     bool blindCount() const;
     bool endOfDay();
@@ -1630,6 +1633,16 @@ public:
     static bool watchesEvent(const char *kind);
     QVariantMap checklists() const override;
     bool tickChecklist(const QString &list, int index);
+    // The day's checklists (Opening starts with the weather and the humidors when set; owner 2026-12-21).
+    struct ChecklistTask { std::string task, label, kind, humidor; };
+    std::vector<ChecklistTask> checklistTasks(const QString &list) const;
+    QStringList humidorNames() const;
+    QStringList humidorsToRead() const;
+    const core::PosSettings::ChecklistTick *checklistTick(const QString &list, const std::string &task) const;
+    bool tickChecklistValue(const QString &list, int index, const QString &value);
+    bool saveHumidorReadings(const QVariantList &readings);
+    static bool humidorReading(const QString &value);
+    bool setChecklistTick(const QString &list, const std::string &task, std::optional<std::string> value);
     core::Report checklistReport(const core::ReportContext &ctx) const;
     QVariantList closedChecks() const override;
     QVariantList staff() const override;

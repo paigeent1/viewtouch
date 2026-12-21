@@ -663,6 +663,8 @@ public:
     Q_INVOKABLE void timeClockTake(qint64 requestId) { invoke(QStringLiteral("timeClockTake"), {requestId}); }
     Q_INVOKABLE void timeClockCancelRequest(qint64 requestId) { invoke(QStringLiteral("timeClockCancelRequest"), {requestId}); }
     Q_INVOKABLE void tickChecklist(const QString &list, int index) { invoke(QStringLiteral("tickChecklist"), {list, index}); }
+    Q_INVOKABLE void tickChecklistValue(const QString &list, int index, const QString &value) { invoke(QStringLiteral("tickChecklistValue"), {list, index, value}); }
+    Q_INVOKABLE void saveHumidorReadings(const QVariantList &readings) { invoke(QStringLiteral("saveHumidorReadings"), {QVariant(readings)}); }
     Q_INVOKABLE void moveMenuItem(const QString &id, int by) { invoke(QStringLiteral("moveMenuItem"), {id, by}); }
     Q_INVOKABLE void addCustomColor(const QString &color) { invoke(QStringLiteral("addCustomColor"), {color}); }
     Q_INVOKABLE void setMenuItemColor(const QString &id, const QString &color) { invoke(QStringLiteral("setMenuItemColor"), {id, color}); }

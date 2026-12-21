@@ -1485,7 +1485,7 @@ QJsonObject toJson(const PosSettings &s)
         {u"serverId"_s, qs(s.serverId)},
         {u"checkoutNeedsClosedChecks"_s, s.checkoutNeedsClosedChecks},
         {u"blindDrawerCount"_s, s.blindDrawerCount},
-        {u"bankBeforeSales"_s, s.bankBeforeSales}, {u"askCardTerminalTotal"_s, s.askCardTerminalTotal}, {u"cardsOnStorePax"_s, s.cardsOnStorePax}, {u"eodReports"_s, qs(s.eodReports)}, {u"receivingSlip"_s, qs(s.receivingSlip)}, {u"openingTillCents"_s, qint64(s.openingTillCents)},
+        {u"bankBeforeSales"_s, s.bankBeforeSales}, {u"askCardTerminalTotal"_s, s.askCardTerminalTotal}, {u"cardsOnStorePax"_s, s.cardsOnStorePax}, {u"eodReports"_s, qs(s.eodReports)}, {u"coverName"_s, qs(s.coverName)}, {u"coverPrinter"_s, qs(s.coverPrinter)}, {u"coverPrint"_s, s.coverPrint}, {u"humidors"_s, qs(s.humidors)}, {u"receivingSlip"_s, qs(s.receivingSlip)}, {u"openingTillCents"_s, qint64(s.openingTillCents)},
         {u"openingChangeCents"_s, qint64(s.openingChangeCents)},
         {u"askReasons"_s, s.askReasons}, {u"stockCountShowsExpected"_s, s.stockCountShowsExpected},
         {u"targetFoodCostPercent"_s, s.targetFoodCostPercent},
@@ -1581,7 +1581,8 @@ QJsonObject toJson(const PosSettings &s)
         {u"checklistTicks"_s, [&] {
              QJsonArray a;
              for (const PosSettings::ChecklistTick &t : s.checklistTicks)
-                 a.append(QJsonObject{{u"list"_s, qs(t.list)}, {u"task"_s, qs(t.task)}, {u"by"_s, qs(t.by)}, {u"at"_s, qint64(t.at)}});
+                 a.append(QJsonObject{{u"list"_s, qs(t.list)}, {u"task"_s, qs(t.task)}, {u"by"_s, qs(t.by)}, {u"at"_s, qint64(t.at)},
+                                      {u"value"_s, qs(t.value)}});
              return a;
          }()},
         {u"staffRequests"_s, [&] {
@@ -1819,6 +1820,10 @@ PosSettings settingsFromJson(const QJsonObject &o)
     s.askCardTerminalTotal = o.value(u"askCardTerminalTotal").toBool();
     s.cardsOnStorePax = o.value(u"cardsOnStorePax").toBool();
     s.eodReports = o.value(u"eodReports").toString().toStdString();
+    s.coverName = ss(o.value(u"coverName").toString());
+    s.coverPrinter = ss(o.value(u"coverPrinter").toString());
+    s.coverPrint = o.value(u"coverPrint").toBool();
+    s.humidors = ss(o.value(u"humidors").toString());
     s.receivingSlip = ss(o.value(u"receivingSlip").toString());
     s.openingTillCents = std::clamp<qint64>(o.value(u"openingTillCents").toInteger(0), 0, 10'000'000);
     s.openingChangeCents = std::clamp<qint64>(o.value(u"openingChangeCents").toInteger(0), 0, 10'000'000);
@@ -1993,7 +1998,7 @@ PosSettings settingsFromJson(const QJsonObject &o)
     for (const QJsonValue &v : o.value(u"checklistTicks").toArray()) {
         const QJsonObject x = v.toObject();
         s.checklistTicks.push_back({ss(x.value(u"list").toString()), ss(x.value(u"task").toString()),
-                                    ss(x.value(u"by").toString()), i64(x.value(u"at"))});
+                                    ss(x.value(u"by").toString()), i64(x.value(u"at")), ss(x.value(u"value").toString())});
     }
     for (const QJsonValue &v : o.value(u"staffRequests").toArray()) {
         const QJsonObject x = v.toObject();

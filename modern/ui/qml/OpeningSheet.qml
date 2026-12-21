@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Fusion
 import QtQuick.Layouts
 
 // Open the store (Store Settings > Cash > Bank the drawer before the first sale; owner 2026-11-28).
@@ -82,6 +83,111 @@ Item {
                     }
                     WidgetKey {
                         objectName: "openingSignOut"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 56
+                        text: qsTr("Sign out")
+                        fontScale: 0.28
+                        onClicked: if (sheet.controller) sheet.controller.command("logout")
+                    }
+                }
+            }
+        }
+    }
+
+    // Each humidor's morning reading (Store Settings > EOD Cover Page > Humidors; owner 2026-12-21): required
+    // before the first sale, on every screen. It ticks the Opening tasks and prints on the End of Day cover sheet.
+    Rectangle {
+        id: humidorSheet
+        objectName: "openingHumidors"
+        anchors.fill: parent
+        visible: sheet.ask === "humidor"
+        color: "#ee0f1318"
+        MouseArea { anchors.fill: parent; hoverEnabled: true }   // touches stop here
+        property var readings: ({})
+        onVisibleChanged: if (visible) readings = ({})
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width * 0.94, 620)
+            height: humidorColumn.implicitHeight + 40
+            radius: 14
+            color: "#232933"
+            border.color: "#1f8a4c"
+            border.width: 2
+            ColumnLayout {
+                id: humidorColumn
+                anchors.fill: parent
+                anchors.margins: 20
+                spacing: 12
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: qsTr("Humidor readings")
+                    color: "white"
+                    font.pixelSize: 26
+                    font.bold: true
+                }
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Before the first sale: each humidor's humidity and TDS.")
+                    color: "#b8c0cc"
+                    font.pixelSize: 16
+                }
+                Repeater {
+                    model: sheet.info.humidors ?? []
+                    delegate: RowLayout {
+                        id: hrow
+                        required property string modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Text {
+                            Layout.fillWidth: true
+                            text: hrow.modelData
+                            color: "white"
+                            font.pixelSize: 20
+                            font.bold: true
+                            elide: Text.ElideRight
+                        }
+                        TextField {
+                            objectName: "humidity-" + hrow.index
+                            Layout.preferredWidth: 130
+                            placeholderText: qsTr("Humidity %")
+                            inputMethodHints: Qt.ImhFormattedNumbersOnly
+                            font.pixelSize: 20
+                            onTextChanged: { const r = humidorSheet.readings; r[hrow.modelData] = Object.assign({}, r[hrow.modelData] ?? {}, {humidity: text}); humidorSheet.readings = r }
+                        }
+                        TextField {
+                            objectName: "tds-" + hrow.index
+                            Layout.preferredWidth: 130
+                            placeholderText: qsTr("TDS")
+                            inputMethodHints: Qt.ImhFormattedNumbersOnly
+                            font.pixelSize: 20
+                            onTextChanged: { const r = humidorSheet.readings; r[hrow.modelData] = Object.assign({}, r[hrow.modelData] ?? {}, {tds: text}); humidorSheet.readings = r }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    WidgetKey {
+                        objectName: "openingHumidorsSave"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 56
+                        text: qsTr("Save")
+                        fontScale: 0.28
+                        onClicked: {
+                            const list = []
+                            for (const h of (sheet.info.humidors ?? [])) {
+                                const r = humidorSheet.readings[h] ?? {}
+                                list.push({humidor: h, humidity: r.humidity ?? "", tds: r.tds ?? ""})
+                            }
+                            sheet.pos.saveHumidorReadings(list)
+                        }
+                    }
+                    WidgetKey {
+                        objectName: "openingHumidorsSignOut"
                         Layout.fillWidth: true
                         Layout.preferredHeight: 56
                         text: qsTr("Sign out")

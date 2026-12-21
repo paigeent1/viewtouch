@@ -195,6 +195,8 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
         {u"timeClockTake"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.timeClockTake(a.value(0).toLongLong())); }},
         {u"timeClockCancelRequest"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.timeClockCancelRequest(a.value(0).toLongLong())); }},
         {u"tickChecklist"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.tickChecklist(a.value(0).toString(), a.value(1).toInt())); }},
+        {u"tickChecklistValue"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.tickChecklistValue(a.value(0).toString(), a.value(1).toInt(), a.value(2).toString())); }},
+        {u"saveHumidorReadings"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.saveHumidorReadings(a.value(0).toList())); }},
         {u"moveMenuItem"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.moveMenuItem(a.value(0).toString(), a.value(1).toInt())); }},
         {u"addCustomColor"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.addCustomColor(a.value(0).toString())); }},
         {u"setMenuItemColor"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.setMenuItemColor(a.value(0).toString(), a.value(1).toString())); }},

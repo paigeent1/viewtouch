@@ -441,6 +441,19 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             s_->settings.askCardTerminalTotal = record.value(u"askCardTerminalTotal"_s).toBool();
         if (record.contains(u"cardsOnStorePax"_s))
             s_->settings.cardsOnStorePax = record.value(u"cardsOnStorePax"_s).toBool();
+        if (record.contains(u"coverName"_s))
+            s_->settings.coverName = ss(record.value(u"coverName"_s).toString().trimmed());
+        if (record.contains(u"coverPrinter"_s))
+            s_->settings.coverPrinter = ss(record.value(u"coverPrinter"_s).toString());
+        if (record.contains(u"coverPrint"_s))
+            s_->settings.coverPrint = record.value(u"coverPrint"_s).toBool();
+        if (record.contains(u"humidors"_s)) {
+            QStringList names;
+            for (const QString &line : record.value(u"humidors"_s).toString().split(u'\n'))
+                if (const QString n = line.trimmed(); !n.isEmpty() && !names.contains(n))
+                    names << n;
+            s_->settings.humidors = ss(names.join(u'\n'));
+        }
         if (record.contains(u"eodReports"_s)) {
             // Only reports it knows, once each; the usual list is kept as empty (so new reports join it).
             const QStringList ids = PosService::endOfDaySummaryIds(record.value(u"eodReports"_s).toString().toStdString());

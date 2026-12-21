@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-21 13:37 ET — Bob (Claude) — EOD cover page, part 1: settings, weather and humidor Opening tasks
+- **What:** Tablet app: changed (OpeningSheet.qml humidor form; WidgetChecklist.qml types in a task's value). Server: changed. Store Settings > EOD Cover Page: coverName (name at the top; empty = no cover sheet), coverPrinter (a Printers id), coverPrint (print at End of Day), humidors (one a line). The Opening checklist now starts with 'Today's weather' (when coverName is set; touching it fills in the internet weather to confirm or change) and 'Humidity and TDS: <humidor>' per humidor; ticks keep a value (PosSettings::ChecklistTick::value; humidor 'humidity|tds'); ticks are keyed 'weather' / 'humidor:<name>' so the screen's language doesn't matter. openingInfo: after the drawer, ask 'humidor' until every humidor's reading is in (required before sales, every screen, no skip); saveHumidorReadings / tickChecklistValue commands. main.cpp: the weather (zippopotam + open-meteo, as the ribbon) every 20 min into PosShared::weatherNow. test_opening; i18n.
+- **Why:** Kevin 2026-12-21 handoff: the Daily Sales Reconciliation cover sheet for the window envelopes; he asked the weather and the humidity/TDS be daily (Opening) tasks, the humidors required before sales (and their readings the sheet's footer).
+- **Files:** (none)
+- **Next person must know:** Part 2: Separate Deposit screen. Part 3: the sheet itself (page 1 of the End of Day PDF, landscape, window margins 1.5in sides, 3/4in bottom, ~1/4in top; approved mockup in this chat) and printing it on coverPrinter at End of Day.
+
 ### 2026-12-21 12:05 ET — Bob (Claude) — End of Day exceptions: IDs checked by hand and IDs refused
 - **What:** Server: changed. core/report.cpp exceptionsReport (the Exceptions report in the End of Day PDF and on Reports): new sections 'IDs checked by hand (date of birth typed)' (event ageHand) and 'IDs refused' (ageRefused), by employee, times only. app/pos_day.cpp exceptionTickets: those checks get an exception ticket ('ID date of birth typed', 'ID refused'). The Exceptions screen already listed them; the report and tickets didn't. test_customers.
 - **Why:** Kevin 2026-12-21: 'ID manual date is not getting put into EOD exceptions'. Verified in the code: exceptionsReport's kinds and exceptionTickets' kinds had no ageHand/ageRefused; the 12-20 EOD PDF's Exceptions had only discounts.

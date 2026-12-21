@@ -41,6 +41,7 @@
 #include <QGuiApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <functional>
@@ -77,6 +78,7 @@ static void vtmLoadModuleQml(QQmlApplicationEngine& eng, const char* name) {
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QStorageInfo>
+#include <QRegularExpression>
 #include <QTimer>
 
 #ifdef Q_OS_UNIX
@@ -1749,6 +1751,56 @@ int runStore(const Args &cli, const Options &o)
         updateTimer.start();
         QTimer::singleShot(2 * 60 * 1000, &updateCheck, check);   // soon after starting
     }
+    // The weather (owner 2026-12-21: the Opening task "Today's weather" and the End of Day cover sheet): from
+    // the store's ZIP (Store Settings), every 20 minutes, the same services the screens' top ribbon uses.
+    QNetworkAccessManager weatherNet;
+    QTimer weatherTimer;
+    const auto fetchWeather = [shared, &weatherNet, &pos] {
+        QString zip = QString::fromStdString(shared->settings.storeZip).trimmed();
+        static const QRegularExpression five(u"\\b\\d{5}\\b"_s);
+        const QRegularExpressionMatch m = five.match(zip);
+        zip = m.hasMatch() ? m.captured(0) : u"06810"_s;
+        QNetworkRequest where(QUrl(u"https://api.zippopotam.us/us/"_s + zip));
+        where.setTransferTimeout(15000);
+        QNetworkReply *g = weatherNet.get(where);
+        QObject::connect(g, &QNetworkReply::finished, &pos, [g, shared, &weatherNet, &pos] {
+            g->deleteLater();
+            QString lat = u"41.3948"_s, lon = u"-73.4540"_s;
+            if (g->error() == QNetworkReply::NoError) {
+                const QJsonObject place = QJsonDocument::fromJson(g->readAll()).object().value(u"places"_s).toArray().at(0).toObject();
+                if (!place.value(u"latitude"_s).toString().isEmpty()) {
+                    lat = place.value(u"latitude"_s).toString();
+                    lon = place.value(u"longitude"_s).toString();
+                }
+            }
+            QNetworkRequest now(QUrl(u"https://api.open-meteo.com/v1/forecast?latitude="_s + lat + u"&longitude="_s + lon
+                                     + u"&current=temperature_2m,weather_code&temperature_unit=fahrenheit"_s));
+            now.setTransferTimeout(15000);
+            QNetworkReply *w = weatherNet.get(now);
+            QObject::connect(w, &QNetworkReply::finished, &pos, [w, shared] {
+                w->deleteLater();
+                if (w->error() != QNetworkReply::NoError)
+                    return;
+                const QJsonObject c = QJsonDocument::fromJson(w->readAll()).object().value(u"current"_s).toObject();
+                if (!c.contains(u"temperature_2m"_s))
+                    return;
+                const int k = c.value(u"weather_code"_s).toInt();
+                const QString sky = k == 0 ? u"Clear"_s : k <= 2 ? u"Partly Cloudy"_s : k == 3 ? u"Overcast"_s
+                                  : k <= 48 ? u"Fog"_s : k <= 57 ? u"Drizzle"_s : k <= 67 ? u"Rain"_s
+                                  : k <= 77 ? u"Snow"_s : k <= 82 ? u"Showers"_s : u"Storm"_s;
+                const std::string text = QString(u"%1°F %2"_s).arg(qRound(c.value(u"temperature_2m"_s).toDouble())).arg(sky).toStdString();
+                if (text != shared->weatherNow) {
+                    shared->weatherNow = text;
+                    emit shared->dayChanged();
+                }
+            });
+        });
+    };
+    weatherTimer.setInterval(20 * 60 * 1000);
+    QObject::connect(&weatherTimer, &QTimer::timeout, &weatherNet, fetchWeather);
+    weatherTimer.start();
+    QTimer::singleShot(20 * 1000, &weatherNet, fetchWeather);
+
     QNetworkAccessManager texting;
     // A text that couldn't go out (the network or the internet down) waits and
     // is tried again every minute, for a day; the texting service saying no

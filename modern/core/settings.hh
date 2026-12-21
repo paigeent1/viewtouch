@@ -382,6 +382,14 @@ struct PosSettings {
     bool cardsOnStorePax = false;
     // The End of Day PDF's reports, one id a line, in order (owner 2026-12-18). Empty: the usual list.
     std::string eodReports;
+    // The End of Day cover sheet (owner 2026-12-21): the "Daily Sales Reconciliation" sheet that shows through
+    // a window envelope, page 1 of the End of Day PDF. Its name at the top (DANBURY), the printer it prints
+    // on (a Printers id; empty: none), whether it prints at End of Day, and the humidors read each morning
+    // (one a line): each is an Opening task, Humidity and TDS, required before the first sale.
+    std::string coverName;
+    std::string coverPrinter;
+    bool coverPrint = false;
+    std::string humidors;
     // Receive retail (owner 2026-11-30): a slip when an invoice is received. "" none, "here" the receipt
     // printer of the screen it was received on (a tablet's too: Terminals), else a printer id.
     std::string receivingSlip;
@@ -718,6 +726,7 @@ struct PosSettings {
     struct ChecklistTick {
         std::string list, task, by;
         std::int64_t at = 0;
+        std::string value;   // a task that records something (owner 2026-12-21): the weather; "humidity|tds"
         bool operator==(const ChecklistTick &) const = default;
     };
     std::int64_t checklistDayId = 0;

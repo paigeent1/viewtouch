@@ -170,23 +170,77 @@ QVariantMap PosService::dashboardNow() const
 
 // --- opening and closing checklists ------------------------------------------------
 
-QVariantMap PosService::checklistsNow() const
+// The Opening list starts with tasks that record something (owner 2026-12-21, for the End of Day cover sheet):
+// today's weather (when the store has a cover sheet) and each humidor's Humidity and TDS (required before the
+// first sale). Then the store's own tasks. Each: {task (what a tick names: "weather", "humidor:Danbury", or the
+// task's own words), label (shown, in the screen's language), kind ("", "weather", "humidor"), humidor}.
+std::vector<PosService::ChecklistTask> PosService::checklistTasks(const QString &list) const
 {
     const PosSettings &st = s_->settings;
-    const bool today = st.checklistDayId == s_->day.id;
+    std::vector<ChecklistTask> out;
+    if (list == u"opening") {
+        if (!st.coverName.empty())
+            out.push_back({"weather", tr("Today's weather").toStdString(), "weather", {}});
+        for (const QString &h : humidorNames())
+            out.push_back({"humidor:" + h.toStdString(), tr("Humidity and TDS: %1").arg(h).toStdString(), "humidor",
+                           h.toStdString()});
+    }
+    for (const std::string &t : list == u"opening" ? st.openingChecklist : st.closingChecklist)
+        out.push_back({t, t, {}, {}});
+    return out;
+}
+
+QStringList PosService::humidorNames() const
+{
+    QStringList out;
+    for (const QString &line : qs(s_->settings.humidors).split(u'\n'))
+        if (const QString n = line.trimmed(); !n.isEmpty())
+            out << n;
+    return out;
+}
+
+const PosSettings::ChecklistTick *PosService::checklistTick(const QString &list, const std::string &task) const
+{
+    const PosSettings &st = s_->settings;
+    if (st.checklistDayId != s_->day.id)
+        return nullptr;
+    for (const PosSettings::ChecklistTick &t : st.checklistTicks)
+        if (qs(t.list) == list && t.task == task)
+            return &t;
+    return nullptr;
+}
+
+// Humidors with no reading yet today (asked before the first sale).
+QStringList PosService::humidorsToRead() const
+{
+    QStringList out;
+    for (const ChecklistTask &t : checklistTasks(u"opening"_s))
+        if (t.kind == "humidor" && !checklistTick(u"opening"_s, t.task))
+            out << qs(t.humidor);
+    return out;
+}
+
+QVariantMap PosService::checklistsNow() const
+{
     QVariantMap out;
-    for (const auto &[name, tasks] : {std::pair{u"opening"_s, &st.openingChecklist}, std::pair{u"closing"_s, &st.closingChecklist}}) {
+    for (const QString &name : {u"opening"_s, u"closing"_s}) {
         QVariantList list;
         int done = 0;
-        for (const std::string &task : *tasks) {
-            const PosSettings::ChecklistTick *tick = nullptr;
-            if (today)
-                for (const PosSettings::ChecklistTick &t : st.checklistTicks)
-                    if (qs(t.list) == name && t.task == task)
-                        tick = &t;
+        for (const ChecklistTask &task : checklistTasks(name)) {
+            const PosSettings::ChecklistTick *tick = checklistTick(name, task.task);
             done += tick ? 1 : 0;
-            list.append(QVariantMap{{u"task"_s, qs(task)}, {u"done"_s, tick != nullptr},
-                                    {u"by"_s, tick ? qs(tick->by) : QString()}, {u"at"_s, tick ? clock(tick->at) : QString()}});
+            QVariantMap row{{u"task"_s, qs(task.label)}, {u"done"_s, tick != nullptr},
+                            {u"by"_s, tick ? qs(tick->by) : QString()}, {u"at"_s, tick ? clock(tick->at) : QString()},
+                            {u"kind"_s, qs(task.kind)}, {u"value"_s, tick ? qs(tick->value) : QString()}};
+            if (task.kind == "weather")
+                row.insert(u"suggest"_s, qs(s_->weatherNow));   // the internet's, to confirm or change
+            if (task.kind == "humidor") {
+                row.insert(u"humidor"_s, qs(task.humidor));
+                const QStringList v = tick ? qs(tick->value).split(u'|') : QStringList{};
+                row.insert(u"humidity"_s, v.value(0));
+                row.insert(u"tds"_s, v.value(1));
+            }
+            list.append(row);
         }
         out.insert(name, list);
         out.insert(name + u"Done"_s, done);
@@ -198,20 +252,86 @@ bool PosService::tickChecklist(const QString &list, int index)
 {
     if (!user())
         return fail(tr("Log in first."));
-    PosSettings &st = s_->settings;
-    const std::vector<std::string> &tasks = list == u"opening" ? st.openingChecklist : st.closingChecklist;
+    const std::vector<ChecklistTask> tasks = checklistTasks(list);
     if ((list != u"opening" && list != u"closing") || index < 0 || index >= int(tasks.size()))
         return fail(tr("There is no such task."));
+    if (!tasks[index].kind.empty() && !checklistTick(list, tasks[index].task))
+        return fail(tr("Type it in first."));
+    return setChecklistTick(list, tasks[index].task, std::nullopt);
+}
+
+// A task that records something: the weather, or "humidity|tds". Empty: not done after all.
+bool PosService::tickChecklistValue(const QString &list, int index, const QString &value)
+{
+    if (!user())
+        return fail(tr("Log in first."));
+    const std::vector<ChecklistTask> tasks = checklistTasks(list);
+    if ((list != u"opening" && list != u"closing") || index < 0 || index >= int(tasks.size()))
+        return fail(tr("There is no such task."));
+    const ChecklistTask &task = tasks[index];
+    const QString v = value.trimmed();
+    if (task.kind == "humidor" && !v.isEmpty() && !humidorReading(v))
+        return fail(tr("Type the humidity (a percent, such as 69) and the TDS (such as 1.003)."));
+    return setChecklistTick(list, task.task, v.left(80).toStdString());
+}
+
+// "69|1.003" (or "69%|1.003"): humidity 0-100, TDS a number. The tick keeps it as typed, without the %.
+bool PosService::humidorReading(const QString &value)
+{
+    const QStringList v = value.split(u'|');
+    if (v.size() != 2)
+        return false;
+    bool okH = false, okT = false;
+    QString h = v[0].trimmed();
+    h.remove(u'%');
+    const double humidity = h.toDouble(&okH);
+    v[1].trimmed().toDouble(&okT);
+    return okH && okT && humidity >= 0 && humidity <= 100;
+}
+
+// The morning's readings from the Open the store sheet: [{humidor, humidity, tds}], every humidor asked.
+bool PosService::saveHumidorReadings(const QVariantList &readings)
+{
+    if (!user())
+        return fail(tr("Log in first."));
+    const std::vector<ChecklistTask> tasks = checklistTasks(u"opening"_s);
+    std::vector<std::pair<std::string, std::string>> ticks;
+    for (const QString &h : humidorsToRead()) {
+        QString value;
+        for (const QVariant &r : readings) {
+            const QVariantMap m = r.toMap();
+            if (m.value(u"humidor"_s).toString() == h) {
+                QString hum = m.value(u"humidity"_s).toString().trimmed();
+                hum.remove(u'%');
+                value = hum + u'|' + m.value(u"tds"_s).toString().trimmed();
+            }
+        }
+        if (!humidorReading(value))
+            return fail(tr("%1: type the humidity (a percent, such as 69) and the TDS (such as 1.003).").arg(h));
+        for (const ChecklistTask &t : tasks)
+            if (t.kind == "humidor" && qs(t.humidor) == h)
+                ticks.push_back({t.task, value.toStdString()});
+    }
+    for (const auto &[task, value] : ticks)
+        setChecklistTick(u"opening"_s, task, value);
+    return true;
+}
+
+bool PosService::setChecklistTick(const QString &list, const std::string &task, std::optional<std::string> value)
+{
+    PosSettings &st = s_->settings;
     if (st.checklistDayId != s_->day.id) {   // a new business day: a clean list
         st.checklistTicks.clear();
         st.checklistDayId = s_->day.id;
     }
-    const std::string &task = tasks[index];
     const auto it = std::ranges::find_if(st.checklistTicks, [&](const auto &t) { return qs(t.list) == list && t.task == task; });
-    if (it != st.checklistTicks.end())
-        st.checklistTicks.erase(it);   // touched again: not done after all
-    else
-        st.checklistTicks.push_back({ss(list), task, user()->name, now()});
+    const bool had = it != st.checklistTicks.end();
+    if (had)
+        st.checklistTicks.erase(it);
+    // A plain task touched again: not done after all. A value: typed again (empty: not done).
+    const bool tick = value ? !value->empty() : !had;
+    if (tick)
+        st.checklistTicks.push_back({ss(list), task, user()->name, now(), value.value_or(std::string())});
     s_->saveSettings();
     emit s_->dayChanged();
     return true;
@@ -232,7 +352,12 @@ Report PosService::checklistReport(const ReportContext &ctx) const
         r.section(title);
         for (const QVariant &v : tasks) {
             const QVariantMap t = v.toMap();
-            r.line({ss(t.value(u"task"_s).toString()), t.value(u"done"_s).toBool() ? ss(t.value(u"by"_s).toString()) : "NOT DONE",
+            QString task = t.value(u"task"_s).toString();
+            if (t.value(u"kind"_s).toString() == u"humidor" && t.value(u"done"_s).toBool())
+                task += u": "_s + t.value(u"humidity"_s).toString() + u"% / "_s + t.value(u"tds"_s).toString();
+            else if (!t.value(u"value"_s).toString().isEmpty())
+                task += u": "_s + t.value(u"value"_s).toString();
+            r.line({ss(task), t.value(u"done"_s).toBool() ? ss(t.value(u"by"_s).toString()) : "NOT DONE",
                     ss(t.value(u"at"_s).toString())});
         }
     }
