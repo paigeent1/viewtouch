@@ -161,8 +161,9 @@ Item {
                         TextField {
                             objectName: "tds-" + hrow.index
                             Layout.preferredWidth: 130
-                            placeholderText: qsTr("TDS")
-                            inputMethodHints: Qt.ImhFormattedNumbersOnly
+                            placeholderText: qsTr("TDS (3 digits)")
+                            maximumLength: 3
+                            inputMethodHints: Qt.ImhDigitsOnly
                             font.pixelSize: 20
                             onTextChanged: { const r = humidorSheet.readings; r[hrow.modelData] = Object.assign({}, r[hrow.modelData] ?? {}, {tds: text}); humidorSheet.readings = r }
                         }

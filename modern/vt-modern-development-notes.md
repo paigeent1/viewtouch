@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-21 15:25 ET — Bob (Claude) — TDS: a 3-digit whole number
+- **What:** humidorReading accepts TDS 100-999 only (regex); the TDS fields take 3 digits, digits keypad; hints and tests use 245.
+- **Why:** Owner 2026-12-21: TDS must be 3 digits (whole number).
+- **Files:** (none)
+
 ### 2026-12-21 14:17 ET — Bob (Claude) — Fix build: cover parameter shadowed the heading font
 - **What:** writeDaySummaryPdf's cover parameter renamed coverSheet (it clashed with the local QFont cover).
 - **Why:** Builds ce1664ef and e91dc901 failed to compile.

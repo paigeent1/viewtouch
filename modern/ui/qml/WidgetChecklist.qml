@@ -159,8 +159,9 @@ Item {
                 objectName: "checklistEditorSecond"
                 visible: editor.kind === "humidor"
                 Layout.fillWidth: true
-                placeholderText: qsTr("TDS")
-                inputMethodHints: Qt.ImhFormattedNumbersOnly
+                placeholderText: qsTr("TDS (3 digits)")
+                maximumLength: 3
+                inputMethodHints: Qt.ImhDigitsOnly
                 font.pixelSize: w.unit
             }
             RowLayout {

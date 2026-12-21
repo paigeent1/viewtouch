@@ -295,12 +295,12 @@ TEST_CASE("Opening tasks: today's weather and each humidor's Humidity and TDS, r
     CHECK_FALSE(pos.tickChecklist(u"opening"_s, 1));   // a value task: typed in, not just touched
     CHECK_FALSE(pos.saveHumidorReadings({QVariantMap{{u"humidor"_s, u"Danbury"_s}, {u"humidity"_s, u"69"_s}}}));   // no TDS
     REQUIRE(pos.saveHumidorReadings(
-        {QVariantMap{{u"humidor"_s, u"Danbury"_s}, {u"humidity"_s, u"69%"_s}, {u"tds"_s, u"1.003"_s}}}));
+        {QVariantMap{{u"humidor"_s, u"Danbury"_s}, {u"humidity"_s, u"69%"_s}, {u"tds"_s, u"245"_s}}}));
     CHECK(pos.openingInfo()[u"ask"_s].toString().isEmpty());
     opening = pos.checklists()[u"opening"_s].toList();
     CHECK(opening[1].toMap()[u"done"_s].toBool());
     CHECK(opening[1].toMap()[u"humidity"_s].toString() == u"69"_s);
-    CHECK(opening[1].toMap()[u"tds"_s].toString() == u"1.003"_s);
+    CHECK(opening[1].toMap()[u"tds"_s].toString() == u"245"_s);
 
     // The weather: confirmed as the internet has it, or changed.
     REQUIRE(pos.tickChecklistValue(u"opening"_s, 0, u"45°F Partly Cloudy, windy"_s));
@@ -308,13 +308,16 @@ TEST_CASE("Opening tasks: today's weather and each humidor's Humidity and TDS, r
     REQUIRE(pos.tickChecklistValue(u"opening"_s, 0, QString()));   // cleared: not done
     CHECK_FALSE(pos.checklists()[u"opening"_s].toList()[0].toMap()[u"done"_s].toBool());
     CHECK_FALSE(pos.tickChecklistValue(u"opening"_s, 1, u"wet|"_s));   // not a reading
+    CHECK_FALSE(pos.tickChecklistValue(u"opening"_s, 1, u"69|1.003"_s));   // TDS: 3 whole digits
+    CHECK_FALSE(pos.tickChecklistValue(u"opening"_s, 1, u"69|45"_s));
+    CHECK_FALSE(pos.tickChecklistValue(u"opening"_s, 1, u"69|1200"_s));
 
     // Kept with the settings (the ticks, their values, the cover page's settings).
     const core::PosSettings back = app::settingsFromJson(app::toJson(pos.shared()->settings));
     CHECK(back.coverName == "DANBURY");
     CHECK(back.humidors == "Danbury");
     REQUIRE_FALSE(back.checklistTicks.empty());
-    CHECK(back.checklistTicks.back().value == "69|1.003");
+    CHECK(back.checklistTicks.back().value == "69|245");
 }
 
 TEST_CASE("Separate deposits: a manager writes down house payments and cig promos for the cover sheet",
@@ -353,13 +356,13 @@ TEST_CASE("The End of Day cover sheet: today's totals, deposits, the morning's h
     pos.shared()->weatherNow = "45°F Partly Cloudy";
     REQUIRE(pos.loginWithPin(u"1234"_s));
     REQUIRE(pos.saveHumidorReadings(
-        {QVariantMap{{u"humidor"_s, u"Danbury"_s}, {u"humidity"_s, u"69"_s}, {u"tds"_s, u"1.003"_s}}}));
+        {QVariantMap{{u"humidor"_s, u"Danbury"_s}, {u"humidity"_s, u"69"_s}, {u"tds"_s, u"245"_s}}}));
     REQUIRE(pos.addSeparateDeposit(u"promo"_s, u"Altria"_s, u"88213"_s, u"214.50"_s));
 
     const core::CoverSheet c = pos.coverSheet();
     CHECK(c.store == "DANBURY");
     CHECK(c.weather == "45°F Partly Cloudy");   // not confirmed yet: the internet's
-    CHECK(c.humidity.find("Danbury  69% / 1.003") != std::string::npos);
+    CHECK(c.humidity.find("Danbury  69% / 245") != std::string::npos);
     REQUIRE(c.totals.size() == 7);
     CHECK(c.totals[0].first == "Credit Cards");
     CHECK(c.totals[1].first == "Cash Deposit");

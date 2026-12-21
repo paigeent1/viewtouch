@@ -31,7 +31,7 @@ struct CoverSheet {
     std::vector<Row> deposits;        // "House pmt · Smith #1042", amount
     std::string depositsTotal;        // $334.50
     std::vector<Row> employeeSales;   // "MR · check #1101", amount
-    std::string humidity;             // Danbury 69% / 1.003 · 9:41 AM · KP   (several: joined with "   ")
+    std::string humidity;             // Danbury 69% / 245 · 9:41 AM · KP   (several: joined with "   ")
     // The sheet's words in the store's language, by their English ("Deliveries" -> "Entregas"); missing: English.
     std::map<std::string, std::string> words;
     std::string word(const std::string &english) const
