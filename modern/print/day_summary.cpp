@@ -29,12 +29,12 @@ QString q(const std::string &s) { return QString::fromStdString(s); }
 } // namespace
 
 bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vector<core::Report> &reports,
-                        const std::vector<QImage> &ticketPictures, const core::CoverSheet *cover)
+                        const std::vector<QImage> &ticketPictures, const core::CoverSheet *coverSheet)
 {
     QPdfWriter pdf(out);
     pdf.setPageSize(QPageSize(QPageSize::Letter));
     const QPageLayout portrait = pdf.pageLayout();
-    if (cover)   // page 1: the cover sheet, landscape (owner 2026-12-21)
+    if (coverSheet)   // page 1: the cover sheet, landscape (owner 2026-12-21)
         pdf.setPageLayout(QPageLayout(QPageSize(QPageSize::Letter), QPageLayout::Landscape, QMarginsF()));
     pdf.setResolution(150);
     pdf.setTitle(heading);
@@ -42,10 +42,10 @@ bool writeDaySummaryPdf(QIODevice *out, const QString &heading, const std::vecto
     QPainter p;
     if (!p.begin(&pdf))
         return false;
-    if (cover) {
+    if (coverSheet) {
         p.save();
         p.scale(150.0 / kCoverDpi, 150.0 / kCoverDpi);
-        drawCoverSheet(p, *cover);
+        drawCoverSheet(p, *coverSheet);
         p.restore();
         pdf.setPageLayout(portrait);
         pdf.newPage();

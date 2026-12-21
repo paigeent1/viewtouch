@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-21 14:17 ET — Bob (Claude) — Fix build: cover parameter shadowed the heading font
+- **What:** writeDaySummaryPdf's cover parameter renamed coverSheet (it clashed with the local QFont cover).
+- **Why:** Builds ce1664ef and e91dc901 failed to compile.
+- **Files:** (none)
+
 ### 2026-12-21 14:07 ET — Bob (Claude) — Customers: Employee flag; employee sales on the cover sheet and as exception tickets
 - **What:** CustomerRecord.employee (manager-only checkbox on the customer form, logged change, JSON, synced to every store via customer_sync). The cover sheet's Employee sales are the closed checks whose customer is marked Employee (replaces the staff-discount guess); each such check's receipt is an End of Day exception ticket ('employee sale'). i18n.
 - **Why:** Owner 2026-12-21: employee purchases are on the honor system with a saved receipt; flag the customer, turn it off for past employees, all VT locations.
