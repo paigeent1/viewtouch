@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-21 17:08 ET — Bob (Claude) — Pay screen: Retail checkout layout
+- **What:** New settle arrangement 'Retail checkout' (seed/layouts/settle.json): sale window same size as Payment types on top (900x912), keypad 600x760 (keys about twice as big), big CASH and Credit Card at right, BH COUPON / MFR COUPON, Total Sale $ Off / % Off, Ask Guest for Tip kept, Print/Undo/Close under the keypad, less-used buttons across the top. PosService::tender also finds a payment type by its name (the coupon buttons name BH COUPON / MFR COUPON).
+- **Why:** Owner 2026-12-21: VT's pay screen laid out for retail checkout like ILSA's subtotal screen; bigger number keys, purchase window unchanged; mockup approved with Ask Guest for Tip kept.
+- **Files:** (none)
+- **Next person must know:** Using an arrangement replaces every button on the page: the store's own BH/MFR COUPON buttons are replaced by these (they pay by the payment type's name, so the names must match). Apply at BHDAN: Edit page on the pay screen > Layouts > Retail checkout > Save.
+
 ### 2026-12-21 16:53 ET — Bob (Claude) — Cover sheet: coupons split by the manufacturer rule
 - **What:** Coupons (mfr) = Coupon payment types with MFR, MFG or Manufacturer in the name (same rule as the scanned coupon); all other coupons = BH Coupons.
 - **Why:** The old rule looked for BH; ILSA's button is BUTTHEAD'S COUPON (owner's photo of the ILSA subtotal screen, 2026-12-21).

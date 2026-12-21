@@ -2381,6 +2381,12 @@ bool PosService::tender(const QString &tenderId, std::optional<std::int64_t> amo
     if (!c)
         return fail(tr("No check is open."));
     const Tender *t = s_->settings.tender(ss(tenderId));
+    if (!t)   // a layout button may name the payment type ("BH COUPON" on the Retail checkout pay screen)
+        for (const Tender &n : s_->settings.tenders)
+            if (qs(n.name).compare(tenderId.trimmed(), Qt::CaseInsensitive) == 0) {
+                t = &n;
+                break;
+            }
     if (!t)
         return fail(tr("Payment type '%1' is not set up.").arg(tenderId));
     if (forAnotherDay(*c))   // the money goes in that day's drawer

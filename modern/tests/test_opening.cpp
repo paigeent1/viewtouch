@@ -396,3 +396,13 @@ TEST_CASE("A customer marked Employee: kept, synced to the other stores, a manag
     core::csync::setValue(other, "employee", "1");
     CHECK(other.employee);
 }
+
+TEST_CASE("A pay button may name its payment type", "[tender]")
+{
+    // The Retail checkout pay screen's BH COUPON and MFR COUPON buttons name the store's payment types.
+    PosService pos(test::seedPosData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.addItem(u"draft-beer"_s));
+    CHECK_FALSE(pos.tender(u"no such type"_s));
+    CHECK(pos.tender(u"CASH"_s));   // by its name, not its id ("cash")
+}

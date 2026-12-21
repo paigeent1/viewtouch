@@ -3532,13 +3532,22 @@ TEST_CASE("UI: ready-made layouts for each screen, and page files", "[flow][ui][
     };
     QTemporaryDir dir;
 
-    // Every main screen has five.
+    // Every main screen has five; the pay screen six (Retail checkout, owner 2026-12-21).
     for (const QString &page : {u"login"_s, u"tables"_s, u"settle"_s, u"kitchen"_s, u"index-lunch"_s}) {
         REQUIRE(s.c.jumpTo(page));
         s.c.enterEditMode();
-        CHECK(s.c.editor()->arrangements().size() == 5);
+        CHECK(s.c.editor()->arrangements().size() == (page == u"settle"_s ? 6 : 5));
         REQUIRE(s.c.leaveEditMode(false));
     }
+    // Retail checkout: big keys, the sale the same size as Payment types on top.
+    REQUIRE(s.c.jumpTo(u"settle"_s));
+    s.c.enterEditMode();
+    REQUIRE(s.c.editor()->useArrangement(u"retail"_s));
+    CHECK(rectOf(u"settle"_s, u"pad"_s).width() == 600);
+    CHECK(rectOf(u"settle"_s, u"payment"_s) == QRect(16, 152, 900, 912));
+    CHECK(rectOf(u"settle"_s, u"tender-bh-coupon"_s).isValid());
+    CHECK(rectOf(u"settle"_s, u"ask-tip"_s).isValid());
+    REQUIRE(s.c.leaveEditMode(false));
 
     // The gallery on the Tables page: Buttons left.
     REQUIRE(s.c.jumpTo(u"tables"_s));
