@@ -272,7 +272,7 @@ bool PosService::tickChecklistValue(const QString &list, int index, const QStrin
     const ChecklistTask &task = tasks[index];
     const QString v = value.trimmed();
     if (task.kind == "humidor" && !v.isEmpty() && !humidorReading(v))
-        return fail(tr("Type the humidity (a percent, such as 69) and the TDS (3 digits, such as 245)."));
+        return fail(tr("Type the humidity (a percent, such as 69) and the TDS (3 digits, such as 245 or 085)."));
     return setChecklistTick(list, task.task, v.left(80).toStdString());
 }
 
@@ -286,8 +286,8 @@ bool PosService::humidorReading(const QString &value)
     QString h = v[0].trimmed();
     h.remove(u'%');
     const double humidity = h.toDouble(&okH);
-    // TDS: a whole number of 3 digits, 100 to 999 (owner 2026-12-21).
-    static const QRegularExpression tds(u"^[1-9][0-9]{2}$"_s);
+    // TDS: 3 digits, 000 to 999 (owner 2026-12-21).
+    static const QRegularExpression tds(u"^[0-9]{3}$"_s);
     return okH && humidity >= 0 && humidity <= 100 && tds.match(v[1].trimmed()).hasMatch();
 }
 
@@ -309,7 +309,7 @@ bool PosService::saveHumidorReadings(const QVariantList &readings)
             }
         }
         if (!humidorReading(value))
-            return fail(tr("%1: type the humidity (a percent, such as 69) and the TDS (3 digits, such as 245).").arg(h));
+            return fail(tr("%1: type the humidity (a percent, such as 69) and the TDS (3 digits, such as 245 or 085).").arg(h));
         for (const ChecklistTask &t : tasks)
             if (t.kind == "humidor" && qs(t.humidor) == h)
                 ticks.push_back({t.task, value.toStdString()});

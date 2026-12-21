@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-21 16:36 ET — Bob (Claude) — TDS: 000 to 999
+- **What:** TDS is any 3 digits, leading zeros allowed (085, 000).
+- **Why:** Owner 2026-12-21: TDS is 000 to 999.
+- **Files:** (none)
+
 ### 2026-12-21 15:25 ET — Bob (Claude) — TDS: a 3-digit whole number
 - **What:** humidorReading accepts TDS 100-999 only (regex); the TDS fields take 3 digits, digits keypad; hints and tests use 245.
 - **Why:** Owner 2026-12-21: TDS must be 3 digits (whole number).

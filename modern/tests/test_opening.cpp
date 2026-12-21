@@ -311,6 +311,9 @@ TEST_CASE("Opening tasks: today's weather and each humidor's Humidity and TDS, r
     CHECK_FALSE(pos.tickChecklistValue(u"opening"_s, 1, u"69|1.003"_s));   // TDS: 3 whole digits
     CHECK_FALSE(pos.tickChecklistValue(u"opening"_s, 1, u"69|45"_s));
     CHECK_FALSE(pos.tickChecklistValue(u"opening"_s, 1, u"69|1200"_s));
+    CHECK(pos.tickChecklistValue(u"opening"_s, 1, u"69|085"_s));   // 000 to 999: leading zeros count
+    CHECK(pos.tickChecklistValue(u"opening"_s, 1, u"69|000"_s));
+    REQUIRE(pos.tickChecklistValue(u"opening"_s, 1, u"69|245"_s));  // back as before
 
     // Kept with the settings (the ticks, their values, the cover page's settings).
     const core::PosSettings back = app::settingsFromJson(app::toJson(pos.shared()->settings));
