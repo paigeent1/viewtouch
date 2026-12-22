@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 13:55 ET — Bob (Claude) — vt-wipe-transactions: --next-check ilsa, --wipe-invoices; ILSA history before the wipe
+- **What:** Pi script and docs only. Server: no change. Tablet app: no change. --next-check ilsa: new checks go on from the number after this store's last ILSA receipt in ilsa-history.db (--store BHNM for Gaylordsville; refused when the last receipt by date isn't the highest number). --wipe-invoices: retail invoices received and unfinished go; vendor_items stay. GO_LIVE.md: ILSA's history comes in before the wipe.
+- **Why:** Owner 2026-12-22: no VT invoices kept, vendor numbers can stay, inventory counts to zero (a scan count comes), transaction numbers start where ILSA was at changeover; the same at Gaylordsville later. (Replaces 100001 with a new prefix, 2026-11-07.)
+- **Files:** `modern/docs/GO_LIVE.md`, `scripts/bin/vt-wipe-transactions`
+- **Next person must know:** There is no scan count screen for retail items yet (Stock Count is ingredients only; one item at a time on its card).
+
 ### 2026-12-22 13:50 ET — Bob (Claude) — vt-wipe-transactions --clear-stock; go-live steps brought up to date
 - **What:** Pi script and docs only. Server: no change. Tablet app: no change. --clear-stock empties the retail on hand counts (invoices received and vendor item lists stay); the dry run names the newer tables. GO_LIVE.md: the wipe command, gift cards current through 2026-12-21.
 - **Why:** Owner 2026-12-22, after the wipe's dry run on BHDAN: clear the beta's stock counts and count fresh.

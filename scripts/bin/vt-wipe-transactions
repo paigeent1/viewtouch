@@ -27,8 +27,13 @@ Then sets the next check number (meta next_check_id, read by ViewTouch at every 
                                              the store they came from; the cards are in the backup's
                                              gift-cards-before-wipe.csv)
   vt-wipe-transactions --wipe-inventory-log  also remove deliveries, stock counts and the waste log (kept by default)
+  vt-wipe-transactions --next-check ilsa     new checks go on from the old system: the number after this store's last
+                                             ILSA receipt in ilsa-history.db (run vt-ilsa-history first, so it's the
+                                             last one). --store BHNM: another store's (default BHDAN)
+  vt-wipe-transactions --wipe-invoices       also remove the retail invoices received and unfinished ones (the vendors
+                                             and their item numbers and last costs stay)
   vt-wipe-transactions --clear-stock         also clear every retail item's on hand count (for a fresh count; the
-                                             invoices received and vendors' item lists stay)
+                                             vendors' item lists stay)
   vt-wipe-transactions --force               go on even with open checks (they are wiped too)
   vt-wipe-transactions --no-start            leave ViewTouch stopped afterwards
   vt-wipe-transactions --yes                 don't ask to type WIPE
@@ -61,6 +66,10 @@ INVENTORY_LOG = {
     "stock_counts": "stock counts",
     "waste": "the waste log",
 }
+INVOICES = {
+    "retail_receipts": "retail invoices received",
+    "retail_drafts": "retail invoices not finished",
+}
 # Rows kept, the beta's part taken out of them.
 CLEANED = {
     "customers": "kept; their visits, spending, points, last order and house account charges cleared",
@@ -79,9 +88,7 @@ KEPT = {
     "layout_theme": "the look",
     "problems": "Store Check's problem log",
     "retail_stock": "retail items' on hand counts (--clear-stock)",
-    "retail_receipts": "retail invoices received",
-    "retail_drafts": "retail invoices not finished",
-    "vendor_items": "vendors' item lists",
+    "vendor_items": "vendors' item numbers and last costs",
     "transfers": "transfers between stores",
     "eod_archive": "the End of Day archive (never wiped)",
 }
@@ -220,10 +227,11 @@ def change_about_transactions(c):
 
 
 # --- the wipe (on the real database, or on a copy for --dry-run) ------------------------------------------
-def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False, clear_stock=False):
+def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False, clear_stock=False,
+         wipe_invoices=False):
     have = set(tables(con))
     report = {"cleared": {}, "notes": []}
-    for t in list(WIPED) + (list(INVENTORY_LOG) if wipe_inventory else []):
+    for t in list(WIPED) + (list(INVENTORY_LOG) if wipe_inventory else []) + (list(INVOICES) if wipe_invoices else []):
         if t in have:
             con.execute(f'DELETE FROM "{t}"')
 
@@ -287,7 +295,31 @@ def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False
     return report
 
 
-def what_is(table, wipe_inventory):
+def last_ilsa_receipt(data_dir, store):
+    """(number, when) of this store's last receipt in the ILSA history: the last by date, not the biggest number."""
+    path = os.path.join(data_dir, "ilsa-history.db")
+    if not os.path.exists(path):
+        sys.exit(f"--next-check ilsa: no ILSA history here ({path}). Run vt-ilsa-history first.")
+    h = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=10)
+    try:
+        row = h.execute("SELECT r.receipt_num, COALESCE(NULLIF(r.at, ''), r.day), r.day FROM legacy_receipts r JOIN legacy_days d "
+                        "ON d.source_id = r.source_id AND d.day = r.day WHERE d.store = ? "
+                        "ORDER BY r.day DESC, r.receipt_num DESC LIMIT 1", (store,)).fetchone()
+        if not row:
+            sys.exit(f"--next-check ilsa: no {store} receipts in the ILSA history.")
+        near = h.execute("SELECT MAX(r.receipt_num) FROM legacy_receipts r JOIN legacy_days d ON d.source_id = r.source_id "
+                         "AND d.day = r.day WHERE d.store = ?", (store,)).fetchone()[0]
+    finally:
+        h.close()
+    if near != row[0]:
+        sys.exit(f"--next-check ilsa: the last {store} receipt ({row[0]}, {row[1]}) isn't the highest number ({near}). "
+                 "Give the number yourself: --next-check N.")
+    return row[0], row[1]
+
+
+def what_is(table, wipe_inventory, wipe_invoices=False):
+    if table in INVOICES:
+        return ("WIPED", INVOICES[table]) if wipe_invoices else ("kept", INVOICES[table] + " (--wipe-invoices)")
     if table in WIPED:
         return "WIPED", WIPED[table]
     if table in INVENTORY_LOG:
@@ -299,10 +331,10 @@ def what_is(table, wipe_inventory):
     return "kept", "(not known to this tool: left as it is)"
 
 
-def print_table(before, after, wipe_inventory, cleared):
+def print_table(before, after, wipe_inventory, cleared, wipe_invoices=False):
     print(f"  {'table':<16} {'before':>9} {'after':>9}  ")
-    for t in sorted(before, key=lambda t: (what_is(t, wipe_inventory)[0] != "WIPED", what_is(t, wipe_inventory)[0] != "cleaned", t)):
-        kind, why = what_is(t, wipe_inventory)
+    for t in sorted(before, key=lambda t: (what_is(t, wipe_inventory, wipe_invoices)[0] != "WIPED", what_is(t, wipe_inventory, wipe_invoices)[0] != "cleaned", t)):
+        kind, why = what_is(t, wipe_inventory, wipe_invoices)
         print(f"  {t:<16} {before[t]:>9,} {after.get(t, 0):>9,}  {kind:<7} {why}")
         if t in cleared:
             print(f"  {'':<16} {'':>9} {'':>9}          -> {cleared[t]}")
@@ -460,7 +492,9 @@ def clear_printouts(data_dir):
 def main(argv):
     ap = argparse.ArgumentParser(description="Wipe the beta's transactions from ViewTouch (see the top of this file).")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--next-check", type=int, default=NEXT_CHECK)
+    ap.add_argument("--next-check", default=str(NEXT_CHECK))
+    ap.add_argument("--store", default="BHDAN")
+    ap.add_argument("--wipe-invoices", action="store_true")
     ap.add_argument("--keep-gift-balances", choices=["yes", "no"], default="yes")
     ap.add_argument("--wipe-inventory-log", action="store_true")
     ap.add_argument("--remove-gift-cards", action="store_true")
@@ -475,6 +509,14 @@ def main(argv):
     data_dir = os.path.abspath(os.path.expanduser(a.data_dir))
     db = os.path.join(data_dir, "viewtouch.db")
     keep_balances = a.keep_gift_balances == "yes"
+    if a.next_check == "ilsa":
+        number, at = last_ilsa_receipt(data_dir, a.store)
+        print(f"The last ILSA receipt here is {a.store}-{number}, {at}: ViewTouch goes on from {number + 1}.")
+        print("If ILSA rang anything after that, bring its history in first (vt-ilsa-history).")
+        a.next_check = number + 1
+    elif not a.next_check.isdigit():
+        sys.exit("--next-check is a number, or ilsa.")
+    a.next_check = int(a.next_check)
     if a.next_check < 1:
         sys.exit("--next-check must be 1 or more.")
     if not os.path.exists(db):
@@ -499,9 +541,10 @@ def main(argv):
         ro.backup(mem)
         ro.close()
         rep = wipe(mem, a.next_check, keep_balances, a.wipe_inventory_log, now,
-                   remove_cards=a.remove_gift_cards, clear_stock=a.clear_stock)
+                   remove_cards=a.remove_gift_cards, clear_stock=a.clear_stock,
+                   wipe_invoices=a.wipe_invoices)
         print("\nDRY RUN: nothing was changed. After the wipe it would be:")
-        print_table(before, counts(mem), a.wipe_inventory_log, rep["cleared"])
+        print_table(before, counts(mem), a.wipe_inventory_log, rep["cleared"], a.wipe_invoices)
         mem.close()
         print("\nThe ILSA history (ilsa-history.db) and every other file are left alone.")
         return 1 if opened and not a.force else 0
@@ -564,9 +607,10 @@ def main(argv):
     try:
         con.execute("BEGIN EXCLUSIVE")
         rep = wipe(con, a.next_check, keep_balances, a.wipe_inventory_log, now,
-                   remove_cards=a.remove_gift_cards, clear_stock=a.clear_stock)
+                   remove_cards=a.remove_gift_cards, clear_stock=a.clear_stock,
+                   wipe_invoices=a.wipe_invoices)
         after = counts(con)
-        left = [t for t in WIPED if after.get(t)]
+        left = [t for t in list(WIPED) + (list(INVOICES) if a.wipe_invoices else []) if after.get(t)]
         if left:
             raise RuntimeError(f"rows still in {', '.join(left)}")
         con.execute("COMMIT")
@@ -583,7 +627,7 @@ def main(argv):
     printouts = clear_printouts(data_dir)
 
     print("\nWiped. Before and after:")
-    print_table(before, after, a.wipe_inventory_log, rep["cleared"])
+    print_table(before, after, a.wipe_inventory_log, rep["cleared"], a.wipe_invoices)
     if printouts:
         print(f"  printouts/: {printouts:,} printer file(s) removed")
     print(f"\nNew checks start at {a.next_check}. The ILSA history (ilsa-history.db) was not touched.")

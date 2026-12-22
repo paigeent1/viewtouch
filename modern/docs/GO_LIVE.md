@@ -7,16 +7,16 @@ patronpal stuff and bring into vt at that time as well."
 ## At each store, on go-live day (before the first sale)
 
 1. **Update** to the newest build (`vt-update-stores`), and check `vt-status`.
-2. **Look first:** `vt-wipe-transactions --dry-run`. It lists what goes (every check, refund, business day,
-   drawer, punch, gift card activity, customers' visits/points/house charges from the beta) and what stays (items
-   and prices, departments, pages, staff and PINs, customers, settings, taxes, pictures, schedule, inventory,
-   label templates, the ILSA history file). A full backup is made first in `~/vt-backups/before-wipe-<time>/`.
-3. **Wipe the beta:** `vt-wipe-transactions --keep-gift-balances no --clear-stock` (BHDAN; the owner 2026-12-22: on hand
-   counts cleared, counted fresh). Gift card balances go back to before the beta
-   (gift sales during the beta were rung in PatronPal, not ViewTouch, so ViewTouch's balances aren't right).
-   New checks start at 100001 (`--next-check N` for another number).
-4. **ILSA:** the final ILSA export, then `vt-ilsa-history EXPORT` (history and the tie-out), and the price book
-   (`vt-ilsa-pricebook`) so prices and costs are ILSA's of that day.
+2. **ILSA's history first:** ILSA's last sale is rung and its last export made; then `vt-ilsa-history EXPORT` (history and
+   the tie-out) and the price book (`vt-ilsa-pricebook`). First, because the check numbers go on from ILSA's last receipt.
+3. **Look:** the wipe below with `--dry-run`. It lists what goes and what stays, and says ILSA's last receipt and the first
+   ViewTouch number: check it against ILSA's last paper receipt. A full backup is made in the real run
+   (`~/vt-backups/before-wipe-<time>/`).
+4. **Wipe the beta** (BHDAN, the owner's choices 2026-12-22):
+   `vt-wipe-transactions --keep-gift-balances no --clear-stock --wipe-invoices --next-check ilsa`
+   Every check, day, drawer and punch of the beta goes; also the on hand counts (counted fresh by scanning) and the
+   invoices received. The vendors, their item numbers and last costs stay. Gaylordsville, when it goes live: the same on its
+   own Pi with `--store BHNM`.
 5. **PatronPal gift cards:** done through 2026-12-21 (`vt-gift-update`, 2026-12-22; the
    wipe keeps those lines). On go-live day, after the last PatronPal gift sale: PatronPal's transactions from
    2026-12-22 on, made into a file for `vt-gift-update FILE` (look), then `--apply`.
