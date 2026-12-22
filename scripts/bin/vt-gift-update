@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Gift card activity rung in the old system (PatronPal) -> ViewTouch's gift cards.
+
+  vt-gift-update FILE                 show each card before and after; changes nothing, ViewTouch keeps running
+  vt-gift-update FILE --apply         do it (asks you to type YES): stops ViewTouch, backs up the data folder,
+                                      updates the cards in one go, starts ViewTouch again (no rebuild)
+
+FILE: a CSV, or dropbox:PATH (fetched with rclone), with the columns
+  card,when,amount,name,before        when: 2026-12-19 13:39:43 (this Pi's time); amount: money put on the card
+                                      is plus, money spent is minus; before: what ViewTouch must have on the card
+                                      before the file's first line for it (a card with another balance stops it)
+
+Each line goes into the card's history with its own date ("PatronPal: sold", "reloaded" or "spent"), on no
+check, so vt-wipe-transactions keeps it. A card's first sale also marks it as sold (it can't be sold again as
+new). A line already in the card's history is skipped, so running the same file twice changes nothing.
+The file holds card numbers: keep it out of the (public) repository.
+
+  vt-gift-update ... --data-dir DIR   another data folder; --no-stop: a copy of the data (tests)
+"""
+import argparse, csv, datetime, importlib.machinery, importlib.util, io, os, re, sqlite3, subprocess, sys, time
+from decimal import Decimal, InvalidOperation
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+_l = importlib.machinery.SourceFileLoader("vt_wipe", os.path.join(HERE, "vt-wipe-transactions"))
+_s = importlib.util.spec_from_loader("vt_wipe", _l)
+W = importlib.util.module_from_spec(_s)   # its safe stop, backup and lock checks
+sys.dont_write_bytecode = True
+_l.exec_module(W)
+
+
+def read(source):
+    if source.startswith("dropbox:"):
+        r = subprocess.run(["rclone", "cat", source], capture_output=True)
+        if r.returncode or not r.stdout:
+            sys.exit(f"Couldn't read {source}: {r.stderr.decode(errors='replace').strip()[-300:] or 'it is empty'}")
+        text = r.stdout.decode("utf-8-sig")
+    else:
+        with open(os.path.expanduser(source), encoding="utf-8-sig") as f:
+            text = f.read()
+    rows = []
+    for n, x in enumerate(csv.DictReader(io.StringIO(text)), 2):
+        try:
+            card = x["card"].strip()
+            at = datetime.datetime.strptime(x["when"].strip(), "%Y-%m-%d %H:%M:%S")
+            cents = [Decimal(x[k].strip()) * 100 for k in ("amount", "before")]
+            if not re.fullmatch(r"\d{6,20}", card) or any(c != int(c) for c in cents) or not cents[0] or cents[1] < 0:
+                raise ValueError("card, amount or before")
+        except (KeyError, AttributeError, ValueError, InvalidOperation) as e:
+            sys.exit(f"Line {n} of the file can't be read ({e}). Nothing was changed.")
+        rows.append({"card": card, "at": int(at.timestamp() * 1000), "amount": int(cents[0]),
+                     "before": int(cents[1]), "name": (x.get("name") or "").strip()})
+    if not rows:
+        sys.exit("The file has no lines. Nothing was changed.")
+    return sorted(rows, key=lambda r: r["at"])
+
+
+def plan(con, rows):
+    """-> (cards to write, lines to show, problems)."""
+    out, show, bad = {}, [], []
+    for card in dict.fromkeys(r["card"] for r in rows):
+        mine = [r for r in rows if r["card"] == card]
+        got = con.execute("SELECT json FROM gift_cards WHERE number = ?", (card,)).fetchone()
+        if not got:
+            bad.append(f"{W.masked(card)}: not in ViewTouch")
+            continue
+        g = W.loads(got[0])
+        hist = [e for e in g.get("history") or [] if isinstance(e, dict)]
+        have = {(int(e.get("at") or 0), int(e.get("amount") or 0)) for e in hist
+                if str(e.get("what", "")).startswith("PatronPal: ")}
+        new = [r for r in mine if (r["at"], r["amount"]) not in have]
+        was = int(g.get("balance") or 0)
+        if not new:
+            show.append((card, was, 0, was, "already in", mine[0]["name"]))
+            continue
+        if g.get("closed"):
+            bad.append(f"{W.masked(card)}: closed in ViewTouch")
+            continue
+        expected = mine[0]["before"] + sum(r["amount"] for r in mine if r not in new)
+        if was != expected:
+            bad.append(f"{W.masked(card)}: ViewTouch has {W.money(was)}, the file expects {W.money(expected)}")
+            continue
+        bal = was
+        for r in new:
+            first = not int(g.get("issuedAt") or 0) and not hist
+            bal += r["amount"]
+            if bal < 0:
+                bad.append(f"{W.masked(card)}: would go below zero")
+                break
+            what = "spent" if r["amount"] < 0 else "sold" if first else "reloaded"
+            hist.append({"at": r["at"], "amount": r["amount"], "what": f"PatronPal: {what}", "checkId": 0,
+                         "kind": "spend" if r["amount"] < 0 else "sale"})
+            if first:
+                g["issuedAt"] = r["at"]
+                g["issuedTo"] = g.get("issuedTo") or r["name"]
+        else:
+            hist.sort(key=lambda e: int(e.get("at") or 0))
+            g["history"], g["balance"] = hist, bal
+            out[card] = g
+            show.append((card, was, bal - was, bal, f"{len(new)} line(s)", mine[0]["name"]))
+    return out, show, bad
+
+
+def report(con, rows):
+    out, show, bad = plan(con, rows)
+    print(f"{'Card':<14}{'Now':>12}{'Change':>12}{'After':>12}   Lines")
+    for card, was, change, after, note, name in show:
+        print(f"{W.masked(card):<14}{W.money(was):>12}{W.money(change):>12}{W.money(after):>12}   {note}  {name}")
+    total = sum(int(W.loads(j).get("balance") or 0) for (j,) in con.execute("SELECT json FROM gift_cards"))
+    print(f"All gift cards: {W.money(total)} now, {W.money(total + sum(s[2] for s in show))} after.")
+    for b in bad:
+        print("PROBLEM  " + b)
+    return out, bad
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("file")
+    ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--yes", action="store_true", help="don't ask to type YES")
+    ap.add_argument("--no-stop", action="store_true")
+    ap.add_argument("--data-dir", default="~/.local/share/ViewTouch/ViewTouch")
+    ap.add_argument("--backup-root", default="~/vt-backups")
+    a = ap.parse_args()
+    data = os.path.abspath(os.path.expanduser(a.data_dir))
+    db = os.path.join(data, "viewtouch.db")
+    if not os.path.exists(db):
+        sys.exit(f"No ViewTouch data in {data}.")
+    rows = read(a.file)
+    ro = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=10)
+    out, bad = report(ro, rows)
+    ro.close()
+    if bad:
+        print("Nothing was changed: the problems above come first.")
+        return 1
+    if not out:
+        print("Every line is already in ViewTouch: nothing to do.")
+        return 0
+    if not a.apply:
+        print("Nothing was changed (add --apply to do it).")
+        return 0
+    if not a.yes and input("Stop ViewTouch and update these cards? Type YES: ").strip() != "YES":
+        print("Nothing was changed.")
+        return 1
+    stopped = False
+
+    def start():
+        if stopped:
+            print("Starting ViewTouch again...")
+            return subprocess.call(["setsid", "-w", os.path.join(HERE, "vt-start")])
+        return 0
+
+    if a.no_stop:
+        if W.lock_holder(db):
+            sys.exit("ViewTouch has this database open; nothing was changed.")
+    else:
+        stopped = W.running()
+        if stopped and not W.stop_viewtouch():
+            sys.exit("ViewTouch didn't stop; nothing was changed.")
+    target = os.path.join(os.path.abspath(os.path.expanduser(a.backup_root)),
+                          "before-gift-update-" + time.strftime("%Y-%m-%d_%H%M%S"))
+    con = None
+    try:
+        ro = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=10)
+        print(f"Backing up to {target} ...")
+        W.backup(data, target, ro)
+        ro.close()
+        con = sqlite3.connect(db, timeout=10, isolation_level=None)
+        con.execute("BEGIN EXCLUSIVE")
+        out, _, bad = plan(con, rows)   # again: ViewTouch saved as it stopped
+        if bad:
+            raise RuntimeError("; ".join(bad))
+        for card, g in out.items():
+            if con.execute("UPDATE gift_cards SET json = ? WHERE number = ?", (W.dumps(g), card)).rowcount != 1:
+                raise RuntimeError(f"{W.masked(card)} wasn't saved")
+        con.execute("COMMIT")
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    except Exception as e:
+        if con and con.in_transaction:
+            con.execute("ROLLBACK")
+        if con:
+            con.close()
+        start()
+        sys.exit(f"NOT updated, nothing was changed: {e}")
+    con.close()
+    print(f"Updated {len(out)} card(s). Backup: {target}")
+    ro = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=10)
+    report(ro, rows)
+    ro.close()
+    return start()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

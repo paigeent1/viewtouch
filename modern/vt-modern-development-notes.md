@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 12:41 ET — Bob (Claude) — vt-gift-update: gift card activity from the old system into ViewTouch
+- **What:** New scripts/bin/vt-gift-update (Pi script). Server: no change. Tablet app: no change. Reads a CSV (a file or dropbox:PATH), shows each card before and after; --apply stops ViewTouch, backs up the data folder, updates the cards in one transaction and starts it again. Refuses a card whose balance isn't what the file expects; a line already in is skipped. Entries are on no check, so vt-wipe-transactions keeps them, either way.
+- **Why:** Owner 2026-12-22: 'lets update cards through yesterday' (gift cards are still rung in the old system during the beta; ViewTouch had them through 2026-10-29).
+- **Files:** `scripts/bin/vt-gift-update`
+- **Next person must know:** The data file is in the owner's Dropbox, never in the repo. At cutover: one more file with what was rung after 2026-12-21.
+
 ### 2026-12-22 11:19 ET — Bob (Claude) — Print a report: one or two sides, asked on a full-page printer only
 - **What:** Server: changed. Tablet app: changed. Print on Reports, on the PDF shown by ViewTouch and in the End of Day archive asks One side / Two sides / Cancel (PrintSidesSheet.qml) when it goes to a full-page printer; End of Day has Two sides lit, the others One side. The choice goes with that job (lp -o sides=...). A receipt printer is never asked about, and the cover sheet End of Day prints by itself doesn't ask. New PosService::reportPrinterInfo. Tests; i18n.
 - **Why:** Owner 2026-12-22: 'if a report goes to full sheet printer, it should ask. receipt printers dont need any settings.' (one or two sides only).
