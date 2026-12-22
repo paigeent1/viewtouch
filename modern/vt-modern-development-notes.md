@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 18:23 ET — Bob (Claude) — Log Delivery: the form empties after the first save too
+- **What:** Server: no change. Tablet app: changed. DutyLogSheet empties when the list grows after its own Save (it didn't after the first one of the day). Tests: the amount as the store shows it (no comma), the Pay screen's page is 'settle'.
+- **Why:** The checks caught it: the old vendor and amount stayed, an easy double entry.
+- **Files:** `modern/tests/test_opening.cpp`, `modern/tests/test_pos_flow.cpp`, `modern/ui/qml/DutyLogSheet.qml`
+
 ### 2026-12-22 17:56 ET — Bob (Claude) — The register's CLEAR as 'Clear typed text' clears the number too
 - **What:** Server: no change. Tablet app: changed. The command clearText on a page with a × key runs clearEntry (the number typed, the text and the ×), as 'clear' does. Test with that key on the starter page.
 - **Why:** Read on BHDAN 2026-12-22 5:56 PM: its retail page's rtl-clear is {command: clearText}, so 851's fix for 'clear' didn't reach it.

@@ -377,7 +377,7 @@ TEST_CASE("Log Delivery: on the cover sheet; paid in cash it comes out of the dr
     REQUIRE(c.deliveries.size() == 3);   // the cash one once: not as a pay out too
     CHECK(c.deliveries[0].cells[0] == "Core-Mark");
     CHECK(c.deliveries[0].cells[1] == "88-1");
-    CHECK(c.deliveries[0].cells[2] == "$1,204.50");
+    CHECK(c.deliveries[0].cells[2] == "$1204.50");
     CHECK(c.deliveries[0].cells[3].empty());
     CHECK(c.deliveries[1].cells[3] == "Cash");
     CHECK(c.deliveries[2].cells[2].empty());

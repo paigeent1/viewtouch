@@ -29,15 +29,17 @@ Rectangle {
     }
     function close() { if (controller) controller.openDutySheet("") }
     function save() {
+        before = count
         if (delivery) pos.logDelivery(who.text, number.text, amount.text, paid)
         else pos.addSeparateDeposit(type, who.text, number.text, amount.text)
     }
-    onWhichChanged: { shown = -1; if (which !== "") empty() }
+    onWhichChanged: { before = -1; if (which !== "") empty() }
     onVisibleChanged: if (!visible && which !== "") close()   // logged out
-    // One more on the list: it was saved (a tablet hears it a moment later).
-    property int shown: -1
+    // One more on the list than when Save was touched: it was saved (a tablet hears it a moment later, or after
+    // a manager's PIN), and the form empties. Someone else's, while this one is being typed, leaves it alone.
+    property int before: -1
     readonly property int count: list.length
-    onCountChanged: { if (shown >= 0 && count > shown) empty(); shown = count }
+    onCountChanged: if (before >= 0 && count > before) { before = -1; empty() }
 
     // Touches stay on the sheet.
     MouseArea { anchors.fill: parent; hoverEnabled: true }
@@ -47,6 +49,7 @@ Rectangle {
         implicitHeight: sheet.u * 2.6
         font.pixelSize: sheet.u * 1.15
         Keys.onEscapePressed: sheet.close()
+        onTextEdited: sheet.before = -1   // typing again: the last Save was refused
     }
     component Choice: Rectangle {
         id: c
