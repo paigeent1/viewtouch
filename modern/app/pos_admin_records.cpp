@@ -134,6 +134,7 @@ QVariantList PosService::adminRecords(const QString &panel)
              {u"blindDrawerCount"_s, s_->settings.blindDrawerCount},
              {u"bankBeforeSales"_s, s_->settings.bankBeforeSales},
              {u"askCardTerminalTotal"_s, s_->settings.askCardTerminalTotal},
+             {u"payoutNeedsManager"_s, s_->settings.payoutNeedsManager},
              {u"cardsOnStorePax"_s, s_->settings.cardsOnStorePax},
              {u"coverName"_s, qs(s_->settings.coverName)}, {u"coverPrinter"_s, qs(s_->settings.coverPrinter)},
              {u"coverPrint"_s, s_->settings.coverPrint}, {u"humidors"_s, qs(s_->settings.humidors)},

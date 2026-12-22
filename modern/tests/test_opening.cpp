@@ -407,6 +407,16 @@ TEST_CASE("Log Delivery: on the cover sheet; paid in cash it comes out of the dr
     CHECK_FALSE(pos.logDelivery(u"Milk Man"_s, u"M1"_s, u"15"_s, u"cash"_s));
     CHECK(moves.size() == 2);
     CHECK(pos.dayInfo()[u"deliveries"_s].toList().size() == 3);
+
+    // The store lets a cashier pay out alone (owner 2026-12-22: "if only cashier on duty").
+    CHECK(app::settingsFromJson(QJsonObject{}).payoutNeedsManager);   // until the store says so
+    pos.shared()->settings.payoutNeedsManager = false;
+    CHECK_FALSE(app::settingsFromJson(app::toJson(pos.shared()->settings)).payoutNeedsManager);
+    REQUIRE(pos.logDelivery(u"Milk Man"_s, u"M1"_s, u"15"_s, u"cash"_s));
+    REQUIRE(moves.size() == 3);
+    CHECK(moves[2].by == pos.userName().toStdString());
+    CHECK(pos.drawerInfo()[u"payoutOpen"_s].toBool());
+    CHECK_FALSE(pos.payout(core::CashMovement::Kind::PaidIn));   // money in: a manager, as before
 }
 
 TEST_CASE("The End of Day cover sheet: today's totals, deposits, the morning's humidity and the weather",

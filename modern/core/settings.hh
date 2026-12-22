@@ -377,6 +377,9 @@ struct PosSettings {
     // terminal's total (its batch report), and the slip shows it against the cards rung since the
     // drawer opened.
     bool askCardTerminalTotal = false;
+    // Cash out of the drawer (Pay Out, a delivery paid in cash) needs a manager's PIN. Off: any cashier, with who
+    // kept (owner 2026-12-22: a cashier is often alone at Buttheads).
+    bool payoutNeedsManager = true;
     // Semi-integrated cards (owner 2026-12-17): every register with no card reader of its own
     // (Terminals) sends card payments to the store's PAX terminal. Off until the PAX goes live.
     bool cardsOnStorePax = false;

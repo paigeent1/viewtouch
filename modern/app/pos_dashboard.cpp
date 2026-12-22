@@ -398,7 +398,7 @@ QVariantList PosService::separateDepositList() const
 }
 
 // Deliveries written down as they come in (owner 2026-12-22), for the cover sheet's list. Only the list: nothing
-// goes on hand. Paid in cash, the money comes out of this drawer as a Pay Out does (a manager's PIN), once.
+// goes on hand. Paid in cash, the money comes out of this drawer as a Pay Out does (a manager's PIN, when the store asks for one), once.
 bool PosService::logDelivery(const QString &vendor, const QString &invoice, const QString &amount, const QString &paid)
 {
     if (!user())
@@ -423,7 +423,7 @@ bool PosService::logDelivery(const QString &vendor, const QString &invoice, cons
                 return fail(tr("Invoice #%1 from %2 is already on today's list.").arg(qs(number), qs(who)));
     PosSettings::LoggedDelivery d;
     if (paid == u"cash") {
-        if (!require(perm::Manager, tr("Paying out")))
+        if (!require(payoutPermission(), tr("Paying out")))
             return false;
         DrawerSession *drawer = serverBank() ? ensureMyBank() : myDrawer();
         if (!drawer)

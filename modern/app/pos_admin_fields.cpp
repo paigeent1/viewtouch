@@ -786,6 +786,9 @@ QVariantList PosService::adminFields(const QString &panel)
             field(u"askCardTerminalTotal"_s, tr("Ask for the card terminal's total at Close drawer"), u"bool"_s,
                   tr("While cards are run on a separate card terminal: Close drawer asks for its total (from its "
                      "batch report), and the count slip shows it beside the cards rung in ViewTouch, over or short.")),
+            field(u"payoutNeedsManager"_s, tr("Pay Out needs a manager's PIN"), u"bool"_s,
+                  tr("Cash taken out of the drawer: Pay Out, and a delivery paid in cash (Cashier Duty > Log Delivery). "
+                     "Off: a cashier can do it alone. Who took it, when and what for is kept either way (Reports > Expenses).")),
             field(u"coverName"_s, tr("Cover page: name at the top"), u"string"_s,
                   tr("The End of Day cover sheet (Daily Sales Reconciliation, page 1 of the End of Day PDF, sized to "
                      "show through a 10x13 window envelope): the big name at its top, such as DANBURY. Empty: no "

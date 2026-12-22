@@ -180,6 +180,7 @@ Rectangle {
                 color: "#cbd5e1"
                 font.pixelSize: sheet.u * 0.8
                 text: !sheet.delivery ? qsTr("Kept apart from the day's cash; on tonight's cover sheet with their own total.")
+                    : sheet.paid === "cash" && sheet.day.payoutNeedsManager === false ? qsTr("The money comes out of this drawer now, so don't do a Pay Out too.")
                     : sheet.paid === "cash" ? qsTr("The money comes out of this drawer now (needs a manager), so don't do a Pay Out too.")
                     : qsTr("For tonight's cover sheet. It doesn't change what's on hand.")
             }

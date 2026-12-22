@@ -282,7 +282,7 @@ Item {
         }
         // Manager: what a pay out is for (Store Settings: expense categories).
         Flow {
-            visible: (w.d.open ?? false) && w.pos !== null && w.pos.can("manager") && (w.d.categories ?? []).length > 0
+            visible: (w.d.open ?? false) && (w.d.payoutOpen ?? false) && (w.d.categories ?? []).length > 0
             Layout.fillWidth: true
             spacing: w.unit * 0.3
             Repeater {

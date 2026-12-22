@@ -1660,6 +1660,8 @@ public:
     // Cashier Duty > Log Delivery. paid: "" | "cash" (a pay out from this drawer: a manager's PIN) | "check".
     bool logDelivery(const QString &vendor, const QString &invoice, const QString &amount, const QString &paid);
     bool removeDelivery(qint64 id);
+    // Cash out of the drawer: a manager, or any cashier when the store says so (payoutNeedsManager off).
+    const char *payoutPermission() const { return s_->settings.payoutNeedsManager ? core::perm::Manager : core::perm::Settle; }
     QVariantList deliveryList() const;
     core::CoverSheet coverSheet() const;
     std::vector<core::PosSettings::SeparateDeposit> &separateDepositsToday() const;

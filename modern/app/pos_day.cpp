@@ -1175,7 +1175,8 @@ bool PosService::payout(CashMovement::Kind kind)
 {
     if (kind == CashMovement::Kind::TipPayout)
         return cashOutTips();
-    if (!require(perm::Manager, kind == CashMovement::Kind::PaidIn ? tr("Paying in") : tr("Paying out")))
+    if (!require(kind == CashMovement::Kind::PaidIn ? perm::Manager : payoutPermission(),
+                 kind == CashMovement::Kind::PaidIn ? tr("Paying in") : tr("Paying out")))
         return false;
     const Money amount = Money::fromCents(entry_.toLongLong());
     if (amount.cents() <= 0)
@@ -1310,6 +1311,7 @@ QVariantMap PosService::drawerInfo() const
 {
     QVariantMap out = drawerState();
     out.insert(u"opening"_s, openingInfo());
+    out.insert(u"payoutOpen"_s, user() && permissionsOf(*user()).contains(payoutPermission()));   // the expense keys show
     out.insert(u"askCardTotal"_s, s_->settings.askCardTerminalTotal && !serverBank());
     // Every drawer counted and closed, and the day had sales: it's waiting for Close the Day. Shown on the
     // drawer screen until the day is closed, not only right after the count (owner 2026-12-17: Mill counted,
@@ -1613,6 +1615,7 @@ QVariantMap PosService::dayInfoNow() const
          }()},
         {u"separateDeposits"_s, separateDepositList()},
         {u"deliveries"_s, deliveryList()},
+        {u"payoutNeedsManager"_s, s_->settings.payoutNeedsManager},
         {u"vendorNames"_s, [&] {
              QStringList names;
              for (const auto &v : s_->settings.vendors)
