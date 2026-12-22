@@ -240,6 +240,7 @@ if(Qt6_FOUND)
             ui/qml/ApprovalPad.qml
         ui/qml/PdfViewOverlay.qml
         ui/qml/PrintSidesSheet.qml
+        ui/qml/QtyBox.qml
         ui/qml/ScanAddOverlay.qml
         ui/qml/FindMeOverlay.qml
         ui/qml/WidgetFindTablet.qml

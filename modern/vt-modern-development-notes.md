@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 16:28 ET — Bob (Claude) — × on the register: how many in a box in the empty space; CLEAR works
+- **What:** Server: changed. Tablet app: changed. New QtyBox.qml in PageView: after a number and ×, a yellow box ('× 2 Scan or touch the item') in the page's biggest empty space (BHDAN: above Cashier Duty), over no key, until an item is rung or Clear; the message at the bottom is gone. New session value pendingQty (with qualifierChanged; tablets too). The retail register's CLEAR (command 'clear') was not connected to anything: now clearEntry, which also takes back a ×; the keypads' Clear does too. Tests in test_buydowns and test_pos_flow; i18n.
+- **Why:** Owner's video 2026-12-22 4:22 PM: 'I don't like the notification at bottom for quan. Put it in a contrasting box in blank area above cashier duty'. It covered 0 and 00 for 3 seconds.
+- **Files:** `modern/CMakeLists.txt`, `modern/app/pos_service.cpp`, `modern/app/pos_service.hh`, `modern/app/pos_session.cpp`, `modern/app/pos_session.hh`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/layout/schema.cpp`, `modern/net/remote_session.cpp`, `modern/net/remote_session.hh`, `modern/tests/test_buydowns.cpp`, `modern/tests/test_pos_flow.cpp`, `modern/ui/cpp/layoutcontroller.cpp`, `modern/ui/qml/PageView.qml`, `modern/ui/qml/QtyBox.qml`
+
 ### 2026-12-22 16:20 ET — Bob (Claude) — Reports over dates: the button touched is the report shown
 - **What:** Server: changed. Tablet app: changed (the same screen). WidgetReportView: a report button asks for its report once requestId has changed too (Qt.callLater), not inside onReportIdChanged, where it could still be the last report's; Time Clock's employee the same. UI test.
 - **Why:** Owner's video 2026-12-22 4:19 PM, build 849: Reports > Dates…, By Hour lit with Gross Profit under it, each touch one report behind. Show asked again and got the right one.

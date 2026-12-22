@@ -1602,6 +1602,7 @@ public:
     int entryGuests() const override;
     QString textEntry() const override { return text_; }
     QString pendingQualifier() const override;
+    int pendingQty() const override { return nextQty_; }
     QString pendingTable() const override { return pendingTable_; }
     bool hasCheck() const override { return currentCheck() != nullptr; }
     QVariantMap checkInfo() const override;
@@ -2506,6 +2507,7 @@ private:
     struct PendingScan { QString itemId, code; bool retail = false; };
     PendingScan pendingScan_;   // for the next addItem
     int nextQty_ = 0;           // × typed: the next item's quantity (0: one)
+    void setNextQty(int n);
     QVariantMap ageAsk_;              // an item waiting for the buyer's ID (pos_age.cpp)
     // Responsible service (pos_over_service.cpp): the drinks waiting, and how to ring them in again.
     struct PendingDrink {

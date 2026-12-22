@@ -2840,6 +2840,8 @@ void LayoutController::runCommand(const QString &name, const QVariantMap &args, 
         {u"storePrice"_s, {u"storePriceDiscount"_s, {}}},
         {u"printReceipt"_s, {u"printReceipt"_s, {}}}, {u"noSale"_s, {u"noSale"_s, {}}},
         {u"times"_s, {u"timesQty"_s, {}}},
+        // CLEAR on the retail register page (it said "'clear' is not available yet" until 2026-12-22).
+        {u"clear"_s, {u"clearEntry"_s, {}}},
         {u"xReport"_s, {u"xReport"_s, {}}},
         {u"openDrawer"_s, {u"noSale"_s, {}}}, {u"openDrawerSession"_s, {u"openDrawerSession"_s, {}}},
         {u"countDrawer"_s, {u"countDrawer"_s, {}}}, {u"endOfDay"_s, {u"endOfDay"_s, {}}},

@@ -500,4 +500,13 @@ TEST_CASE("× times key: the number typed is the next item's quantity; cartons a
     CHECK(c.cartonCount() == 1);
     CHECK(c.itemCount() == 4);
     CHECK(pos.totals().value(u"cartonCount"_s).toInt() == 1);
+    // Clear takes a × back.
+    CHECK(pos.pendingQty() == 0);
+    pos.entryKey(u"5"_s);
+    REQUIRE(pos.timesQty());
+    CHECK(pos.pendingQty() == 5);
+    pos.entryKey(u"clear"_s);
+    CHECK(pos.pendingQty() == 0);
+    REQUIRE(pos.addItem(u"sonoma-pk"_s));
+    CHECK(current(pos).lines.back().quantity == 1);
 }

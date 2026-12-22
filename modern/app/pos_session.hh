@@ -55,6 +55,8 @@ class PosSession : public QObject {
     Q_PROPERTY(int entryGuests READ entryGuests NOTIFY entryChanged)
     Q_PROPERTY(QString textEntry READ textEntry NOTIFY entryChanged)
     Q_PROPERTY(QString pendingQualifier READ pendingQualifier NOTIFY qualifierChanged)
+    // × typed: how many of the next item (0: none typed).
+    Q_PROPERTY(int pendingQty READ pendingQty NOTIFY qualifierChanged)
     Q_PROPERTY(QString pendingTable READ pendingTable NOTIFY checkChanged)
 
     Q_PROPERTY(bool hasCheck READ hasCheck NOTIFY checkChanged)
@@ -389,6 +391,7 @@ public:
     virtual int entryGuests() const = 0;
     virtual QString textEntry() const = 0;
     virtual QString pendingQualifier() const = 0;
+    virtual int pendingQty() const = 0;
     virtual QString pendingTable() const = 0;
     virtual bool hasCheck() const = 0;
     virtual QVariantMap checkInfo() const = 0;

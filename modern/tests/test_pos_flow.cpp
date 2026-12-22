@@ -8529,6 +8529,48 @@ TEST_CASE("UI: Reports -> Forecast: a coming day, chosen by its key", "[flow][ui
     s.shot("forecast");
 }
 
+// Owner's video 2026-12-22: "× 2: scan or touch the item" was a message over the 0 and 00 keys.
+TEST_CASE("UI: × on the retail register: how many is in a box in the empty space, over no key", "[flow][ui][times]")
+{
+    Screen s;
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    REQUIRE(s.c.jumpTo(u"retail-entry"_s));
+    QTest::qWait(60);
+    const auto box = [&] { return Screen::findBy(s.window->contentItem(), "objectName", u"qtyBox"_s); };
+    CHECK_FALSE(box());
+    s.c.activate(u"rtl-key-2"_s);
+    s.c.activate(u"rtl-times"_s);
+    QTest::qWait(60);
+    REQUIRE(box());
+    s.shot("retail-times-box");
+    CHECK(Screen::findBy(box(), "text", u"× 2"_s));
+    const QRectF r(box()->x(), box()->y(), box()->width(), box()->height());
+    CHECK(r.width() > 300);
+    CHECK(r.height() > 100);
+    CHECK(r.left() > 656);       // right of the sale,
+    CHECK(r.bottom() < 260);     // above Log On/Off and Cashier Duty
+    for (QQuickItem *z : box()->parentItem()->childItems())
+        if (z->isVisible() && QByteArray(z->metaObject()->className()).startsWith("ZoneItem")) {
+            CAPTURE(z->property("zoneId").toString().toStdString());
+            CHECK_FALSE(r.intersects(QRectF(z->x(), z->y(), z->width(), z->height())));
+        }
+    // It stays (the message was gone after 3 seconds) until Clear, or the item.
+    QTest::qWait(3000);
+    CHECK(box());
+    s.c.activate(u"rtl-clear"_s);
+    QTest::qWait(60);
+    CHECK_FALSE(box());
+    s.c.activate(u"rtl-key-7"_s);   // CLEAR takes back a number typed, too (it did nothing)
+    CHECK(s.pos.entry() == u"7"_s);
+    s.c.activate(u"rtl-clear"_s);
+    CHECK(s.pos.entry().isEmpty());
+    s.c.activate(u"rtl-key-3"_s);
+    s.c.activate(u"rtl-times"_s);
+    REQUIRE(s.pos.addItem(u"coffee"_s));
+    QTest::qWait(60);
+    CHECK_FALSE(box());
+}
+
 // Owner's video 2026-12-22: over dates, each report button showed the report touched before it.
 TEST_CASE("UI: Reports over dates: the button touched is the report shown", "[flow][ui][reports]")
 {

@@ -1039,7 +1039,7 @@ bool PosService::loginWithPin(const QString &pin)
 
 void PosService::logout()
 {
-    nextQty_ = 0;
+    setNextQty(0);
     if (selfOrder_) {   // idle: the guest walked away
         kioskCancel();
         return;
@@ -1212,9 +1212,10 @@ bool PosService::clockOutFor(const Employee &employee)
 
 void PosService::entryKey(const QString &key)
 {
-    if (key == u"clear")
+    if (key == u"clear") {
         entry_.clear();
-    else if (key == u"back")
+        setNextQty(0);   // × typed by mistake: Clear takes it back too
+    } else if (key == u"back")
         entry_.chop(1);
     else if (!key.isEmpty() && std::ranges::all_of(key, [](QChar c) { return c.isDigit(); })) {
         if (entry_.size() + key.size() > kMaxEntryDigits)
@@ -1253,6 +1254,7 @@ void PosService::textKey(const QString &key)
 
 void PosService::clearEntry()
 {
+    setNextQty(0);   // a × typed goes too
     if (entry_.isEmpty() && text_.isEmpty())
         return;
     entry_.clear();
@@ -1672,7 +1674,7 @@ bool PosService::addItem(const QString &idOrName)
         stampNewLine(line);   // who rang it, when, and its cost at the time of sale
         if (nextQty_ > 1 && !item->byWeight)   // × typed first: that many
             line.quantity = nextQty_;
-        nextQty_ = 0;
+        setNextQty(0);
         // Retail items go to the humidor's printer/screen for a runner, never to the kitchen; until the store
         // has a humidor printer or station, nowhere.
         if (isRetailItem(*item) && (line.printer.empty() || line.printer == "kitchen") && line.station.empty()) {
@@ -1735,11 +1737,18 @@ bool PosService::timesQty()
     const int n = typed.toInt(&ok);
     if (!ok || n < 1 || n > 999)
         return fail(tr("Type how many first, then ×, then scan or touch the item."));
-    nextQty_ = n;
+    setNextQty(n);   // shown in a box on the page until it's used (QtyBox.qml)
     entry_.clear();
     emit entryChanged();
-    emit notice(tr("× %1: scan or touch the item.").arg(n));
     return true;
+}
+
+void PosService::setNextQty(int n)
+{
+    if (nextQty_ == n)
+        return;
+    nextQty_ = n;
+    emit qualifierChanged();
 }
 
 void PosService::setQualifier(const QString &qualifier)

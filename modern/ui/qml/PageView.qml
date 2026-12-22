@@ -59,6 +59,7 @@ Item {
         }
 
         Repeater {
+            id: zoneRepeater
             model: view.controller.zones
             delegate: ZoneItem {
                 controller: view.controller
@@ -75,6 +76,13 @@ Item {
                 onActivated: view.controller.activate(zoneId)
                 onExplainRequested: view.controller.explain(zoneId)
             }
+        }
+
+        QtyBox {
+            pos: view.controller.pos
+            zones: zoneRepeater
+            canvas: view.canvas
+            editing: view.editing
         }
 
         EditLayer {
