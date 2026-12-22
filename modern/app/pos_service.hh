@@ -153,9 +153,9 @@ public:
     // The cover sheet by itself, one landscape page (printed at End of Day on the cover sheet's printer).
     virtual QByteArray coverPdf(const core::CoverSheet &) { return {}; }
     // A PDF on a full-page printer (a printer whose format is "pdf": a CUPS queue).
-    virtual void printPdf(const core::PosSettings &, const QByteArray &pdf, const QString &title, const std::string &printerId)
+    virtual void printPdf(const core::PosSettings &, const QByteArray &pdf, const QString &title, const std::string &printerId, bool duplex = false)
     {
-        (void)pdf; (void)title; (void)printerId;
+        (void)pdf; (void)title; (void)printerId; (void)duplex;
     }
     // Pictures (JPEG/PNG pages) on the receipt printer, one under the other.
     virtual void printPictures(const core::PosSettings &, const std::vector<QByteArray> &pages, const QString &title,
@@ -1426,7 +1426,7 @@ public:
     QVariantMap report(const QString &id, qint64 dayId = 0) override;
     bool printReport(const QString &id, qint64 dayId = 0);
     // A report's PDF as it's shown on a screen (base64), on the full-page printer "Reports print on" names.
-    bool printPdfPages(const QString &base64, const QString &title);
+    bool printPdfPages(const QString &base64, const QString &title, bool duplex = false);
     core::Report buildReport(const QString &id) const;
     // "eod": the End of Day PDF's reports in Store Settings' order, one after another (one(id) gives each).
     core::Report endOfDaySummary(const std::function<core::Report(const QString &)> &one) const;

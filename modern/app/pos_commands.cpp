@@ -585,7 +585,7 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
         {u"printReport"_s, [](PosService &p, const QVariantList &a) {
              return QVariant(p.printReport(a.value(0).toString(), a.value(1).toLongLong())); }},
         {u"printPdfPages"_s, [](PosService &p, const QVariantList &a) {
-             return QVariant(p.printPdfPages(a.value(0).toString(), a.value(1).toString())); }},
+             return QVariant(p.printPdfPages(a.value(0).toString(), a.value(1).toString(), a.value(2).toBool())); }},
         {u"adminSave"_s, [](PosService &p, const QVariantList &a) {
              return QVariant(p.adminSave(a.value(0).toString(), a.value(1).toInt(), a.value(2).toMap())); }},
         {u"adminDelete"_s, [](PosService &p, const QVariantList &a) {

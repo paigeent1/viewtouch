@@ -336,10 +336,10 @@ QByteArray TicketPrinter::coverPdf(const core::CoverSheet &cover)
 }
 
 void TicketPrinter::printPdf(const PosSettings &settings, const QByteArray &pdf, const QString &title,
-                             const std::string &printerId)
+                             const std::string &printerId, bool duplex)
 {
     if (const PrinterConfig *p = settings.printer(printerId); p && p->effectiveFormat() == "pdf")
-        spooler_.submit(*p, pdf, title);
+        spooler_.submit(*p, pdf, title, duplex);
 }
 
 void TicketPrinter::printPictures(const PosSettings &settings, const std::vector<QByteArray> &pages,

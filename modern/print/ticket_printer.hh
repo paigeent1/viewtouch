@@ -52,7 +52,7 @@ public:
     // The store's copy of each exception ticket, as the receipt printer lays it out.
     std::vector<QImage> exceptionPictures(const core::PosSettings &settings, const std::vector<ExceptionTicket> &tickets);
     void printPdf(const core::PosSettings &settings, const QByteArray &pdf, const QString &title,
-                  const std::string &printerId) override;
+                  const std::string &printerId, bool duplex) override;
     void printPictures(const core::PosSettings &settings, const std::vector<QByteArray> &pages, const QString &title,
                        const std::string &printerId) override;
     void printLabels(const core::PosSettings &settings,

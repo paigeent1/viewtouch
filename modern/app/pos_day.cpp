@@ -2468,7 +2468,7 @@ bool PosService::printReport(const QString &id, qint64 dayId)
         }
         if (pdf.isEmpty())
             return fail(tr("The report couldn't be made into pages."));
-        s_->printer->printPdf(s_->settings, pdf, qs(r.title), page->id);
+        s_->printer->printPdf(s_->settings, pdf, qs(r.title), page->id, id == u"eod");   // End of Day: both sides (owner 2026-12-22)
         emit notice(tr("Printing %1 on %2").arg(qs(r.title), qs(page->name)));
         return true;
     }
@@ -2477,7 +2477,7 @@ bool PosService::printReport(const QString &id, qint64 dayId)
     return true;
 }
 
-bool PosService::printPdfPages(const QString &base64, const QString &title)
+bool PosService::printPdfPages(const QString &base64, const QString &title, bool duplex)
 {
     if (!require(perm::Manager, tr("Printing reports")))
         return false;
@@ -2487,7 +2487,7 @@ bool PosService::printPdfPages(const QString &base64, const QString &title)
     const PrinterConfig *page = s_->settings.printer(s_->settings.reportPrinter);
     if (!s_->printer || !page || page->effectiveFormat() != "pdf")
         return fail(tr("Choose a full-page printer first: Store Settings > End of Day report > Reports print on."));
-    s_->printer->printPdf(s_->settings, pdf, title, page->id);
+    s_->printer->printPdf(s_->settings, pdf, title, page->id, duplex);
     emit notice(tr("Printing %1 on %2").arg(title, qs(page->name)));
     return true;
 }

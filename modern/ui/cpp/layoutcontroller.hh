@@ -501,7 +501,7 @@ private:
     bool autoFormFactor_ = false;
     bool phoneSizedWindow_ = false;
     QString exportDir_;
-    void showPdf(const QString &file, const QString &title);
+    void showPdf(const QString &file, const QString &title, bool duplex);
     QVariantMap pdfView_;
     std::shared_ptr<QTemporaryDir> pdfPages_;   // the drawn pages, while they're shown
 

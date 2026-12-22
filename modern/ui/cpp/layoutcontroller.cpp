@@ -884,11 +884,11 @@ void LayoutController::exportReport(const QVariantMap &report, const QString &fo
             QFile::remove(copy);
             QFile::copy(file, copy);
         }
-        showPdf(file, report.value(u"title"_s).toString());
+        showPdf(file, report.value(u"title"_s).toString(), report.value(u"id"_s) == u"eod"_s);
     }
 }
 
-void LayoutController::showPdf(const QString &file, const QString &title)
+void LayoutController::showPdf(const QString &file, const QString &title, bool duplex)
 {
 #if QT_CONFIG(process)
     const QString tool = QStandardPaths::findExecutable(u"pdftoppm"_s);
@@ -898,7 +898,7 @@ void LayoutController::showPdf(const QString &file, const QString &title)
     if (!dir->isValid())
         return;
     pdfPages_ = dir;
-    pdfView_ = {{u"file"_s, file}, {u"title"_s, title}, {u"pages"_s, QStringList()}};
+    pdfView_ = {{u"file"_s, file}, {u"title"_s, title}, {u"pages"_s, QStringList()}, {u"duplex"_s, duplex}};
     emit pdfViewChanged();
     auto *p = new QProcess(this);   // away from the screen: it goes on answering
     const auto done = [this, p, dir](bool ok) {
@@ -925,6 +925,7 @@ void LayoutController::showPdf(const QString &file, const QString &title)
 #else
     Q_UNUSED(file)
     Q_UNUSED(title)
+    Q_UNUSED(duplex)
 #endif
 }
 
@@ -942,7 +943,8 @@ void LayoutController::printPdfView()
     QFile f(pdfView_.value(u"file"_s).toString());
     if (!pos_ || !f.open(QIODevice::ReadOnly))
         return;
-    pos_->invoke(u"printPdfPages"_s, {QString::fromLatin1(f.readAll().toBase64()), pdfView_.value(u"title"_s)});
+    pos_->invoke(u"printPdfPages"_s, {QString::fromLatin1(f.readAll().toBase64()), pdfView_.value(u"title"_s),
+                                         pdfView_.value(u"duplex"_s).toBool()});
 }
 
 namespace {

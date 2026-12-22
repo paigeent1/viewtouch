@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 11:13 ET — Bob (Claude) — End of Day report prints on both sides (that job only)
+- **What:** Server: changed. Tablet app: no change of its own. printPdf / the spooler take a duplex flag: lp gets -o sides=two-sided-long-edge for that job. On for End of Day (Reports > Print, the PDF on screen, the End of Day archive's Print); the cover sheet printed alone and every other report go as the printer is set. test_print with a pretend lp.
+- **Why:** Owner 2026-12-22: 'EOD should be in duplex mode, but don't set the printer defaults, only this report'.
+- **Files:** `modern/app/pos_commands.cpp`, `modern/app/pos_day.cpp`, `modern/app/pos_eod_archive.cpp`, `modern/app/pos_service.hh`, `modern/print/spooler.cpp`, `modern/print/spooler.hh`, `modern/print/ticket_printer.cpp`, `modern/print/ticket_printer.hh`, `modern/tests/test_print.cpp`, `modern/ui/cpp/layoutcontroller.cpp`, `modern/ui/cpp/layoutcontroller.hh`
+- **Next person must know:** An archived PDF with a cover sheet has it as page 1, so its back carries the first report page; the cover printed by End of Day itself is a sheet of its own. Check on BHDAN's HP M402dn that the pass-through queue honors sides.
+
 ### 2026-12-22 11:10 ET — Bob (Claude) — Report PDFs open inside ViewTouch, not in Chromium
 - **What:** Server: changed. Tablet app: changed (same QML; a tablet has no pdftoppm, so it only saves, as before). exportReport no longer starts Chromium: the PDF is saved (and copied to ~/Desktop/Reports) and its pages are drawn by pdftoppm (QProcess, not blocking) and shown by the new PdfViewOverlay.qml: pages, Print, Close; closed at sign-out. New PosService::printPdfPages sends it to the 'Reports print on' printer. Tests in test_eod_archive and test_pos_flow; i18n.
 - **Why:** BHDAN's register stopped answering touches twice on 2026-12-22 (9:50 and 10:54), each time just after a report PDF opened in Chromium. ViewTouch was idle and answering its tablet; a Chromium window was open behind the register. The exact way it held the touches isn't known.

@@ -44,6 +44,7 @@ public:
         QString description;
         int attempts = 0;
         qint64 notBefore = 0;
+        bool duplex = false;   // a full-page (CUPS) document on both sides; false: as the printer is set
     };
 
     // A device printer's state (by printer id).
@@ -238,7 +239,7 @@ private:
         if (p.type == "network")
             return toSocket(QString::fromStdString(p.host), quint16(p.port), job.data, error);
         if (p.type == "cups")
-            return toCups(QString::fromStdString(p.path), job.data, error, p.effectiveFormat() == "pdf");
+            return toCups(QString::fromStdString(p.path), job.data, error, p.effectiveFormat() == "pdf", job.duplex);
         *error = u"unknown printer type '%1'"_s.arg(QString::fromStdString(p.type));
         return false;
     }
@@ -376,7 +377,7 @@ private:
     }
 
     // `document`: a PDF for a full-page printer, which CUPS converts (not raw printer language).
-    bool toCups(const QString &queue, const QByteArray &data, QString *error, bool document = false)
+    bool toCups(const QString &queue, const QByteArray &data, QString *error, bool document = false, bool duplex = false)
     {
 #if !QT_CONFIG(process)
         Q_UNUSED(queue)
@@ -387,6 +388,8 @@ private:
 #else
         QProcess lp;
         QStringList args = document ? QStringList{} : QStringList{u"-o"_s, u"raw"_s};
+        if (document && duplex)   // this job only: the printer's own setting isn't touched
+            args << u"-o"_s << u"sides=two-sided-long-edge"_s;
         if (!queue.isEmpty())
             args << u"-d"_s << queue;
         lp.start(u"lp"_s, args);
@@ -446,9 +449,10 @@ PrintSpooler::~PrintSpooler()
     delete worker_;
 }
 
-void PrintSpooler::submit(const core::PrinterConfig &printer, const QByteArray &data, const QString &description)
+void PrintSpooler::submit(const core::PrinterConfig &printer, const QByteArray &data, const QString &description,
+                          bool duplex)
 {
-    worker_->enqueue({printer, data, description, 0, 0});
+    worker_->enqueue({printer, data, description, 0, 0, duplex});
 }
 
 int PrintSpooler::pending() const
