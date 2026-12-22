@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 14:28 ET — Bob (Claude) — GP by hour: build fix
+- **What:** Server: changed. Tablet app: no change. pos_service.hh: Money is vt::Money, not vt::core::Money (the branch didn't build).
+- **Why:** The first checks run stopped at the build.
+- **Files:** `modern/app/pos_service.hh`
+
 ### 2026-12-22 14:22 ET — Bob (Claude) — GP counts a buydown once; GP $ by hour; two sides as the HP takes it
 - **What:** Server: changed. Tablet app: no change of its own. (1) Gross Profit: GP $ = Retail + Discount - Cost; the Buydowns column stays, shown only (Retail is before them; they were added again). (2) Sales by Hour gains GP $ beside Net sales, the same figure as Gross Profit's (eachSoldLine / checkProfit in pos_day.cpp), on screen, print, export and in the End of Day PDF. (3) A full-page job with sides asked, on a queue without a driver: PJL ahead of the PDF (DUPLEX, BINDING=LONGEDGE), that job only; with a driver, -o sides as before. Tests in test_buydowns, test_reports, test_print.
 - **Why:** Owner 2026-12-22: 'eod sales by hour add gp $ for each hour'; makers pay the buydowns back; End of Day came out of the HP on one side though Two sides was touched (flip on the long edge).

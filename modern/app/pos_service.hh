@@ -2072,13 +2072,13 @@ public:
     // Each item sold on a closed check: its sales without tax, its cost then (none: not known), what discounts
     // took off it (its own, and its part of the whole sale's).
     struct SoldLine {
-        core::Money sales;
-        std::optional<core::Money> cost;
-        core::Money off;
+        Money sales;
+        std::optional<Money> cost;
+        Money off;
     };
     void eachSoldLine(const core::Check &c,
                       const std::function<void(const core::OrderLine &, const SoldLine &)> &each) const;
-    core::Money checkProfit(const core::Check &c) const;
+    Money checkProfit(const core::Check &c) const;
     core::Report menuEngineeringReport(const std::vector<core::Check> &closed, const core::ReportContext &ctx) const;
     // What a line cost: its cost at the time of sale when it has one (costAtSale), else (lines rung before
     // costs were kept) its item's cost today. `source` (when given): 2 at the time of sale, 1 today's
