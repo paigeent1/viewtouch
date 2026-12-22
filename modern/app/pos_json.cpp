@@ -1574,6 +1574,15 @@ QJsonObject toJson(const PosSettings &s)
                                       {u"amountCents"_s, qint64(d.amount.cents())}});
              return a;
          }()},
+        {u"deliveryDayId"_s, qint64(s.deliveryDayId)},
+        {u"loggedDeliveries"_s, [&] {
+             QJsonArray a;
+             for (const PosSettings::LoggedDelivery &d : s.deliveries)
+                 a.append(QJsonObject{{u"id"_s, qint64(d.id)}, {u"at"_s, qint64(d.at)}, {u"by"_s, qs(d.by)}, {u"vendor"_s, qs(d.vendor)},
+                                      {u"invoice"_s, qs(d.invoice)}, {u"paid"_s, qs(d.paid)}, {u"amountCents"_s, qint64(d.amount.cents())},
+                                      {u"drawerId"_s, qint64(d.drawerId)}, {u"movementId"_s, qint64(d.movementId)}, {u"removed"_s, d.removed}});
+             return a;
+         }()},
         {u"tableStates"_s, [&] {
              QJsonArray a;
              for (const PosSettings::TableState &t : s.tableStates)
@@ -2003,6 +2012,14 @@ PosSettings settingsFromJson(const QJsonObject &o)
         s.separateDeposits.push_back({i64(x.value(u"id")), i64(x.value(u"at")), ss(x.value(u"by").toString()),
                                       ss(x.value(u"type").toString()), ss(x.value(u"from").toString()),
                                       ss(x.value(u"checkNumber").toString()), Money::fromCents(i64(x.value(u"amountCents")))});
+    }
+    s.deliveryDayId = i64(o.value(u"deliveryDayId"));
+    for (const QJsonValue &v : o.value(u"loggedDeliveries").toArray()) {
+        const QJsonObject x = v.toObject();
+        s.deliveries.push_back({i64(x.value(u"id")), i64(x.value(u"at")), ss(x.value(u"by").toString()),
+                                ss(x.value(u"vendor").toString()), ss(x.value(u"invoice").toString()), ss(x.value(u"paid").toString()),
+                                Money::fromCents(i64(x.value(u"amountCents"))), i64(x.value(u"drawerId")), i64(x.value(u"movementId")),
+                                x.value(u"removed").toBool()});
     }
     for (const QJsonValue &v : o.value(u"tableStates").toArray()) {
         const QJsonObject x = v.toObject();

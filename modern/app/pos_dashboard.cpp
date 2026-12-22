@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <map>
+#include <optional>
 
 using namespace Qt::StringLiterals;
 using namespace vt::core;
@@ -319,8 +320,24 @@ bool PosService::saveHumidorReadings(const QVariantList &readings)
     return true;
 }
 
+namespace {
+// "$1,204.50" as money; nothing when it isn't an amount over zero.
+std::optional<Money> typedAmount(const QString &text)
+{
+    QString a = text.trimmed();
+    a.remove(u'$');
+    a.remove(u',');
+    bool ok = false;
+    const double value = a.toDouble(&ok);
+    if (!ok || !(value > 0) || value > 1'000'000)
+        return std::nullopt;
+    return Money::fromCents(centsFromDecimal(value));
+}
+} // namespace
+
 // Separate deposits (owner 2026-12-21): money banked apart from the day's cash — a house-account payment
-// received, a cigarette promotion payment. A manager writes each one down; the End of Day cover sheet lists
+// received, a cigarette promotion payment. Whoever takes it writes it down then (Cashier Duty, owner
+// 2026-12-22; a manager takes one off); the End of Day cover sheet lists
 // them with their own total, not in the Cash Deposit. Today's only.
 std::vector<PosSettings::SeparateDeposit> &PosService::separateDepositsToday() const
 {
@@ -334,25 +351,21 @@ std::vector<PosSettings::SeparateDeposit> &PosService::separateDepositsToday() c
 
 bool PosService::addSeparateDeposit(const QString &type, const QString &from, const QString &checkNumber, const QString &amount)
 {
-    if (!require(perm::Manager, tr("Writing down a separate deposit")))
-        return false;
+    if (!user())
+        return fail(tr("Log in first."));
     if (type != u"house" && type != u"promo")
         return fail(tr("Choose House Payment or Cig Promo."));
     if (from.trimmed().isEmpty())
         return fail(tr("Type who it is from."));
-    QString a = amount.trimmed();
-    a.remove(u'$');
-    a.remove(u',');
-    bool ok = false;
-    const double value = a.toDouble(&ok);
-    if (!ok || value <= 0)
+    const std::optional<Money> value = typedAmount(amount);
+    if (!value)
         return fail(tr("Type the amount, such as 120.00."));
     std::vector<PosSettings::SeparateDeposit> &list = separateDepositsToday();
     std::int64_t id = 1;
     for (const auto &d : list)
         id = std::max(id, d.id + 1);
     list.push_back({id, now(), user()->name, ss(type), ss(from.trimmed().left(60)), ss(checkNumber.trimmed().left(30)),
-                    Money::fromCents(centsFromDecimal(value))});
+                    *value});
     s_->saveSettings();
     emit s_->dayChanged();
     return true;
@@ -381,6 +394,116 @@ QVariantList PosService::separateDepositList() const
                                {u"typeText"_s, d.type == "house" ? tr("House pmt") : tr("Cig promo")},
                                {u"from"_s, qs(d.from)}, {u"checkNumber"_s, qs(d.checkNumber)},
                                {u"amount"_s, format(d.amount)}, {u"by"_s, qs(d.by)}, {u"at"_s, i18n::timeText(QDateTime::fromMSecsSinceEpoch(d.at).time())}});
+    return out;
+}
+
+// Deliveries written down as they come in (owner 2026-12-22), for the cover sheet's list. Only the list: nothing
+// goes on hand. Paid in cash, the money comes out of this drawer as a Pay Out does (a manager's PIN), once.
+bool PosService::logDelivery(const QString &vendor, const QString &invoice, const QString &amount, const QString &paid)
+{
+    if (!user())
+        return fail(tr("Log in first."));
+    if (vendor.trimmed().isEmpty())
+        return fail(tr("Type the vendor's name."));
+    // A slip without a total: none typed, unless it was paid in cash.
+    const std::optional<Money> value = amount.trimmed().isEmpty() && paid != u"cash" ? Money() : typedAmount(amount);
+    if (!value)
+        return fail(tr("Type the amount, such as 120.00."));
+    if (!paid.isEmpty() && paid != u"cash" && paid != u"check")
+        return fail(tr("Choose how it was paid."));
+    PosSettings &st = s_->settings;
+    if (st.deliveryDayId != s_->day.id) {
+        st.deliveries.clear();
+        st.deliveryDayId = s_->day.id;
+    }
+    const std::string who = ss(vendor.trimmed().left(60)), number = ss(invoice.trimmed().left(30));
+    if (!number.empty())   // Save touched twice, or two people writing down one delivery
+        for (const auto &d : st.deliveries)
+            if (!d.removed && qs(d.invoice).compare(qs(number), Qt::CaseInsensitive) == 0 && qs(d.vendor).compare(qs(who), Qt::CaseInsensitive) == 0)
+                return fail(tr("Invoice #%1 from %2 is already on today's list.").arg(qs(number), qs(who)));
+    PosSettings::LoggedDelivery d;
+    if (paid == u"cash") {
+        if (!require(perm::Manager, tr("Paying out")))
+            return false;
+        DrawerSession *drawer = serverBank() ? ensureMyBank() : myDrawer();
+        if (!drawer)
+            return fail(noDrawerMessage());
+        CashMovement m;
+        m.id = drawer->nextMovementId++;
+        m.kind = CashMovement::Kind::Payout;
+        m.amount = *value;
+        m.reason = who + (number.empty() ? "" : " #" + number);
+        m.category = tr("Deliveries").toStdString();
+        m.by = user()->name;
+        m.at = now();
+        d.drawerId = drawer->id;
+        d.movementId = m.id;
+        drawer->movements.push_back(m);
+        if (s_->sink)
+            s_->sink->saveDrawer(*drawer);
+        if (s_->printer && !serverBank() && terminalHasDrawer())
+            openCashDrawer();
+        emit s_->drawerChanged();
+    }
+    for (const auto &x : st.deliveries)
+        d.id = std::max(d.id, x.id);
+    ++d.id;
+    d.at = now();
+    d.by = user()->name;
+    d.vendor = who;
+    d.invoice = number;
+    d.paid = ss(paid);
+    d.amount = *value;
+    st.deliveries.push_back(d);
+    s_->saveSettings();
+    emit notice(paid == u"cash" ? tr("Paid out %1").arg(format(*value)) : tr("On today's deliveries: %1").arg(qs(who)));
+    emit s_->dayChanged();
+    return true;
+}
+
+// Taken off the list (a manager). Paid in cash: the money goes back in the same drawer as a Pay In, so both show.
+bool PosService::removeDelivery(qint64 id)
+{
+    PosSettings &st = s_->settings;
+    const auto it = std::ranges::find_if(st.deliveries, [&](const auto &d) { return d.id == id && !d.removed; });
+    if (st.deliveryDayId != s_->day.id || it == st.deliveries.end())
+        return fail(tr("That delivery is not on today's list."));
+    if (!require(perm::Manager, tr("Taking off a delivery")))
+        return false;
+    if (it->movementId != 0) {
+        const auto drawer = std::ranges::find_if(s_->drawers, [&](const DrawerSession &s) { return s.id == it->drawerId; });
+        if (drawer == s_->drawers.end() || !drawer->open())
+            return fail(tr("The drawer that paid it is counted already, so it stays on the list."));
+        CashMovement m;
+        m.id = drawer->nextMovementId++;
+        m.kind = CashMovement::Kind::PaidIn;
+        m.amount = it->amount;
+        m.reason = tr("Delivery taken off the list: %1").arg(qs(it->vendor)).toStdString();
+        m.by = user()->name;
+        m.at = now();
+        drawer->movements.push_back(m);
+        if (s_->sink)
+            s_->sink->saveDrawer(*drawer);
+        emit s_->drawerChanged();
+    }
+    it->removed = true;
+    s_->saveSettings();
+    emit s_->dayChanged();
+    return true;
+}
+
+QVariantList PosService::deliveryList() const
+{
+    QVariantList out;
+    const PosSettings &st = s_->settings;
+    if (st.deliveryDayId != s_->day.id)
+        return out;
+    for (const auto &d : st.deliveries)
+        if (!d.removed)
+            out.append(QVariantMap{{u"id"_s, qint64(d.id)}, {u"vendor"_s, qs(d.vendor)}, {u"invoice"_s, qs(d.invoice)},
+                                   {u"amount"_s, d.amount.cents() ? format(d.amount) : tr("no total")}, {u"paid"_s, qs(d.paid)},
+                                   {u"paidText"_s, d.paid == "cash" ? tr("Cash") : d.paid == "check" ? tr("Check") : tr("Not paid")},
+                                   {u"by"_s, qs(d.by)}, {u"at"_s, i18n::timeText(QDateTime::fromMSecsSinceEpoch(d.at).time())}});
     return out;
 }
 

@@ -748,6 +748,19 @@ struct PosSettings {
     };
     std::vector<SeparateDeposit> separateDeposits;
     std::int64_t separateDepositDayId = 0;
+    // Deliveries written down as they come in (Cashier Duty > Log Delivery, owner 2026-12-22), for the cover
+    // sheet's Deliveries. Today's only (deliveryDayId). paid: "" (not now) | "cash" (out of a drawer: a pay out,
+    // drawerId / movementId) | "check". Taken off: kept, marked removed (its pay out was put back).
+    struct LoggedDelivery {
+        std::int64_t id = 0, at = 0;
+        std::string by, vendor, invoice, paid;
+        Money amount;
+        std::int64_t drawerId = 0, movementId = 0;
+        bool removed = false;
+        bool operator==(const LoggedDelivery &) const = default;
+    };
+    std::vector<LoggedDelivery> deliveries;
+    std::int64_t deliveryDayId = 0;
     // Tables the host stand marked: "dirty" (until bussed), "reserved" for a
     // party, or "joined" to another table for a big party (`with`).
     struct TableState {

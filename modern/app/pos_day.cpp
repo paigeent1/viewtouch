@@ -1612,6 +1612,15 @@ QVariantMap PosService::dayInfoNow() const
              return left;
          }()},
         {u"separateDeposits"_s, separateDepositList()},
+        {u"deliveries"_s, deliveryList()},
+        {u"vendorNames"_s, [&] {
+             QStringList names;
+             for (const auto &v : s_->settings.vendors)
+                 names << qs(v.name);
+             names.sort(Qt::CaseInsensitive);
+             names.removeDuplicates();
+             return names;
+         }()},
         {u"id"_s, qint64(s_->day.id)}, {u"opened"_s, dayLabel(s_->day)},
         {u"openChecks"_s, int(s_->open.size())}, {u"closedChecks"_s, int(s_->closedToday.size())},
         {u"netSales"_s, format(net)}, {u"drawerOpen"_s, anyOpen},

@@ -209,6 +209,58 @@
       ]
     },
     {
+      "id": "cd-delivery",
+      "kind": "button",
+      "label": "LOG DELIVERY\n(vendor \u00b7 invoice \u00b7 paid)",
+      "shape": "pill",
+      "behavior": "blink",
+      "rect": {
+        "x": 740,
+        "y": 660,
+        "w": 500,
+        "h": 200
+      },
+      "style": {
+        "normal": {
+          "fill": "#0f766e",
+          "text": "#ffffff",
+          "fontSize": 40
+        }
+      },
+      "actions": [
+        {
+          "type": "command",
+          "name": "logDelivery"
+        }
+      ]
+    },
+    {
+      "id": "cd-deposit",
+      "kind": "button",
+      "label": "SEPARATE DEPOSITS\n(house \u00b7 cig promo)",
+      "shape": "pill",
+      "behavior": "blink",
+      "rect": {
+        "x": 1260,
+        "y": 660,
+        "w": 500,
+        "h": 200
+      },
+      "style": {
+        "normal": {
+          "fill": "#be185d",
+          "text": "#ffffff",
+          "fontSize": 40
+        }
+      },
+      "actions": [
+        {
+          "type": "command",
+          "name": "separateDeposit"
+        }
+      ]
+    },
+    {
       "id": "cd-back",
       "kind": "button",
       "label": "\u2039 Back",

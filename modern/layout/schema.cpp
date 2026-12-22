@@ -597,6 +597,7 @@ QJsonArray actionTypes()
                             {"openAdmin", "Admin screen"}, {"editMode", "Edit pages"},
                             {"chooseFloorPlan", "Choose tonight's floor plan (manager)"},
                             {"quickLabel", "Quick Label (type & print)"},
+                            {"logDelivery", "Log a delivery (End of Day cover sheet)"}, {"separateDeposit", "Separate deposits (End of Day cover sheet)"},
                             {"directv", "TV / DIRECTV remote"},
                             {"directvKeypad", "TV: channel number pad"},
                             {"addTip", "Add tip (args.percent)"}, {"gratuity", "Gratuity (args.percent)"},

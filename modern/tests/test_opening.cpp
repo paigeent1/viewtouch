@@ -350,6 +350,65 @@ TEST_CASE("Separate deposits: a manager writes down house payments and cig promo
     CHECK(back.separateDeposits[0].amount.cents() == 21450);
 }
 
+TEST_CASE("Log Delivery: on the cover sheet; paid in cash it comes out of the drawer, once", "[cover][deliveries]")
+{
+    // Owner 2026-12-22: deliveries are logged at Cashier Duty when they come; cash paid outs affect today's cash
+    // and are on the delivery list too.
+    PosService pos(test::seedPosData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+    CHECK_FALSE(pos.logDelivery(u" "_s, u"1"_s, u"10"_s, QString()));
+    CHECK_FALSE(pos.logDelivery(u"Core-Mark"_s, u"1"_s, u"abc"_s, QString()));
+    CHECK_FALSE(pos.logDelivery(u"Core-Mark"_s, u"1"_s, QString(), u"cash"_s));   // cash: how much
+    CHECK_FALSE(pos.logDelivery(u"Core-Mark"_s, u"1"_s, u"10"_s, u"card"_s));
+    REQUIRE(pos.logDelivery(u"Core-Mark"_s, u"88-1"_s, u"$1,204.50"_s, QString()));
+    CHECK_FALSE(pos.logDelivery(u"core-mark"_s, u"88-1"_s, u"1204.50"_s, QString()));   // the same one again
+    REQUIRE(pos.logDelivery(u"Ice Man"_s, QString(), u"24"_s, u"cash"_s));
+    REQUIRE(pos.logDelivery(u"General Cigar"_s, u"G7"_s, QString(), u"check"_s));      // no total on the slip
+
+    const auto &moves = pos.shared()->drawers.back().movements;
+    REQUIRE(moves.size() == 1);
+    CHECK(moves[0].kind == core::CashMovement::Kind::Payout);
+    CHECK(moves[0].amount.cents() == 2400);
+    CHECK(moves[0].reason == "Ice Man");
+
+    core::CoverSheet c = pos.coverSheet();
+    REQUIRE(c.deliveries.size() == 3);   // the cash one once: not as a pay out too
+    CHECK(c.deliveries[0].cells[0] == "Core-Mark");
+    CHECK(c.deliveries[0].cells[1] == "88-1");
+    CHECK(c.deliveries[0].cells[2] == "$1,204.50");
+    CHECK(c.deliveries[0].cells[3].empty());
+    CHECK(c.deliveries[1].cells[3] == "Cash");
+    CHECK(c.deliveries[2].cells[2].empty());
+    CHECK(c.deliveries[2].cells[3] == "Check");
+
+    // Kept with the settings.
+    const core::PosSettings back = app::settingsFromJson(app::toJson(pos.shared()->settings));
+    CHECK(back.deliveries == pos.shared()->settings.deliveries);
+    CHECK(back.deliveryDayId == pos.shared()->settings.deliveryDayId);
+
+    // Taken off: the cash goes back in the drawer, and it's gone from the sheet.
+    const QVariantList list = pos.dayInfo()[u"deliveries"_s].toList();
+    REQUIRE(list.size() == 3);
+    REQUIRE(pos.removeDelivery(list[1].toMap()[u"id"_s].toLongLong()));
+    REQUIRE(moves.size() == 2);
+    CHECK(moves[1].kind == core::CashMovement::Kind::PaidIn);
+    CHECK(moves[1].amount.cents() == 2400);
+    c = pos.coverSheet();
+    CHECK(c.deliveries.size() == 2);
+    CHECK_FALSE(pos.removeDelivery(list[1].toMap()[u"id"_s].toLongLong()));
+
+    // A cashier logs one, and a deposit; paying cash out needs a manager.
+    pos.logout();
+    REQUIRE(pos.loginWithPin(u"1111"_s));
+    CHECK(pos.logDelivery(u"Swisher"_s, u"S1"_s, u"80"_s, QString()));
+    CHECK(pos.addSeparateDeposit(u"house"_s, u"Smith"_s, u"1042"_s, u"120"_s));
+    CHECK_FALSE(pos.logDelivery(u"Milk Man"_s, u"M1"_s, u"15"_s, u"cash"_s));
+    CHECK(moves.size() == 2);
+    CHECK(pos.dayInfo()[u"deliveries"_s].toList().size() == 3);
+}
+
 TEST_CASE("The End of Day cover sheet: today's totals, deposits, the morning's humidity and the weather",
           "[cover][eod]")
 {

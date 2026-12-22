@@ -194,7 +194,7 @@ ApplicationWindow {
                                         || approvalPad.visible || allergySheet.visible || couponSheet.visible || holdSheet.visible
                                         || TouchGuard.sheetOpen || reasonSheet.visible || handoffSheet.visible
                                         || itemReturnSheet.visible || floorPlanChooser.visible || quickLabelSheet.visible
-                                        || tvChannelPad.visible
+                                        || tvChannelPad.visible || dutyLogSheet.visible
 
     Loader {
         active: root.customerDisplay
@@ -1710,6 +1710,15 @@ ApplicationWindow {
     QuickLabelSheet {
         id: quickLabelSheet
         objectName: "quickLabelSheet"
+        anchors.fill: parent
+        z: 59
+        pos: root.controller.pos as PosService
+        controller: root.controller
+    }
+
+    // Log Delivery / Separate Deposits (Cashier Duty; End of Day's Separate Deposit…).
+    DutyLogSheet {
+        id: dutyLogSheet
         anchors.fill: parent
         z: 59
         pos: root.controller.pos as PosService

@@ -8571,6 +8571,48 @@ TEST_CASE("UI: × on the retail register: how many is in a box in the empty spac
     CHECK_FALSE(box());
 }
 
+// Owner 2026-12-22: deliveries and separate deposits are logged from Cashier Duty when they happen.
+TEST_CASE("UI: Cashier Duty: LOG DELIVERY and SEPARATE DEPOSITS", "[flow][ui][deliveries]")
+{
+    Screen s;
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    REQUIRE(s.c.jumpTo(u"cashier-duty"_s));
+    QTest::qWait(60);
+    s.shot("cashier-duty");
+    const auto find = [&](const QString &name) { return Screen::findBy(s.window->contentItem(), "objectName", name); };
+    CHECK_FALSE(find(u"dutyLogSheet"_s));
+    s.c.activate(u"cd-delivery"_s);
+    QTest::qWait(80);
+    REQUIRE(find(u"dutyLogSheet"_s));
+    CHECK_FALSE(find(u"depositHouse"_s));
+    find(u"dutyLogWho"_s)->setProperty("text", u"Core-Mark"_s);
+    find(u"dutyLogNumber"_s)->setProperty("text", u"88-1"_s);
+    find(u"dutyLogAmount"_s)->setProperty("text", u"120.50"_s);
+    s.tapItem(find(u"deliveryCheck"_s));
+    s.tapItem(find(u"dutyLogSave"_s));
+    QTest::qWait(80);
+    REQUIRE(s.pos.dayInfo()[u"deliveries"_s].toList().size() == 1);
+    CHECK(s.pos.dayInfo()[u"deliveries"_s].toList()[0].toMap()[u"paid"_s] == u"check"_s);
+    CHECK(find(u"dutyLogWho"_s)->property("text").toString().isEmpty());   // ready for the next one
+    CHECK(find(u"dutyLogRemove-1"_s));
+    s.shot("log-delivery");
+    s.tapItem(find(u"dutyLogClose"_s));
+    QTest::qWait(60);
+    CHECK_FALSE(find(u"dutyLogSheet"_s));
+
+    s.c.activate(u"cd-deposit"_s);
+    QTest::qWait(80);
+    REQUIRE(find(u"depositPromo"_s));
+    CHECK_FALSE(find(u"deliveryCash"_s));
+    find(u"dutyLogWho"_s)->setProperty("text", u"Altria"_s);
+    find(u"dutyLogAmount"_s)->setProperty("text", u"214.50"_s);
+    s.tapItem(find(u"depositPromo"_s));
+    s.tapItem(find(u"dutyLogSave"_s));
+    QTest::qWait(80);
+    REQUIRE(s.pos.dayInfo()[u"separateDeposits"_s].toList().size() == 1);
+    CHECK(s.pos.dayInfo()[u"separateDeposits"_s].toList()[0].toMap()[u"type"_s] == u"promo"_s);
+}
+
 // Owner's video 2026-12-22: over dates, each report button showed the report touched before it.
 TEST_CASE("UI: Reports over dates: the button touched is the report shown", "[flow][ui][reports]")
 {

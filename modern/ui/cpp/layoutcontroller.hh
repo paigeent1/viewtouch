@@ -102,6 +102,8 @@ class LayoutController : public QObject {
     Q_PROPERTY(bool floorChooserOpen READ floorChooserOpen NOTIFY floorChooserChanged)
     // The Quick Label sheet is showing (the quickLabel command; the Labels screen's Quick Label button).
     Q_PROPERTY(bool quickLabelOpen READ quickLabelOpen NOTIFY quickLabelChanged)
+    // Cashier Duty's Log Delivery / Separate Deposits sheet: "delivery", "deposit", or closed ("").
+    Q_PROPERTY(QString dutySheet READ dutySheet NOTIFY dutySheetChanged)
     // The TV channel number pad is showing (the directvKeypad command; the DIRECTV pages' CH # key),
     // for which receiver (the button's box) and its title ("Channel for BAR 1").
     Q_PROPERTY(bool tvPadOpen READ tvPadOpen NOTIFY tvPadChanged)
@@ -272,6 +274,8 @@ public:
     Q_INVOKABLE void closeFloorChooser();
     bool quickLabelOpen() const { return quickLabelOpen_; }
     Q_INVOKABLE void closeQuickLabel();
+    QString dutySheet() const { return dutySheet_; }
+    Q_INVOKABLE void openDutySheet(const QString &which);   // "": closed
     // The TV channel number pad (owner at HCA 2026-11-21): up to kTvPadDigits digits, tuned with the
     // same directv command the channel buttons send (so a tablet's goes through the main computer).
     static constexpr int kTvPadDigits = 4;
@@ -460,6 +464,7 @@ signals:
     void setupOpenChanged();
     void floorChooserChanged();
     void quickLabelChanged();
+    void dutySheetChanged();
     void tvPadChanged();
     void siteChanged();
     // The back of a license was scanned (the ID check has it).
@@ -564,6 +569,7 @@ private:
     bool setupOpen_ = false;
     bool floorChooserOpen_ = false;
     bool quickLabelOpen_ = false;
+    QString dutySheet_;
     bool tvPadOpen_ = false;
     QString tvPadBox_;
     QString tvPadTitle_;

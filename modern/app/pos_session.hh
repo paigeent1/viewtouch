@@ -669,6 +669,8 @@ public:
     Q_INVOKABLE void tickChecklistValue(const QString &list, int index, const QString &value) { invoke(QStringLiteral("tickChecklistValue"), {list, index, value}); }
     Q_INVOKABLE void saveHumidorReadings(const QVariantList &readings) { invoke(QStringLiteral("saveHumidorReadings"), {QVariant(readings)}); }
     Q_INVOKABLE void addSeparateDeposit(const QString &type, const QString &from, const QString &checkNumber, const QString &amount) { invoke(QStringLiteral("addSeparateDeposit"), {type, from, checkNumber, amount}); }
+    Q_INVOKABLE void logDelivery(const QString &vendor, const QString &invoice, const QString &amount, const QString &paid) { invoke(QStringLiteral("logDelivery"), {vendor, invoice, amount, paid}); }
+    Q_INVOKABLE void removeDelivery(qint64 id) { invoke(QStringLiteral("removeDelivery"), {id}); }
     Q_INVOKABLE void removeSeparateDeposit(qint64 id) { invoke(QStringLiteral("removeSeparateDeposit"), {id}); }
     Q_INVOKABLE void moveMenuItem(const QString &id, int by) { invoke(QStringLiteral("moveMenuItem"), {id, by}); }
     Q_INVOKABLE void addCustomColor(const QString &color) { invoke(QStringLiteral("addCustomColor"), {color}); }

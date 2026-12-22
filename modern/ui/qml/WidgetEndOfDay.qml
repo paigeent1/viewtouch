@@ -157,7 +157,7 @@ Item {
                 Layout.preferredHeight: Math.max(w.unit * 1.8, w.zone ? w.zone.touch(46) : 0)
                 text: qsTr("Separate Deposit…")
                 fontScale: 0.32
-                onClicked: depositWrite.open()
+                onClicked: w.zone.controller.openDutySheet("deposit")
             }
         }
         Text {
@@ -309,88 +309,6 @@ Item {
                     fontScale: 0.34
                     takesTouch: true
                     onClicked: { w.pos.leaveHandoffNote(noteText.text); handoffWrite.close() }
-                }
-            }
-        }
-    }
-
-    // A separate deposit: House Payment or Cig Promo, from whom, check #, amount. Stays open until it is on the list.
-    Popup {
-        id: depositWrite
-        objectName: "depositWrite"
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(parent ? parent.width - 24 : 600, 640)
-        modal: true
-        padding: 20
-        property string type: "house"
-        property int before: 0
-        readonly property int count: (w.day.separateDeposits ?? []).length
-        onCountChanged: if (opened && count > before) close()
-        onOpened: { type = "house"; before = count; depFrom.text = ""; depCheck.text = ""; depAmount.text = ""; depFrom.forceActiveFocus() }
-        background: Rectangle { color: "#232933"; radius: 14; border.color: "#2f6fd6"; border.width: 2 }
-        ColumnLayout {
-            anchors.fill: parent
-            spacing: 12
-            Text {
-                Layout.fillWidth: true
-                text: qsTr("Separate deposit")
-                color: "white"
-                font.pixelSize: 22
-                font.bold: true
-            }
-            RowLayout {
-                spacing: 10
-                WidgetKey {
-                    objectName: "depositHouse"
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 56
-                    text: qsTr("House Payment")
-                    accent: depositWrite.type === "house"
-                    fontScale: 0.32
-                    takesTouch: true
-                    onClicked: depositWrite.type = "house"
-                }
-                WidgetKey {
-                    objectName: "depositPromo"
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 56
-                    text: qsTr("Cig Promo")
-                    accent: depositWrite.type === "promo"
-                    fontScale: 0.32
-                    takesTouch: true
-                    onClicked: depositWrite.type = "promo"
-                }
-            }
-            TextField { id: depFrom; objectName: "depositFrom"; Layout.fillWidth: true; font.pixelSize: 20; placeholderText: qsTr("From (name)") }
-            TextField { id: depCheck; objectName: "depositCheck"; Layout.fillWidth: true; font.pixelSize: 20; placeholderText: qsTr("Check #") }
-            TextField {
-                id: depAmount
-                objectName: "depositAmount"
-                Layout.fillWidth: true
-                font.pixelSize: 20
-                placeholderText: qsTr("Amount, such as 120.00")
-                inputMethodHints: Qt.ImhFormattedNumbersOnly
-            }
-            RowLayout {
-                spacing: 10
-                WidgetKey {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 56
-                    text: qsTr("Cancel")
-                    fontScale: 0.34
-                    takesTouch: true
-                    onClicked: depositWrite.close()
-                }
-                WidgetKey {
-                    objectName: "depositSave"
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 56
-                    text: qsTr("Save Deposit")
-                    accent: true
-                    fontScale: 0.34
-                    takesTouch: true
-                    onClicked: w.pos.addSeparateDeposit(depositWrite.type, depFrom.text, depCheck.text, depAmount.text)
                 }
             }
         }

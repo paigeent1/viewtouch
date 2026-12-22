@@ -163,31 +163,50 @@ CoverSheet PosService::coverSheet() const
     if (const Employee *u = user())
         c.closedBy = initialsOf(u->name) + "  " + clock(now());
 
-    // Deliveries: every invoice received today; Paid "Yes" when a pay out from a drawer matches it (its amount,
-    // or its invoice number or vendor in the pay out's reason). Pay outs matching no invoice are listed too.
+    // Deliveries: those written down today (Cashier Duty > Log Delivery), then every invoice received today that
+    // isn't one of them. Paid: how it was (written down), or "Yes" when a pay out from a drawer matches it (its
+    // amount, or its invoice number or vendor in the pay out's reason). Pay outs matching neither are listed too.
     std::vector<const CashMovement *> payouts;
+    std::vector<bool> used;
+    const bool loggedToday = st.deliveryDayId == s_->day.id;
     for (const DrawerSession &d : s_->drawers)
         for (const CashMovement &m : d.movements)
-            if (m.kind == CashMovement::Kind::Payout && m.at >= s_->day.openedAt)
+            if (m.kind == CashMovement::Kind::Payout && m.at >= s_->day.openedAt) {
                 payouts.push_back(&m);
-    std::vector<bool> used(payouts.size(), false);
+                // A written-down delivery's own (or one taken off again: put back in the drawer).
+                used.push_back(loggedToday && std::ranges::any_of(st.deliveries, [&](const auto &x) { return x.movementId == m.id && x.drawerId == d.id; }));
+            }
+    const auto paidOut = [&](const std::string &vendor, const std::string &invoice, std::int64_t cents) -> std::string {
+        for (std::size_t i = 0; i < payouts.size(); ++i) {
+            const QString why = QString::fromStdString(payouts[i]->reason);
+            const bool match = (cents != 0 && payouts[i]->amount.cents() == cents)
+                               || (!invoice.empty() && why.contains(QString::fromStdString(invoice)))
+                               || (!vendor.empty() && why.contains(QString::fromStdString(vendor), Qt::CaseInsensitive));
+            if (!used[i] && match) {
+                used[i] = true;
+                return tr("Yes").toStdString();
+            }
+        }
+        return {};
+    };
+    if (loggedToday)
+        for (const auto &d : st.deliveries)
+            if (!d.removed)
+                c.deliveries.push_back({{d.vendor, d.invoice, d.amount.cents() ? money(d.amount) : std::string(),
+                                         d.paid == "cash" ? tr("Cash").toStdString() : d.paid == "check" ? tr("Check").toStdString()
+                                                                                    : paidOut(d.vendor, d.invoice, d.amount.cents())}});
     for (const recv::Receipt &r : s_->retailReceipts) {
         if (r.historyOnly || r.at < s_->day.openedAt)
             continue;
         const std::int64_t cents = r.typedTotal >= 0 ? r.typedTotal : r.totals().total;
-        std::string paid;
-        for (std::size_t i = 0; i < payouts.size(); ++i) {
-            const QString why = QString::fromStdString(payouts[i]->reason);
-            const bool match = payouts[i]->amount.cents() == cents
-                               || (!r.invoice.empty() && why.contains(QString::fromStdString(r.invoice)))
-                               || (!r.vendorName.empty() && why.contains(QString::fromStdString(r.vendorName), Qt::CaseInsensitive));
-            if (!used[i] && match) {
-                used[i] = true;
-                paid = tr("Yes").toStdString();
-                break;
-            }
-        }
-        c.deliveries.push_back({{r.vendorName, r.invoice, money(Money::fromCents(cents)), paid}});
+        // Written down at the door and received after: one delivery (the same invoice number and amount or vendor).
+        const auto same = [&](const PosSettings::LoggedDelivery &d) {
+            return !d.removed && !r.invoice.empty() && QString::fromStdString(d.invoice).compare(QString::fromStdString(r.invoice), Qt::CaseInsensitive) == 0
+                   && (d.amount.cents() == cents || QString::fromStdString(d.vendor).compare(QString::fromStdString(r.vendorName), Qt::CaseInsensitive) == 0);
+        };
+        if (loggedToday && std::ranges::any_of(st.deliveries, same))
+            continue;
+        c.deliveries.push_back({{r.vendorName, r.invoice, money(Money::fromCents(cents)), paidOut(r.vendorName, r.invoice, cents)}});
     }
     for (std::size_t i = 0; i < payouts.size(); ++i)
         if (!used[i]) {

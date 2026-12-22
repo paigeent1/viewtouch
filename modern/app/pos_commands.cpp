@@ -197,6 +197,8 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
         {u"tickChecklist"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.tickChecklist(a.value(0).toString(), a.value(1).toInt())); }},
         {u"tickChecklistValue"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.tickChecklistValue(a.value(0).toString(), a.value(1).toInt(), a.value(2).toString())); }},
         {u"addSeparateDeposit"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.addSeparateDeposit(a.value(0).toString(), a.value(1).toString(), a.value(2).toString(), a.value(3).toString())); }},
+        {u"logDelivery"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.logDelivery(a.value(0).toString(), a.value(1).toString(), a.value(2).toString(), a.value(3).toString())); }},
+        {u"removeDelivery"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.removeDelivery(a.value(0).toLongLong())); }},
         {u"removeSeparateDeposit"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.removeSeparateDeposit(a.value(0).toLongLong())); }},
         {u"saveHumidorReadings"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.saveHumidorReadings(a.value(0).toList())); }},
         {u"moveMenuItem"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.moveMenuItem(a.value(0).toString(), a.value(1).toInt())); }},

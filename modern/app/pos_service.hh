@@ -1657,6 +1657,10 @@ public:
     bool addSeparateDeposit(const QString &type, const QString &from, const QString &checkNumber, const QString &amount);
     bool removeSeparateDeposit(qint64 id);
     QVariantList separateDepositList() const;
+    // Cashier Duty > Log Delivery. paid: "" | "cash" (a pay out from this drawer: a manager's PIN) | "check".
+    bool logDelivery(const QString &vendor, const QString &invoice, const QString &amount, const QString &paid);
+    bool removeDelivery(qint64 id);
+    QVariantList deliveryList() const;
     core::CoverSheet coverSheet() const;
     std::vector<core::PosSettings::SeparateDeposit> &separateDepositsToday() const;
     static bool humidorReading(const QString &value);

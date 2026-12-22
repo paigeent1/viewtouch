@@ -541,6 +541,14 @@ void LayoutController::closeQuickLabel()
     emit quickLabelChanged();
 }
 
+void LayoutController::openDutySheet(const QString &which)
+{
+    if (dutySheet_ == which)
+        return;
+    dutySheet_ = which;
+    emit dutySheetChanged();
+}
+
 void LayoutController::closeTvPad()
 {
     if (!tvPadOpen_)
@@ -2589,6 +2597,15 @@ void LayoutController::runCommand(const QString &name, const QVariantMap &args, 
         }
         return done(true);
     }
+    // Cashier Duty (owner 2026-12-22): a delivery or a separate deposit, written down when it happens.
+    if (name == u"logDelivery" || name == u"separateDeposit") {
+        if (pos_ && !pos_->loggedIn()) {
+            setStatus(tr("Log in first."));
+            return done(false);
+        }
+        openDutySheet(name == u"logDelivery" ? u"delivery"_s : u"deposit"_s);
+        return done(true);
+    }
     if (name == u"editMode")
         return done(requestEditMode());
 
@@ -3182,6 +3199,8 @@ QString LayoutController::describeAction(const Action &a) const
             {u"holdCard"_s, QT_TR_NOOP("Holds the guest's card for the tab on the card reader (nothing is charged yet).")},
             {u"cardOnFile"_s, QT_TR_NOOP("The tab's held card: hold one, charge it with a tip, or let it go.")},
             {u"chooseFloorPlan"_s, QT_TR_NOOP("Chooses tonight's floor plan for every screen (a manager).")},
+            {u"logDelivery"_s, QT_TR_NOOP("Log Delivery: vendor, invoice # and amount for tonight's cover sheet. Paid in cash, it comes out of the drawer.")},
+            {u"separateDeposit"_s, QT_TR_NOOP("Separate Deposits: a house payment or cig promo check, kept apart from the day's cash.")},
             {u"quickLabel"_s, QT_TR_NOOP("Quick Label: type up to 3 lines and print them on a label (anyone).")},
             {u"directvKeypad"_s, QT_TR_NOOP("TV channel number pad: type a channel and tune this button's DIRECTV box to it.")},
         };
