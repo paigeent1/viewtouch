@@ -198,6 +198,33 @@ TEST_CASE("Flow: permissions guard pages, voids and editing", "[flow]")
     CHECK(s.c.editing());
 }
 
+// Owner's video 2026-12-22: BHDAN's page has the register's CLEAR as "Clear typed text", and it cleared nothing.
+TEST_CASE("Flow: the register's CLEAR as 'Clear typed text' clears the number and the ×", "[flow][times]")
+{
+    Layout l = seedLayout();
+    auto *page = l.page(u"retail-entry"_s);
+    REQUIRE(page);
+    for (auto &z : page->zones)
+        if (z.id == u"rtl-clear")
+            z.actions = {vt::layout::Action{QJsonObject{{u"type"_s, u"command"_s}, {u"name"_s, u"clearText"_s}}}};
+    app::PosService pos{test::seedPosData(true), nullptr};
+    LayoutController c{l};
+    c.setPos(&pos);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(c.jumpTo(u"retail-entry"_s));
+    CHECK(c.pageHasTimes());
+    c.activate(u"rtl-key-2"_s);
+    c.activate(u"rtl-key-5"_s);
+    REQUIRE(pos.entry() == u"25"_s);
+    c.activate(u"rtl-clear"_s);
+    CHECK(pos.entry().isEmpty());
+    c.activate(u"rtl-key-2"_s);
+    c.activate(u"rtl-times"_s);
+    REQUIRE(pos.pendingQty() == 2);
+    c.activate(u"rtl-clear"_s);
+    CHECK(pos.pendingQty() == 0);
+}
+
 TEST_CASE("Flow: quick order from the floor, open checks list", "[flow]")
 {
     Session s;

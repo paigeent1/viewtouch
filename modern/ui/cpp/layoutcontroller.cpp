@@ -2962,6 +2962,10 @@ void LayoutController::runCommand(const QString &name, const QVariantMap &args, 
         if (name == u"openDepartment")
             return call(u"ringOpenDepartment"_s, {args.value(u"department"_s).toString(), args.value(u"tax"_s).toString()},
                         [done](const QVariant &ok) { done(ok.toBool()); });
+        // "Clear typed text" as the register's CLEAR (BHDAN's page has it so): the number typed and the × too
+        // (owner's video 2026-12-22: it cleared nothing).
+        if (name == u"clearText" && pageHasTimes())
+            return call(u"clearEntry"_s, {}, [done](const QVariant &ok) { done(ok.toBool()); });
         if (const auto it = operations.constFind(name); it != operations.cend())
             return call(it->first, it->second, [done](const QVariant &ok) { done(ok.toBool()); });
     }

@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 17:56 ET — Bob (Claude) — The register's CLEAR as 'Clear typed text' clears the number too
+- **What:** Server: no change. Tablet app: changed. The command clearText on a page with a × key runs clearEntry (the number typed, the text and the ×), as 'clear' does. Test with that key on the starter page.
+- **Why:** Read on BHDAN 2026-12-22 5:56 PM: its retail page's rtl-clear is {command: clearText}, so 851's fix for 'clear' didn't reach it.
+- **Files:** `modern/tests/test_pos_flow.cpp`, `modern/ui/cpp/layoutcontroller.cpp`
+
 ### 2026-12-22 17:54 ET — Bob (Claude) — The × box only on a page with a × key
 - **What:** Server: no change. Tablet app: changed (the same screen). QtyBox shows only where controller.pageHasTimes; on the Pay screen it covered the amount. UI test.
 - **Why:** Owner's video 2026-12-22 5:53 PM, build 851. The Pay screen there also read $2525.25: 25 typed three times, the digits the register's × had refused and kept.
