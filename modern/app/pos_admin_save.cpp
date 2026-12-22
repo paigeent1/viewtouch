@@ -443,6 +443,8 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             s_->settings.cardsOnStorePax = record.value(u"cardsOnStorePax"_s).toBool();
         if (record.contains(u"coverName"_s))
             s_->settings.coverName = ss(record.value(u"coverName"_s).toString().trimmed());
+        if (record.contains(u"reportPrinter"_s))
+            s_->settings.reportPrinter = ss(record.value(u"reportPrinter"_s).toString());
         if (record.contains(u"coverPrinter"_s))
             s_->settings.coverPrinter = ss(record.value(u"coverPrinter"_s).toString());
         if (record.contains(u"coverPrint"_s))

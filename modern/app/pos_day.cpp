@@ -2451,6 +2451,27 @@ bool PosService::printReport(const QString &id, qint64 dayId)
                 r = reportFromJson(p.reports.value(isTimeClock(id) ? u"timeclock"_s : id).toObject());
         }
     }
+    // A full-page printer for reports (Store Settings > End of Day report: Reports print on).
+    if (const PrinterConfig *page = s_->settings.printer(s_->settings.reportPrinter); page && page->effectiveFormat() == "pdf") {
+        QByteArray pdf;
+        if (id == u"eod" && dayId != 0 && dayId != s_->day.id)
+            pdf = archivedEndOfDayPdf(dayId);   // that night's, cover sheet and all
+        if (pdf.isEmpty()) {
+            std::vector<Report> pages;
+            if (id == u"eod" && (dayId == 0 || dayId == s_->day.id))
+                for (const QString &each : endOfDaySummaryIds(s_->settings.eodReports))
+                    pages.push_back(buildReport(each));
+            else
+                pages.push_back(r);
+            pdf = s_->printer->endOfDayPdf(s_->settings, pages, {}, dayId ? dayId : s_->day.id,
+                                           s_->day.openedAt);
+        }
+        if (pdf.isEmpty())
+            return fail(tr("The report couldn't be made into pages."));
+        s_->printer->printPdf(s_->settings, pdf, qs(r.title), page->id);
+        emit notice(tr("Printing %1 on %2").arg(qs(r.title), qs(page->name)));
+        return true;
+    }
     s_->printer->printReport(s_->settings, r, receiptPrinter());
     emit notice(tr("Printing %1").arg(qs(r.title)));
     return true;

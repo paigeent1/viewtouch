@@ -800,6 +800,15 @@ QVariantList PosService::adminFields(const QString &panel)
             field(u"humidors"_s, tr("Humidors read each morning"), u"text"_s,
                   tr("One a line (such as Danbury). Each is an Opening task: Humidity and TDS, typed in before the first "
                      "sale; they print at the foot of the cover sheet.")),
+            with(field(u"reportPrinter"_s, tr("Reports print on"), u"enum"_s,
+                      tr("Where Reports > Print goes. A letter-size printer prints the report as pages (End of Day: "
+                         "that night's PDF, the cover sheet first); the receipt printer prints it small, as before.")),
+                 u"options"_s, [this] {
+                     QVariantList o{QVariantMap{{u"value"_s, QString()}, {u"text"_s, tr("This register's receipt printer")}}};
+                     for (const PrinterConfig &p : s_->settings.printers)
+                         o.append(QVariantMap{{u"value"_s, qs(p.id)}, {u"text"_s, qs(p.name)}});
+                     return o;
+                 }()),
             with(asRows(field(u"eodReports"_s, tr("Reports in the End of Day PDF"), u"text"_s,
                               tr("In this order, then the exception tickets. ▲ ▼ to move one, ✕ to leave it out. "
                                  "A report with nothing in it that day is skipped. Sales Summary and Deposit and "

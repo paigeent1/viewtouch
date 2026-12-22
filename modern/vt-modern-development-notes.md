@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 09:25 ET — Bob (Claude) — Reports print on a chosen printer (End of Day: the night's PDF)
+- **What:** Store Settings > End of Day report gains 'Reports print on' (reportPrinter). A letter-size (pdf) printer gets Reports > Print as pages: End of Day of a closed day prints that night's archived PDF (cover sheet first); today's End of Day the chosen reports; any other report its own pages. Empty: the receipt printer as before. PosService::archivedEndOfDayPdf(dayId).
+- **Why:** Owner 2026-12-22 (video): printing last night's End of Day summary went to the receipt printer; it should go to the full-page printer.
+- **Files:** (none)
+
 ### 2026-12-21 18:22 ET — Bob (Claude) — Retail checkout: CASH and Credit Card close the sale; BH COUPON $2.50
 - **What:** In the Retail checkout arrangement, CASH and Credit Card run the payment then Close Check (the chain stops if money is still owed); BH COUPON takes a fixed 250 ($2.50), as the owner set BHDAN's button.
 - **Why:** Owner 2026-12-21: one touch on Cash/Credit should pay, print the receipt and stay signed in; BH coupon set to 250.

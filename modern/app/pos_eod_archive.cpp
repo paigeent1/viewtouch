@@ -444,6 +444,21 @@ QVariantMap PosService::eodArchivePagePart(qint64 seq, int page, qint64 at)
     return out;
 }
 
+// The archived End of Day PDF of that day (the newest copy); empty: none.
+QByteArray PosService::archivedEndOfDayPdf(std::int64_t dayId) const
+{
+    if (s_->archiveDb.isEmpty())
+        return {};
+    const std::vector<eod::Entry> all = eod::entries(s_->archiveDb);
+    for (auto e = all.rbegin(); e != all.rend(); ++e)
+        if (e->dayId == dayId && e->kind != u"moved"_s) {
+            QFile f(eod::currentPath(all, *e, s_->archiveDir));
+            if (f.open(QIODevice::ReadOnly))
+                return f.readAll();
+        }
+    return {};
+}
+
 bool PosService::printEodArchive(qint64 seq)
 {
     if (!require(perm::Manager, tr("Printing from the End of Day archive")))

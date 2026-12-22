@@ -1485,7 +1485,7 @@ QJsonObject toJson(const PosSettings &s)
         {u"serverId"_s, qs(s.serverId)},
         {u"checkoutNeedsClosedChecks"_s, s.checkoutNeedsClosedChecks},
         {u"blindDrawerCount"_s, s.blindDrawerCount},
-        {u"bankBeforeSales"_s, s.bankBeforeSales}, {u"askCardTerminalTotal"_s, s.askCardTerminalTotal}, {u"cardsOnStorePax"_s, s.cardsOnStorePax}, {u"eodReports"_s, qs(s.eodReports)}, {u"coverName"_s, qs(s.coverName)}, {u"coverPrinter"_s, qs(s.coverPrinter)}, {u"coverPrint"_s, s.coverPrint}, {u"humidors"_s, qs(s.humidors)}, {u"receivingSlip"_s, qs(s.receivingSlip)}, {u"openingTillCents"_s, qint64(s.openingTillCents)},
+        {u"bankBeforeSales"_s, s.bankBeforeSales}, {u"askCardTerminalTotal"_s, s.askCardTerminalTotal}, {u"cardsOnStorePax"_s, s.cardsOnStorePax}, {u"eodReports"_s, qs(s.eodReports)}, {u"reportPrinter"_s, qs(s.reportPrinter)}, {u"coverName"_s, qs(s.coverName)}, {u"coverPrinter"_s, qs(s.coverPrinter)}, {u"coverPrint"_s, s.coverPrint}, {u"humidors"_s, qs(s.humidors)}, {u"receivingSlip"_s, qs(s.receivingSlip)}, {u"openingTillCents"_s, qint64(s.openingTillCents)},
         {u"openingChangeCents"_s, qint64(s.openingChangeCents)},
         {u"askReasons"_s, s.askReasons}, {u"stockCountShowsExpected"_s, s.stockCountShowsExpected},
         {u"targetFoodCostPercent"_s, s.targetFoodCostPercent},
@@ -1829,6 +1829,7 @@ PosSettings settingsFromJson(const QJsonObject &o)
     s.askCardTerminalTotal = o.value(u"askCardTerminalTotal").toBool();
     s.cardsOnStorePax = o.value(u"cardsOnStorePax").toBool();
     s.eodReports = o.value(u"eodReports").toString().toStdString();
+    s.reportPrinter = ss(o.value(u"reportPrinter").toString());
     s.coverName = ss(o.value(u"coverName").toString());
     s.coverPrinter = ss(o.value(u"coverPrinter").toString());
     s.coverPrint = o.value(u"coverPrint").toBool();

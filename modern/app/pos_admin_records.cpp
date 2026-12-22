@@ -138,6 +138,7 @@ QVariantList PosService::adminRecords(const QString &panel)
              {u"coverName"_s, qs(s_->settings.coverName)}, {u"coverPrinter"_s, qs(s_->settings.coverPrinter)},
              {u"coverPrint"_s, s_->settings.coverPrint}, {u"humidors"_s, qs(s_->settings.humidors)},
              {u"eodReports"_s, PosService::endOfDaySummaryIds(s_->settings.eodReports).join(u'\n')},
+             {u"reportPrinter"_s, qs(s_->settings.reportPrinter)},
              {u"openingTill"_s, double(s_->settings.openingTillCents) / 100.0},
              {u"openingChange"_s, double(s_->settings.openingChangeCents) / 100.0},
              {u"cashDenominations"_s, [&] {

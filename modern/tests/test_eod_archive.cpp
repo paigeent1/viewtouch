@@ -451,3 +451,30 @@ TEST_CASE("Reports > End of Day: the End of Day PDF's reports in Store Settings'
     pos.shared()->settings.eodReports = "items\nsales";
     CHECK(titles() == QStringList{u"== Item Sales =="_s, u"== Sales Summary =="_s});
 }
+
+TEST_CASE("Reports > Print on a letter-size printer: End of Day of a closed day prints that night's PDF",
+          "[eodarchive][print]")
+{
+    // Owner 2026-12-22: printing last night's End of Day went to the receipt printer; it belongs on the back
+    // office's printer (Store Settings > End of Day report: Reports print on).
+    ArchivedPos t;
+    const std::int64_t dayId = t.pos.currentDay().id;
+    t.closeDay();
+    const QString out = t.dir.filePath(u"office.pdf"_s);
+    core::PrinterConfig office;
+    office.id = "office";
+    office.name = "Office";
+    office.type = "file";
+    office.path = out.toStdString();
+    office.format = "pdf";
+    t.pos.shared()->settings.printers.push_back(office);
+    t.pos.shared()->settings.reportPrinter = "office";
+    REQUIRE(t.pos.loginWithPin(u"1234"_s));
+    REQUIRE(t.pos.printReport(u"eod"_s, dayId));
+    REQUIRE(QTest::qWaitFor([&] { return QFileInfo(out).size() > 0; }, 10000));
+    QFile f(out);
+    REQUIRE(f.open(QIODevice::ReadOnly));
+    const QByteArray printed = f.readAll();
+    CHECK(printed.startsWith("%PDF"));
+    CHECK(printed == t.pos.archivedEndOfDayPdf(dayId));   // the archived night, not a new one
+}

@@ -382,6 +382,10 @@ struct PosSettings {
     bool cardsOnStorePax = false;
     // The End of Day PDF's reports, one id a line, in order (owner 2026-12-18). Empty: the usual list.
     std::string eodReports;
+    // Reports > Print goes to this printer (a Printers id; owner 2026-12-22: the back office's letter-size
+    // printer). A full-page printer gets the report as pages (End of Day: the night's PDF, cover sheet
+    // first); empty: the terminal's receipt printer, as before.
+    std::string reportPrinter;
     // The End of Day cover sheet (owner 2026-12-21): the "Daily Sales Reconciliation" sheet that shows through
     // a window envelope, page 1 of the End of Day PDF. Its name at the top (DANBURY), the printer it prints
     // on (a Printers id; empty: none), whether it prints at End of Day, and the humidors read each morning

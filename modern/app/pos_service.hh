@@ -1409,6 +1409,7 @@ public:
     QVariantMap eodArchivePagePart(qint64 seq, int page, qint64 at);
     // A day's PDF on a full-page printer (format "pdf"), else its pages on the receipt printer.
     bool printEodArchive(qint64 seq);
+    QByteArray archivedEndOfDayPdf(std::int64_t dayId) const;
     // End of Day: today's PDF into the archive, then (away from the screen) old ones moved to the
     // long-term folder and the whole archive checked. The result is said on the screen.
     void archiveEndOfDay();
