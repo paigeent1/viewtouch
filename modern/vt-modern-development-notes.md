@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 09:46 ET — Bob (Claude) — Report PDFs: Chromium with ViewTouch's own profile
+- **What:** exportReport opens the PDF in chromium --user-data-dir=~/.local/share/ViewTouch/pdf-viewer (stale Singleton* locks there removed when no viewer is running), still --app=file:// so the 12-02 keep-in-front check sees it.
+- **Why:** Owner 2026-12-22 BHDAN video: Reports > PDF showed Chromium's 'profile appears to be in use by another Chromium process (238580) on another computer (raspberrypi5)' instead of the PDF: the desktop profile's lock was left under the Pi's old hostname. Not the 12-02 focus problem.
+- **Files:** (none)
+- **Next person must know:** Old stuck dialogs and the old lock in ~/.config/chromium are cleared by hand once (command given to owner).
+
 ### 2026-12-22 09:25 ET — Bob (Claude) — Reports print on a chosen printer (End of Day: the night's PDF)
 - **What:** Store Settings > End of Day report gains 'Reports print on' (reportPrinter). A letter-size (pdf) printer gets Reports > Print as pages: End of Day of a closed day prints that night's archived PDF (cover sheet first); today's End of Day the chosen reports; any other report its own pages. Empty: the receipt printer as before. PosService::archivedEndOfDayPdf(dayId).
 - **Why:** Owner 2026-12-22 (video): printing last night's End of Day summary went to the receipt printer; it should go to the full-page printer.

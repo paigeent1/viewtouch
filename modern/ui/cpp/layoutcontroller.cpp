@@ -874,9 +874,15 @@ void LayoutController::exportReport(const QVariantMap &report, const QString &fo
     const QString file = format == u"pdf" ? exportReportPdf(report, dir, &error) : exportReportCsv(report, dir, &error);
     setStatus(file.isEmpty() ? tr("Could not save the report: %1").arg(error) : tr("Saved to %1").arg(file));
     if (!file.isEmpty() && format == u"pdf") {
+        // Chromium with a profile of ViewTouch's own (owner 2026-12-22, BHDAN video): the desktop profile was
+        // locked under the Pi's old name (raspberrypi5), so Chromium showed "profile in use on another
+        // computer" instead of the PDF. A lock left behind with no viewer running is removed first.
         QProcess::startDetached(u"/bin/sh"_s, {u"-c"_s,
             u"mkdir -p ~/Desktop/Reports && cp -f \"%1\" ~/Desktop/Reports/ ; "
-            u"(command -v chromium >/dev/null && chromium --new-window --app=\"file://%1\" || xdg-open \"%1\") >/dev/null 2>&1 &"_s.arg(file)});
+            u"P=\"$HOME/.local/share/ViewTouch/pdf-viewer\"; mkdir -p \"$P\"; "
+            u"pgrep -f \"user-data-dir=$P\" >/dev/null || rm -f \"$P\"/Singleton* ; "
+            u"(command -v chromium >/dev/null && chromium --user-data-dir=\"$P\" --no-first-run --new-window "
+            u"--app=\"file://%1\" || xdg-open \"%1\") >/dev/null 2>&1 &"_s.arg(file)});
     }
 }
 
