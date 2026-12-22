@@ -167,6 +167,40 @@ TEST_CASE("Buydowns at the register: quantity, error correct and a return carry 
     CHECK(t.total.cents() == -1107 - 70);
 }
 
+TEST_CASE("Gross profit: a buydown is counted once (the maker pays it back); the same by hour", "[buydowns][gp]")
+{
+    // Owner 2026-12-22: the report added the buydowns on top of a retail that already had them in it.
+    app::PosData d = store();
+    for (core::MenuItem &m : d.menu)
+        if (m.id == "sonoma-pk")
+            m.recipe.push_back({"__cost__", 8.50});
+    PosService pos(std::move(d), nullptr);
+    std::int64_t clock = at(2026, 11, 25);
+    pos.shared()->setClock([&] { return clock; });
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    openDrawer(pos);
+    for (int i = 0; i < 3; ++i)
+        REQUIRE(pos.addItem(u"sonoma-pk"_s));
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+    const auto last = [](const QVariantMap &r, const QString &first) {
+        for (const QVariant &v : r[u"rows"_s].toList())
+            if (const QStringList c = v.toMap()[u"cells"_s].toStringList(); c.value(0) == first)
+                return c;
+        return QStringList();
+    };
+    // 3 x $11.48 retail, 3 x $8.50 cost; $0.41 off each for the customer: $8.94 either way it's looked at.
+    const QStringList gp = last(pos.report(u"gp"_s), u"All departments"_s);
+    CHECK(gp.value(2) == u"$34.44"_s);
+    CHECK(gp.value(4) == u"$25.50"_s);
+    CHECK(gp.value(5) == u"-$1.23"_s);
+    CHECK(gp.value(6) == u"$8.94"_s);
+    const QStringList hours = last(pos.report(u"hourly"_s), u"Total"_s);
+    CHECK(hours.value(3) == u"$33.21"_s);   // what customers paid
+    CHECK(hours.value(4) == u"$8.94"_s);
+    CHECK(last(pos.report(u"hourly"_s), u"10 AM - 11 AM"_s).value(4) == u"$8.94"_s);
+}
+
 TEST_CASE("Buydowns: two at once, the larger; a capped style stops when its quantity is used", "[buydowns]")
 {
     app::PosData d = store();

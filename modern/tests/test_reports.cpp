@@ -58,8 +58,18 @@ TEST_CASE("Sales by hour and by category", "[reports]")
     REQUIRE(pos.loginWithPin(u"1234"_s));
 
     const QVariantMap hourly = pos.report(u"hourly"_s);
-    CHECK(cellsOf(hourly, u"11 AM - 12 PM"_s) == QStringList{u"11 AM - 12 PM"_s, u"1"_s, u"1"_s, u"$2.75"_s, u"15.5%"_s});
-    CHECK(cellsOf(hourly, u"12 PM - 1 PM"_s) == QStringList{u"12 PM - 1 PM"_s, u"2"_s, u"2"_s, u"$15.00"_s, u"84.5%"_s});
+    CHECK(hourly[u"columns"_s].toStringList()
+          == QStringList{u"Hour"_s, u"Checks"_s, u"Guests"_s, u"Net sales"_s, u"GP $"_s, u"% of day"_s});
+    const auto withoutGp = [&](const QString &hour) {
+        QStringList c = cellsOf(hourly, hour);
+        CHECK(c.size() == 6);
+        c.removeAt(4);
+        return c;
+    };
+    CHECK(withoutGp(u"11 AM - 12 PM"_s) == QStringList{u"11 AM - 12 PM"_s, u"1"_s, u"1"_s, u"$2.75"_s, u"15.5%"_s});
+    CHECK(withoutGp(u"12 PM - 1 PM"_s) == QStringList{u"12 PM - 1 PM"_s, u"2"_s, u"2"_s, u"$15.00"_s, u"84.5%"_s});
+    // The hours' GP $ add up to the Gross Profit report's (owner 2026-12-22).
+    CHECK(cellsOf(hourly, u"Total"_s).value(4) == cellsOf(pos.report(u"gp"_s), u"All departments"_s).value(6));
     CHECK(cellsOf(hourly, u"Total"_s).value(3) == u"$17.75"_s);
     CHECK(cellsOf(hourly, u"Total"_s).last() == u"100.0%"_s);
 

@@ -1217,7 +1217,7 @@ TEST_CASE("Full-page printing: the sides are asked for that job only", "[print]"
     const QString asked = dir.filePath(u"asked"_s);
     QFile lp(dir.filePath(u"lp"_s));
     REQUIRE(lp.open(QIODevice::WriteOnly));
-    lp.write("#!/bin/sh\ncat >/dev/null\necho \"$@\" >> '" + asked.toUtf8() + "'\n");
+    lp.write("#!/bin/sh\ncat >> '" + asked.toUtf8() + ".data'\necho \"$@\" >> '" + asked.toUtf8() + "'\n");
     lp.close();
     REQUIRE(lp.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
     const QByteArray path = qgetenv("PATH");
@@ -1240,8 +1240,14 @@ TEST_CASE("Full-page printing: the sides are asked for that job only", "[print]"
     REQUIRE(f.open(QIODevice::ReadOnly));
     const QList<QByteArray> lines = f.readAll().trimmed().split('\n');
     REQUIRE(lines.size() == 3);
-    CHECK(lines[0] == "-o sides=two-sided-long-edge -d BH_BACK_OFFICE");
-    CHECK(lines[1] == "-o sides=one-sided -d BH_BACK_OFFICE");
+    CHECK(lines[0] == "-o raw -d BH_BACK_OFFICE");
+    CHECK(lines[1] == "-o raw -d BH_BACK_OFFICE");
     CHECK(lines[2] == "-d BH_BACK_OFFICE");
+    // Without a driver the sides go ahead of the PDF, as the HP takes them; not asked: the PDF alone.
+    QFile sent(asked + u".data"_s);
+    REQUIRE(sent.open(QIODevice::ReadOnly));
+    CHECK(sent.readAll()
+          == "\x1b%-12345X@PJL\r\n@PJL SET DUPLEX=ON\r\n@PJL SET BINDING=LONGEDGE\r\n@PJL ENTER LANGUAGE=PDF\r\n%PDF\x1b%-12345X"
+             "\x1b%-12345X@PJL\r\n@PJL SET DUPLEX=OFF\r\n@PJL ENTER LANGUAGE=PDF\r\n%PDF\x1b%-12345X%PDF");
 }
 #endif

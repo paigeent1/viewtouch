@@ -1889,64 +1889,82 @@ bool PosService::saveExceptionTickets()
 // --- reports ---------------------------------------------------------------------------
 
 // Gross profit by department: each sold line's department (its item's category), retail without tax, cost at
-// the time of sale (none: a no-cost line, at its retail, as ILSA), its buydown (a promotion: lowers the cost,
-// as ILSA's), discounts on it, and whole-sale discounts shared out by retail. Owner 2026-12-15: GP numbers on
-// the End of Day report.
+// the time of sale (none: a no-cost line), its buydown (shown; the maker pays it back, so the retail stands),
+// discounts on it, and whole-sale discounts shared out by retail. Owner 2026-12-15: GP numbers on the End of
+// Day report.
+void PosService::eachSoldLine(const Check &c, const std::function<void(const OrderLine &, const SoldLine &)> &each) const
+{
+    if (c.training || c.status != CheckStatus::Closed)
+        return;
+    const TaxRates &rates = c.ratesFor(s_->settings.tax);
+    const Totals t = c.totals(rates);
+    Money wholeSale;   // discounts on the whole sale (not on one line)
+    std::map<std::int64_t, Money> onLine;
+    for (const Payment &p : c.payments)
+        if (p.kind == TenderKind::Discount) {
+            const auto it = t.discountBy.find(p.id);
+            const Money off = it == t.discountBy.end() ? Money() : it->second;
+            (p.lineId != 0 ? onLine[p.lineId] : wholeSale) += off;
+        }
+    Money retailAll;
+    const OrderLine *lastLine = nullptr;
+    for (const OrderLine &l : c.lines)
+        if (!l.voided && !l.itemId.empty() && !l.isGiftCard()) {
+            retailAll += c.lineSales(l, rates);
+            lastLine = &l;
+        }
+    Money shared;   // whole-sale discount given out so far (the last line takes what's left)
+    for (const OrderLine &l : c.lines) {
+        if (l.voided || l.itemId.empty() || l.isGiftCard())
+            continue;
+        SoldLine sold;
+        sold.sales = c.lineSales(l, rates);
+        sold.cost = l.costAtSale();
+        sold.off = onLine.contains(l.id) ? onLine[l.id] : Money();
+        if (wholeSale.cents() != 0 && retailAll.cents() != 0) {
+            const Money part = &l == lastLine ? wholeSale - shared
+                                              : Money::fromCents(wholeSale.cents() * sold.sales.cents() / retailAll.cents());
+            shared += part;
+            sold.off += part;
+        }
+        each(l, sold);
+    }
+}
+
+// The same GP $ as the Gross Profit report's, for one check (Sales by Hour, owner 2026-12-22).
+Money PosService::checkProfit(const Check &c) const
+{
+    Money profit;
+    eachSoldLine(c, [&profit](const OrderLine &, const SoldLine &sold) {
+        if (sold.cost)
+            profit += sold.sales - sold.off - *sold.cost;
+    });
+    return profit;
+}
+
 Report PosService::gpReport(const std::vector<Check> &closed, const ReportContext &ctx) const
 {
     std::map<std::string, std::string> names;
     for (const MenuCategory &cat : s_->categories())
         names[cat.id] = cat.name;
     std::map<std::string, core::legacy::GroupRow> rows;
-    for (const Check &c : closed) {
-        if (c.training || c.status != CheckStatus::Closed)
-            continue;
-        const TaxRates &rates = c.ratesFor(s_->settings.tax);
-        const Totals t = c.totals(rates);
-        Money wholeSale;   // discounts on the whole sale (not on one line)
-        std::map<std::int64_t, Money> onLine;
-        for (const Payment &p : c.payments)
-            if (p.kind == TenderKind::Discount) {
-                const auto it = t.discountBy.find(p.id);
-                const Money off = it == t.discountBy.end() ? Money() : it->second;
-                (p.lineId != 0 ? onLine[p.lineId] : wholeSale) += off;
-            }
-        Money retailAll;
-        for (const OrderLine &l : c.lines)
-            if (!l.voided && !l.itemId.empty() && !l.isGiftCard())
-                retailAll += c.lineSales(l, rates);
-        Money shared;   // whole-sale discount given out so far (the last line takes what's left)
-        const OrderLine *lastLine = nullptr;
-        for (const OrderLine &l : c.lines)
-            if (!l.voided && !l.itemId.empty() && !l.isGiftCard())
-                lastLine = &l;
-        for (const OrderLine &l : c.lines) {
-            if (l.voided || l.itemId.empty() || l.isGiftCard())
-                continue;
+    for (const Check &c : closed)
+        eachSoldLine(c, [&](const OrderLine &l, const SoldLine &sold) {
             const MenuItem *m = findItem(qs(l.itemId));
             const std::string dept = m ? m->family : std::string();
             core::legacy::GroupRow &g = rows[dept];
             if (g.label.empty())
                 g.label = names.contains(dept) ? names[dept] : (dept.empty() ? std::string("(no department)") : dept);
-            const Money sales = c.lineSales(l, rates);
             g.units += l.quantity;
-            g.sales += sales;
+            g.sales += sold.sales;
             ++g.lines;
-            if (const std::optional<Money> cost = l.costAtSale())
-                g.cost += *cost;
+            if (sold.cost)
+                g.cost += *sold.cost;
             else
-                g.noCostSales += sales;
+                g.noCostSales += sold.sales;
             g.buydowns -= l.buydownTotal();
-            Money off = onLine.contains(l.id) ? onLine[l.id] : Money();
-            if (wholeSale.cents() != 0 && retailAll.cents() != 0) {
-                const Money part = &l == lastLine ? wholeSale - shared
-                                                  : Money::fromCents(wholeSale.cents() * sales.cents() / retailAll.cents());
-                shared += part;
-                off += part;
-            }
-            g.discounts -= off;
-        }
-    }
+            g.discounts -= sold.off;
+        });
     std::vector<core::legacy::GroupRow> list;
     for (auto &[key, g] : rows)
         list.push_back(std::move(g));
@@ -2049,7 +2067,7 @@ Report PosService::buildReport(const QString &id) const
     if (id == u"tips")
         return tipsReport(allTipShares(), ctx);
     if (id == u"hourly")
-        return hourlySales(s_->closedToday, ctx);
+        return hourlySales(s_->closedToday, ctx, [this](const Check &c) { return checkProfit(c); });
     if (id == u"categories")
         return categorySales(s_->closedToday, s_->menu, ctx);
     if (id == u"gp")
@@ -2145,7 +2163,7 @@ Report PosService::rangeCapableReport(const QString &id, const std::vector<Check
     if (id == u"gp")
         return gpReport(closed, ctx);
     if (id == u"hourly")
-        return hourlySales(closed, ctx);
+        return hourlySales(closed, ctx, [this](const Check &c) { return checkProfit(c); });
     if (id == u"servers")
         return serverSales(closed, ctx);
     if (id == u"drivers")

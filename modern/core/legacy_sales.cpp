@@ -486,7 +486,8 @@ Report gpByDepartment(const std::vector<GroupRow> &depts, const ReportContext &c
     r.columns = {"Department", "Units", "Retail", "Discount", "Cost", "Buydowns", "GP $", "GP %", "No-cost sales"};
     const auto cells = [&](const std::string &label, const Sums &t) {
         const Money net = t.sales - t.noCost + t.discounts;   // sold, on the lines with a cost
-        const Money profit = net - (t.cost + t.buydowns);    // buydowns are negative: they lower the cost
+        const Money profit = net - t.cost;   // buydowns: the maker pays back what the customer didn't, so they
+                                             // change nothing here (they were counted twice, 2026-12-22)
         return std::vector<std::string>{label, units(t.units), ctx.money(t.sales), ctx.money(t.discounts),
                                         ctx.money(t.cost), ctx.money(t.buydowns), ctx.money(profit),
                                         percent(profit, net), ctx.money(t.noCost)};
@@ -501,8 +502,9 @@ Report gpByDepartment(const std::vector<GroupRow> &depts, const ReportContext &c
     r.total(cells("All departments", all));
     if (depts.empty())
         r.note("No sales.");
-    r.note("Cost: each line's cost when it was sold x its quantity. Buydowns (promotions) take cost off.");
-    r.note("GP $ = Retail + Discount - Cost - Buydowns, on the lines with a cost; GP % is GP $ over Retail + "
+    r.note("Cost: each line's cost when it was sold x its quantity. Buydowns (promotions): shown, not taken off; Retail is "
+           "before them, and the makers pay them back.");
+    r.note("GP $ = Retail + Discount - Cost, on the lines with a cost; GP % is GP $ over Retail + "
            "Discount on those lines. Lines with no cost (open rings) are left out of both: their retail is in "
            "No-cost sales.");
     r.note("Discounts on the whole sale are shared out over its lines by their retail. Gift cards and coupons are "

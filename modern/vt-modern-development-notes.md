@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 14:22 ET — Bob (Claude) — GP counts a buydown once; GP $ by hour; two sides as the HP takes it
+- **What:** Server: changed. Tablet app: no change of its own. (1) Gross Profit: GP $ = Retail + Discount - Cost; the Buydowns column stays, shown only (Retail is before them; they were added again). (2) Sales by Hour gains GP $ beside Net sales, the same figure as Gross Profit's (eachSoldLine / checkProfit in pos_day.cpp), on screen, print, export and in the End of Day PDF. (3) A full-page job with sides asked, on a queue without a driver: PJL ahead of the PDF (DUPLEX, BINDING=LONGEDGE), that job only; with a driver, -o sides as before. Tests in test_buydowns, test_reports, test_print.
+- **Why:** Owner 2026-12-22: 'eod sales by hour add gp $ for each hour'; makers pay the buydowns back; End of Day came out of the HP on one side though Two sides was touched (flip on the long edge).
+- **Files:** `modern/app/pos_day.cpp`, `modern/app/pos_service.hh`, `modern/core/legacy_sales.cpp`, `modern/core/report.cpp`, `modern/core/report.hh`, `modern/print/spooler.cpp`, `modern/tests/test_buydowns.cpp`, `modern/tests/test_print.cpp`, `modern/tests/test_reports.cpp`
+- **Next person must know:** Days closed before this keep their saved figures: GP too high by that day's buydowns. The ILSA history reports aren't changed: ILSA's prices already had the buydown off.
+
 ### 2026-12-22 13:57 ET — Bob (Claude) — Retail on hand: every item can be kept, from 0 and below
 - **What:** Server: changed. Tablet app: no change of its own (the settings form lists it). New Store Settings > Inventory > 'Keep the on hand count of every retail item' (keepAllRetailStock, off): an item never received nor counted starts at 0 and goes below 0 as it sells, until it's counted. The Changes line 'sold with none on hand (below 0)' comes once, as a carton or box count goes below 0. test_carton_stock; i18n; GO_LIVE.md.
 - **Why:** Owner 2026-12-22: 'you can let inventory counts go below zero' (counts start at 0 at the cutover, before the scan count).

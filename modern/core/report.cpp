@@ -334,15 +334,26 @@ std::string percent(Money part, Money whole)
 }
 } // namespace
 
-Report hourlySales(const std::vector<Check> &closed, const ReportContext &ctx)
+Report hourlySales(const std::vector<Check> &closed, const ReportContext &ctx,
+                   const std::function<Money(const Check &)> &profit)
 {
     Report r;
     r.id = "hourly";
     r.title = "Sales by Hour";
     r.subtitle = ctx.period;
     // "% of day" on the right (owner 2026-12-18): each hour's share of the day's net sales.
-    r.columns = {"Hour", "Checks", "Guests", "Net sales", "% of day"};
-    struct Tally { std::int64_t checks = 0; std::int64_t guests = 0; Money net; };
+    // "GP $" beside the sales (owner 2026-12-22).
+    r.columns = {"Hour", "Checks", "Guests", "Net sales", "GP $", "% of day"};
+    if (!profit)
+        std::erase(r.columns, "GP $");
+    struct Tally { std::int64_t checks = 0; std::int64_t guests = 0; Money net; Money gp; };
+    const auto line = [&](const std::string &label, const Tally &t, const std::string &share) {
+        std::vector<std::string> cells = {label, count(t.checks), count(t.guests), ctx.money(t.net)};
+        if (profit)
+            cells.push_back(ctx.money(t.gp));
+        cells.push_back(share);
+        return cells;
+    };
     std::map<int, Tally> hours;
     Tally all;
     for (const Check &c : closed) {
@@ -355,14 +366,18 @@ Report hourlySales(const std::vector<Check> &closed, const ReportContext &ctx)
         all.checks += 1;
         all.guests += c.guests;
         all.net += net;
+        if (profit) {
+            const Money gp = profit(c);
+            t.gp += gp;
+            all.gp += gp;
+        }
     }
     for (const auto &[h, t] : hours)
-        r.line({hourLabel(h) + " - " + hourLabel((h + 1) % 24), count(t.checks), count(t.guests), ctx.money(t.net),
-                percent(t.net, all.net)});
+        r.line(line(hourLabel(h) + " - " + hourLabel((h + 1) % 24), t, percent(t.net, all.net)));
     if (hours.empty())
         r.note("No sales yet.");
     else
-        r.total({"Total", count(all.checks), count(all.guests), ctx.money(all.net), all.net.cents() ? "100.0%" : "0%"});
+        r.total(line("Total", all, all.net.cents() ? "100.0%" : "0%"));
     return r;
 }
 

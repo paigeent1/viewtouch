@@ -161,7 +161,9 @@ Report drawerReport(const std::vector<DrawerSession> &drawers, const std::vector
 // Cash paid out of drawers and banks for expenses: by category, then each one.
 Report expensesReport(const std::vector<DrawerSession> &drawers, const ReportContext &ctx);
 // Net sales by the hour checks closed in.
-Report hourlySales(const std::vector<Check> &closed, const ReportContext &ctx);
+// profit: a check's GP $ (the Gross Profit report's); given, each hour shows its own.
+Report hourlySales(const std::vector<Check> &closed, const ReportContext &ctx,
+                   const std::function<Money(const Check &)> &profit = {});
 // Net sales per family (category), with its share of the day.
 Report categorySales(const std::vector<Check> &closed, const std::vector<MenuItem> &menu, const ReportContext &ctx);
 // Every void, discount, reopen, transfer, move and merge, with who and when.

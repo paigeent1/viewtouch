@@ -388,8 +388,22 @@ private:
 #else
         QProcess lp;
         QStringList args = document ? QStringList{} : QStringList{u"-o"_s, u"raw"_s};
-        if (document && sides > 0)   // this job only: the printer's own setting isn't touched
-            args << u"-o"_s << (sides == 2 ? u"sides=two-sided-long-edge"_s : u"sides=one-sided"_s);
+        QByteArray wrapped;
+        // The sides, for this job only: the printer's own setting isn't touched. A queue with a driver takes
+        // them from CUPS. One that passes the PDF straight on (no driver: no .ppd) doesn't: BHDAN's HP M402dn
+        // got sides=two-sided-long-edge and printed on one side (2026-12-22), but does as PJL ahead of the
+        // PDF says (tested there the same day).
+        if (document && sides > 0) {
+            if (QFile::exists(u"/etc/cups/ppd/%1.ppd"_s.arg(queue))) {
+                args << u"-o"_s << (sides == 2 ? u"sides=two-sided-long-edge"_s : u"sides=one-sided"_s);
+            } else {
+                static const QByteArray uel("\x1b%-12345X");
+                wrapped = uel + "@PJL\r\n" + (sides == 2 ? "@PJL SET DUPLEX=ON\r\n@PJL SET BINDING=LONGEDGE\r\n"
+                                                         : "@PJL SET DUPLEX=OFF\r\n")
+                          + "@PJL ENTER LANGUAGE=PDF\r\n" + data + uel;
+                args << u"-o"_s << u"raw"_s;
+            }
+        }
         if (!queue.isEmpty())
             args << u"-d"_s << queue;
         lp.start(u"lp"_s, args);
@@ -397,7 +411,7 @@ private:
             *error = u"cannot run lp: %1"_s.arg(lp.errorString());
             return false;
         }
-        lp.write(data);
+        lp.write(wrapped.isEmpty() ? data : wrapped);
         lp.closeWriteChannel();
         if (!lp.waitForFinished(connectMs * 3)) {
             lp.kill();
