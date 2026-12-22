@@ -153,9 +153,9 @@ public:
     // The cover sheet by itself, one landscape page (printed at End of Day on the cover sheet's printer).
     virtual QByteArray coverPdf(const core::CoverSheet &) { return {}; }
     // A PDF on a full-page printer (a printer whose format is "pdf": a CUPS queue).
-    virtual void printPdf(const core::PosSettings &, const QByteArray &pdf, const QString &title, const std::string &printerId, bool duplex = false)
+    virtual void printPdf(const core::PosSettings &, const QByteArray &pdf, const QString &title, const std::string &printerId, int sides = 0)
     {
-        (void)pdf; (void)title; (void)printerId; (void)duplex;
+        (void)pdf; (void)title; (void)printerId; (void)sides;
     }
     // Pictures (JPEG/PNG pages) on the receipt printer, one under the other.
     virtual void printPictures(const core::PosSettings &, const std::vector<QByteArray> &pages, const QString &title,
@@ -1408,7 +1408,7 @@ public:
     // data (base64), error}. Drawn on the store's computer, so tablets need no PDF viewer.
     QVariantMap eodArchivePagePart(qint64 seq, int page, qint64 at);
     // A day's PDF on a full-page printer (format "pdf"), else its pages on the receipt printer.
-    bool printEodArchive(qint64 seq);
+    bool printEodArchive(qint64 seq, int sides = 0);
     QByteArray archivedEndOfDayPdf(std::int64_t dayId) const;
     // End of Day: today's PDF into the archive, then (away from the screen) old ones moved to the
     // long-term folder and the whole archive checked. The result is said on the screen.
@@ -1424,9 +1424,13 @@ public:
     // --- reports -------------------------------------------------------------------
     // id: sales | items | servers | labor | drawer. dayId 0 = today (live).
     QVariantMap report(const QString &id, qint64 dayId = 0) override;
-    bool printReport(const QString &id, qint64 dayId = 0);
+    // sides (a full-page printer only): 1 or 2; 0: End of Day on both, any other as the printer is set.
+    bool printReport(const QString &id, qint64 dayId = 0, int sides = 0);
+    // Where a report goes: {fullPage, name}. A full-page printer asks for one or two sides first (owner
+    // 2026-12-22); a receipt printer has nothing to ask. archive: the End of Day archive's Print.
+    QVariantMap reportPrinterInfo(bool archive = false) const;
     // A report's PDF as it's shown on a screen (base64), on the full-page printer "Reports print on" names.
-    bool printPdfPages(const QString &base64, const QString &title, bool duplex = false);
+    bool printPdfPages(const QString &base64, const QString &title, int sides = 0);
     core::Report buildReport(const QString &id) const;
     // "eod": the End of Day PDF's reports in Store Settings' order, one after another (one(id) gives each).
     core::Report endOfDaySummary(const std::function<core::Report(const QString &)> &one) const;

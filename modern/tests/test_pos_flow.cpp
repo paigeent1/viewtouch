@@ -3522,6 +3522,37 @@ TEST_CASE("UI: Preview shows a page on a phone, a tablet, a terminal and a kiosk
     s.c.leaveEditMode(false);
 }
 
+TEST_CASE("UI: Print on a report asks one or two sides on a full-page printer, never on a receipt printer", "[ui][printsides]")
+{
+    // Owner 2026-12-22: "if a report goes to full sheet printer, it should ask. receipt printers dont need any settings."
+    Screen s;
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    s.c.printReport(u"sales"_s, 0, u"Sales Summary"_s);
+    QTest::qWait(50);
+    CHECK(s.c.printAsk().isEmpty());
+    core::PrinterConfig office;
+    office.id = "office";
+    office.name = "Office";
+    office.type = "none";
+    office.format = "pdf";
+    s.pos.shared()->settings.printers.push_back(office);
+    s.pos.shared()->settings.reportPrinter = "office";
+    s.c.printReport(u"sales"_s, 0, u"Sales Summary"_s);
+    REQUIRE(QTest::qWaitFor([&] { return !s.c.printAsk().isEmpty(); }, 2000));
+    CHECK(s.c.printAsk()[u"sides"_s].toInt() == 1);
+    CHECK(s.c.printAsk()[u"printer"_s] == u"Office"_s);
+    QTest::qWait(50);
+    CHECK(Screen::findBy(s.window->contentItem(), "objectName", u"printSides"_s));
+    s.shot("print-sides");
+    s.c.answerPrintAsk(0);   // Cancel
+    CHECK(s.c.printAsk().isEmpty());
+    s.c.printReport(u"eod"_s, 0, u"End of Day"_s);
+    REQUIRE(QTest::qWaitFor([&] { return !s.c.printAsk().isEmpty(); }, 2000));
+    CHECK(s.c.printAsk()[u"sides"_s].toInt() == 2);
+    s.c.answerPrintAsk(2);
+    CHECK(s.c.printAsk().isEmpty());
+}
+
 TEST_CASE("UI: a report's PDF opens inside ViewTouch, and Close takes it off", "[ui][pdfview]")
 {
     // BHDAN 2026-12-22: the PDF opened in Chromium; left open behind the register, touches stopped.

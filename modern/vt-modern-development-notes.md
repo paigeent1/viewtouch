@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 11:19 ET — Bob (Claude) — Print a report: one or two sides, asked on a full-page printer only
+- **What:** Server: changed. Tablet app: changed. Print on Reports, on the PDF shown by ViewTouch and in the End of Day archive asks One side / Two sides / Cancel (PrintSidesSheet.qml) when it goes to a full-page printer; End of Day has Two sides lit, the others One side. The choice goes with that job (lp -o sides=...). A receipt printer is never asked about, and the cover sheet End of Day prints by itself doesn't ask. New PosService::reportPrinterInfo. Tests; i18n.
+- **Why:** Owner 2026-12-22: 'if a report goes to full sheet printer, it should ask. receipt printers dont need any settings.' (one or two sides only).
+- **Files:** `modern/CMakeLists.txt`, `modern/app/pos_commands.cpp`, `modern/app/pos_day.cpp`, `modern/app/pos_eod_archive.cpp`, `modern/app/pos_service.hh`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/print/spooler.cpp`, `modern/print/spooler.hh`, `modern/print/ticket_printer.cpp`, `modern/print/ticket_printer.hh`, `modern/tests/test_pos_flow.cpp`, `modern/tests/test_print.cpp`, `modern/ui/cpp/layoutcontroller.cpp`, `modern/ui/cpp/layoutcontroller.hh`, `modern/ui/qml/Main.qml`, `modern/ui/qml/PdfViewOverlay.qml`, `modern/ui/qml/PrintSidesSheet.qml`, `modern/ui/qml/WidgetEodArchive.qml`, `modern/ui/qml/WidgetReportView.qml`
+- **Next person must know:** Freeze cause confirmed 2026-12-22 11:08: closing the Chromium window alone brought BHDAN's touches back, no restart. Never seen on a real screen yet.
+
 ### 2026-12-22 11:13 ET — Bob (Claude) — End of Day report prints on both sides (that job only)
 - **What:** Server: changed. Tablet app: no change of its own. printPdf / the spooler take a duplex flag: lp gets -o sides=two-sided-long-edge for that job. On for End of Day (Reports > Print, the PDF on screen, the End of Day archive's Print); the cover sheet printed alone and every other report go as the printer is set. test_print with a pretend lp.
 - **Why:** Owner 2026-12-22: 'EOD should be in duplex mode, but don't set the printer defaults, only this report'.

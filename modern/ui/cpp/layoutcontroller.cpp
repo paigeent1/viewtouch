@@ -616,6 +616,7 @@ void LayoutController::onLoggedInChanged(bool loggedIn)
     // A new store: the setup guide, for the first manager in, until it's finished.
     if (!loggedIn) {
         closeSetup();
+        answerPrintAsk(0);
         closePdfView();   // a report isn't left on the sign-in screen
     } else if (pos_ && !editing() && pos_->can(QString::fromLatin1(vt::core::perm::Manager))
              && !pos_->setupInfo().value(u"done"_s).toBool())
@@ -888,7 +889,7 @@ void LayoutController::exportReport(const QVariantMap &report, const QString &fo
     }
 }
 
-void LayoutController::showPdf(const QString &file, const QString &title, bool duplex)
+void LayoutController::showPdf(const QString &file, const QString &title, bool bothSides)
 {
 #if QT_CONFIG(process)
     const QString tool = QStandardPaths::findExecutable(u"pdftoppm"_s);
@@ -898,7 +899,7 @@ void LayoutController::showPdf(const QString &file, const QString &title, bool d
     if (!dir->isValid())
         return;
     pdfPages_ = dir;
-    pdfView_ = {{u"file"_s, file}, {u"title"_s, title}, {u"pages"_s, QStringList()}, {u"duplex"_s, duplex}};
+    pdfView_ = {{u"file"_s, file}, {u"title"_s, title}, {u"pages"_s, QStringList()}, {u"bothSides"_s, bothSides}};
     emit pdfViewChanged();
     auto *p = new QProcess(this);   // away from the screen: it goes on answering
     const auto done = [this, p, dir](bool ok) {
@@ -925,7 +926,7 @@ void LayoutController::showPdf(const QString &file, const QString &title, bool d
 #else
     Q_UNUSED(file)
     Q_UNUSED(title)
-    Q_UNUSED(duplex)
+    Q_UNUSED(bothSides)
 #endif
 }
 
@@ -943,8 +944,48 @@ void LayoutController::printPdfView()
     QFile f(pdfView_.value(u"file"_s).toString());
     if (!pos_ || !f.open(QIODevice::ReadOnly))
         return;
-    pos_->invoke(u"printPdfPages"_s, {QString::fromLatin1(f.readAll().toBase64()), pdfView_.value(u"title"_s),
-                                         pdfView_.value(u"duplex"_s).toBool()});
+    const QString title = pdfView_.value(u"title"_s).toString();
+    printAsking(u"printPdfPages"_s, {QString::fromLatin1(f.readAll().toBase64()), title}, title,
+                pdfView_.value(u"bothSides"_s).toBool() ? 2 : 1, false);
+}
+
+void LayoutController::printReport(const QString &id, double dayId, const QString &title)
+{
+    printAsking(u"printReport"_s, {id, qint64(dayId)}, title, id == u"eod" ? 2 : 1, false);
+}
+
+void LayoutController::printArchive(double seq, const QString &title)
+{
+    printAsking(u"printEodArchive"_s, {qint64(seq)}, title, 2, true);
+}
+
+void LayoutController::printAsking(const QString &method, const QVariantList &args, const QString &title, int usual,
+                                   bool archive)
+{
+    if (!pos_)
+        return;
+    call(u"reportPrinterInfo"_s, {archive}, [this, method, args, title, usual](const QVariant &r) {
+        const QVariantMap printer = r.toMap();
+        if (!printer.value(u"fullPage"_s).toBool()) {   // a receipt printer: nothing to ask
+            pos_->invoke(method, args);
+            return;
+        }
+        printMethod_ = method;
+        printArgs_ = args;
+        printAsk_ = {{u"title"_s, title}, {u"printer"_s, printer.value(u"name"_s)}, {u"sides"_s, usual}};
+        emit printAskChanged();
+    });
+}
+
+void LayoutController::answerPrintAsk(int sides)
+{
+    if (printAsk_.isEmpty())
+        return;
+    printAsk_.clear();
+    emit printAskChanged();
+    if (pos_ && (sides == 1 || sides == 2))
+        pos_->invoke(printMethod_, QVariantList(printArgs_) << sides);
+    printArgs_.clear();
 }
 
 namespace {

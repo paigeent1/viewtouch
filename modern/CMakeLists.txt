@@ -239,6 +239,7 @@ if(Qt6_FOUND)
             ui/qml/TouchKeyboard.qml
             ui/qml/ApprovalPad.qml
         ui/qml/PdfViewOverlay.qml
+        ui/qml/PrintSidesSheet.qml
         ui/qml/ScanAddOverlay.qml
         ui/qml/FindMeOverlay.qml
         ui/qml/WidgetFindTablet.qml

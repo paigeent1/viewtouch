@@ -459,7 +459,7 @@ QByteArray PosService::archivedEndOfDayPdf(std::int64_t dayId) const
     return {};
 }
 
-bool PosService::printEodArchive(qint64 seq)
+bool PosService::printEodArchive(qint64 seq, int sides)
 {
     if (!require(perm::Manager, tr("Printing from the End of Day archive")))
         return false;
@@ -478,7 +478,7 @@ bool PosService::printEodArchive(qint64 seq)
     // A full-page printer when the store has one; else the pages, small, on the receipt printer.
     for (const PrinterConfig &p : s_->settings.printers)
         if (p.effectiveFormat() == "pdf") {
-            s_->printer->printPdf(s_->settings, pdf, title, p.id, true);   // both sides, as Reports > Print
+            s_->printer->printPdf(s_->settings, pdf, title, p.id, sides ? sides : 2);   // both sides, as Reports > Print
             emit notice(tr("Printing %1 on %2").arg(title, qs(p.name)));
             return true;
         }

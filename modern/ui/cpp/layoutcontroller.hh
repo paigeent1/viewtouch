@@ -300,6 +300,13 @@ public:
     QVariantMap pdfView() const { return pdfView_; }
     Q_INVOKABLE void closePdfView();
     Q_INVOKABLE void printPdfView();   // on the reports' printer (PosService::printPdfPages)
+    // Print on Reports and in the End of Day archive. Going to a full-page printer, it first asks one or two
+    // sides (printAsk, PrintSidesSheet.qml: {title, printer, sides: the usual}); a receipt printer prints at once.
+    Q_INVOKABLE void printReport(const QString &id, double dayId, const QString &title);
+    Q_INVOKABLE void printArchive(double seq, const QString &title);
+    Q_PROPERTY(QVariantMap printAsk READ printAsk NOTIFY printAskChanged)
+    QVariantMap printAsk() const { return printAsk_; }
+    Q_INVOKABLE void answerPrintAsk(int sides);   // 1 or 2; 0: not printed after all
     // A menu to print (Menu Builder -> Print Menu…), from the menu as it is
     // now. options: {title, subtitle, categories: [ids] (empty: all),
     // columns, pictures, descriptions, soldOut (list them too), paper:
@@ -433,6 +440,7 @@ public:
 
 signals:
     void pdfViewChanged();
+    void printAskChanged();
     void pageChanged();
     void guestPageChanged();
     void formFactorChanged();
@@ -501,8 +509,13 @@ private:
     bool autoFormFactor_ = false;
     bool phoneSizedWindow_ = false;
     QString exportDir_;
-    void showPdf(const QString &file, const QString &title, bool duplex);
+    void showPdf(const QString &file, const QString &title, bool bothSides);
     QVariantMap pdfView_;
+    // Prints with `method` and `args` + the sides; asks for them first on a full-page printer.
+    void printAsking(const QString &method, const QVariantList &args, const QString &title, int usual, bool archive);
+    QVariantMap printAsk_;
+    QString printMethod_;
+    QVariantList printArgs_;
     std::shared_ptr<QTemporaryDir> pdfPages_;   // the drawn pages, while they're shown
 
     vt::layout::Layout layout_;

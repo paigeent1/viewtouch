@@ -1210,7 +1210,7 @@ TEST_CASE("Receipts say what a service charge and a delivery fee are (fee laws)"
 }
 
 #ifdef Q_OS_LINUX
-TEST_CASE("Full-page printing: both sides is asked for that job only", "[print]")
+TEST_CASE("Full-page printing: the sides are asked for that job only", "[print]")
 {
     // A pretend lp first on the PATH writes down what it was asked.
     QTemporaryDir dir;
@@ -1230,7 +1230,8 @@ TEST_CASE("Full-page printing: both sides is asked for that job only", "[print]"
         p.type = "cups";
         p.path = "BH_BACK_OFFICE";
         p.format = "pdf";
-        spooler.submit(p, "%PDF", u"End of Day"_s, true);
+        spooler.submit(p, "%PDF", u"End of Day"_s, 2);
+        spooler.submit(p, "%PDF", u"Sales"_s, 1);
         spooler.submit(p, "%PDF", u"Cover"_s);
         CHECK(spooler.waitIdle(10000));
     }
@@ -1238,8 +1239,9 @@ TEST_CASE("Full-page printing: both sides is asked for that job only", "[print]"
     QFile f(asked);
     REQUIRE(f.open(QIODevice::ReadOnly));
     const QList<QByteArray> lines = f.readAll().trimmed().split('\n');
-    REQUIRE(lines.size() == 2);
+    REQUIRE(lines.size() == 3);
     CHECK(lines[0] == "-o sides=two-sided-long-edge -d BH_BACK_OFFICE");
-    CHECK(lines[1] == "-d BH_BACK_OFFICE");
+    CHECK(lines[1] == "-o sides=one-sided -d BH_BACK_OFFICE");
+    CHECK(lines[2] == "-d BH_BACK_OFFICE");
 }
 #endif

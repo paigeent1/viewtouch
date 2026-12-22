@@ -3490,6 +3490,7 @@
  "One per line: a UPC start, then maker and type (028200 pmusa cig), or dept:NAME then maker and type. Makers: pmusa usstc jmc helix njoy other. Types: cig mst cigar onp vapor ryo pipe other cbd none. Empty: the built-in rules.": "Una por línea: el inicio de un UPC, luego fabricante y tipo (028200 pmusa cig), o dept:NOMBRE y luego fabricante y tipo. Fabricantes: pmusa usstc jmc helix njoy other. Tipos: cig mst cigar onp vapor ryo pipe other cbd none. Vacío: las reglas incluidas.",
  "One per line; a price after +, e.g. \"Onion Rings + 1.50\". After |, what the kitchen sees (\"Ranch | RNCH\"), or - to leave it off the kitchen ticket (\"No dressing | -\").": "Una por línea; un precio después de +, p. ej. \"Aros de cebolla + 1.50\". Después de |, lo que ve la cocina (\"Ranch | RNCH\"), o - para dejarlo fuera del ticket de cocina (\"Sin aderezo | -\").",
  "One per line; a price after +, e.g. \"Onion Rings + 1.50\". After |, what the kitchen sees (\"Ranch | RNCH\"), or - to leave it off the kitchen ticket (\"No dressing | -\"). Start with * what comes on the item (\"*Onion\"): guests can have it No, Light, Extra or on the side.": "Una por línea; un precio después de +, p. ej. \"Aros de cebolla + 1.50\". Después de |, lo que ve la cocina (\"Ranch | RNCH\"), o - para dejarlo fuera del ticket de cocina (\"Sin aderezo | -\"). Empiece con * lo que ya lleva el platillo (\"*Cebolla\"): el cliente puede pedirlo sin, con poco, extra o aparte.",
+ "One side": "Una cara",
  "One size": "Un tamaño",
  "One size (add it first for more)": "Un tamaño (agréguelo primero para tener más)",
  "Online": "Conectada",
@@ -3855,6 +3856,7 @@
  "Prices to look at": "Precios para revisar",
  "Prices…": "Precios…",
  "Print": "Imprimir",
+ "Print %1 on %2": "Imprimir %1 en %2",
  "Print %1 ticked": "Imprimir %1 marcadas",
  "Print %n": {
   "one": "Imprimir %n",
@@ -5461,6 +5463,7 @@
  "Turned (degrees)": "Girado (grados)",
  "Turns": "Rotación",
  "Two Eggs": "Two Eggs",
+ "Two sides": "Dos caras",
  "Two sizes or more (or none).": "Dos tamaños o más (o ninguno).",
  "Two stations side by side.": "Dos estaciones lado a lado.",
  "Type": "Tipo",

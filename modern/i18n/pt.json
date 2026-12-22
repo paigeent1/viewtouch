@@ -3203,6 +3203,7 @@
  "One per line, or separated by commas, each with its price: \"Carne Asada 3.50\". Start a line with another category's name and a colon to put what follows there (made if it's new): \"Drinks: Horchata 2.75\".": "Um por linha, ou separados por vírgulas, cada um com seu preço: \"Carne Asada 3.50\". Comece uma linha com o nome de outra categoria e dois-pontos para pôr o que vem depois nela (criada se for nova): \"Bebidas: Horchata 2.75\".",
  "One per line: a UPC start, then maker and type (028200 pmusa cig), or dept:NAME then maker and type. Makers: pmusa usstc jmc helix njoy other. Types: cig mst cigar onp vapor ryo pipe other cbd none. Empty: the built-in rules.": "Uma por linha: o início de um UPC, depois fabricante e tipo (028200 pmusa cig), ou dept:NOME depois fabricante e tipo. Fabricantes: pmusa usstc jmc helix njoy other. Tipos: cig mst cigar onp vapor ryo pipe other cbd none. Vazio: as regras embutidas.",
  "One per line; a price after +, e.g. \"Onion Rings + 1.50\". After |, what the kitchen sees (\"Ranch | RNCH\"), or - to leave it off the kitchen ticket (\"No dressing | -\"). Start with * what comes on the item (\"*Onion\"): guests can have it No, Light, Extra or on the side.": "Uma por linha; um preço depois de +, ex. \"Anéis de cebola + 1.50\". Depois de |, o que a cozinha vê (\"Ranch | RNCH\"), ou - para deixar fora do ticket da cozinha (\"Sem molho | -\"). Comece com * o que vem no item (\"*Cebola\"): os clientes podem pedir Sem, Pouco, Extra ou à parte.",
+ "One side": "Um lado",
  "One size": "Tamanho único",
  "One size (add it first for more)": "Tamanho único (adicione-o antes para ter mais)",
  "Only": "Só",
@@ -3546,6 +3547,7 @@
  "Prices to look at": "Preços para revisar",
  "Prices…": "Preços…",
  "Print": "Imprimir",
+ "Print %1 on %2": "Imprimir %1 em %2",
  "Print %1 ticked": "Imprimir %1 marcados",
  "Print %n": {
   "one": "Imprimir %n",
@@ -5022,6 +5024,7 @@
  "Turn on Photos for %1 (Edit Category) to show pictures on the order screen; the kiosk shows them always.": "Ative Fotos para %1 (Editar categoria) para mostrar imagens na tela de pedido; o totem sempre mostra.",
  "Turned (degrees)": "Girado (graus)",
  "Turns": "Giros",
+ "Two sides": "Dois lados",
  "Two sizes or more (or none).": "Dois tamanhos ou mais (ou nenhum).",
  "Type": "Tipo",
  "Type %1 on the new device. The code works once, for 10 minutes.": "Digite %1 no dispositivo novo. O código vale uma vez, por 10 minutos.",

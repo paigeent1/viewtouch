@@ -44,7 +44,7 @@ public:
         QString description;
         int attempts = 0;
         qint64 notBefore = 0;
-        bool duplex = false;   // a full-page (CUPS) document on both sides; false: as the printer is set
+        int sides = 0;   // a full-page (CUPS) document: 1 or 2 sides, this job only; 0: as the printer is set
     };
 
     // A device printer's state (by printer id).
@@ -239,7 +239,7 @@ private:
         if (p.type == "network")
             return toSocket(QString::fromStdString(p.host), quint16(p.port), job.data, error);
         if (p.type == "cups")
-            return toCups(QString::fromStdString(p.path), job.data, error, p.effectiveFormat() == "pdf", job.duplex);
+            return toCups(QString::fromStdString(p.path), job.data, error, p.effectiveFormat() == "pdf", job.sides);
         *error = u"unknown printer type '%1'"_s.arg(QString::fromStdString(p.type));
         return false;
     }
@@ -377,7 +377,7 @@ private:
     }
 
     // `document`: a PDF for a full-page printer, which CUPS converts (not raw printer language).
-    bool toCups(const QString &queue, const QByteArray &data, QString *error, bool document = false, bool duplex = false)
+    bool toCups(const QString &queue, const QByteArray &data, QString *error, bool document = false, int sides = 0)
     {
 #if !QT_CONFIG(process)
         Q_UNUSED(queue)
@@ -388,8 +388,8 @@ private:
 #else
         QProcess lp;
         QStringList args = document ? QStringList{} : QStringList{u"-o"_s, u"raw"_s};
-        if (document && duplex)   // this job only: the printer's own setting isn't touched
-            args << u"-o"_s << u"sides=two-sided-long-edge"_s;
+        if (document && sides > 0)   // this job only: the printer's own setting isn't touched
+            args << u"-o"_s << (sides == 2 ? u"sides=two-sided-long-edge"_s : u"sides=one-sided"_s);
         if (!queue.isEmpty())
             args << u"-d"_s << queue;
         lp.start(u"lp"_s, args);
@@ -450,9 +450,9 @@ PrintSpooler::~PrintSpooler()
 }
 
 void PrintSpooler::submit(const core::PrinterConfig &printer, const QByteArray &data, const QString &description,
-                          bool duplex)
+                          int sides)
 {
-    worker_->enqueue({printer, data, description, 0, 0, duplex});
+    worker_->enqueue({printer, data, description, 0, 0, sides});
 }
 
 int PrintSpooler::pending() const

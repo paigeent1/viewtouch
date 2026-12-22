@@ -580,12 +580,13 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
         {u"checkEodArchive"_s, [](PosService &p, const QVariantList &) { return QVariant(p.checkEodArchive()); }},
         {u"eodArchivePagePart"_s, [](PosService &p, const QVariantList &a) {
             return QVariant(p.eodArchivePagePart(a.value(0).toLongLong(), a.value(1).toInt(), a.value(2).toLongLong())); }},
-        {u"printEodArchive"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.printEodArchive(a.value(0).toLongLong())); }},
+        {u"printEodArchive"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.printEodArchive(a.value(0).toLongLong(), a.value(1).toInt())); }},
         {u"saveExceptionTickets"_s, [](PosService &p, const QVariantList &) { return QVariant(p.saveExceptionTickets()); }},
         {u"printReport"_s, [](PosService &p, const QVariantList &a) {
-             return QVariant(p.printReport(a.value(0).toString(), a.value(1).toLongLong())); }},
+             return QVariant(p.printReport(a.value(0).toString(), a.value(1).toLongLong(), a.value(2).toInt())); }},
         {u"printPdfPages"_s, [](PosService &p, const QVariantList &a) {
-             return QVariant(p.printPdfPages(a.value(0).toString(), a.value(1).toString(), a.value(2).toBool())); }},
+             return QVariant(p.printPdfPages(a.value(0).toString(), a.value(1).toString(), a.value(2).toInt())); }},
+        {u"reportPrinterInfo"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.reportPrinterInfo(a.value(0).toBool())); }},
         {u"adminSave"_s, [](PosService &p, const QVariantList &a) {
              return QVariant(p.adminSave(a.value(0).toString(), a.value(1).toInt(), a.value(2).toMap())); }},
         {u"adminDelete"_s, [](PosService &p, const QVariantList &a) {

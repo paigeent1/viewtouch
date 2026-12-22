@@ -538,7 +538,7 @@ Item {
                 Layout.fillHeight: true
                 text: qsTr("Print")
                 fontScale: 0.36
-                onClicked: w.pos.printReport(w.requestId, w.isTimeClock && w.period !== "day" ? -1 : w.day.id)
+                onClicked: w.zone.controller.printReport(w.requestId, w.isTimeClock && w.period !== "day" ? -1 : w.day.id, w.report.title ?? "")
             }
             WidgetKey {
                 Layout.preferredWidth: w.unit * 4

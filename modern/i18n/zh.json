@@ -3202,6 +3202,7 @@
  "One per line, or separated by commas, each with its price: \"Carne Asada 3.50\". Start a line with another category's name and a colon to put what follows there (made if it's new): \"Drinks: Horchata 2.75\".": "每行一个，或用逗号分隔，每个带价格：\"Carne Asada 3.50\"。行首写另一个分类名和冒号，可把后面的放进该分类（不存在则新建）：\"饮品: Horchata 2.75\"。",
  "One per line: a UPC start, then maker and type (028200 pmusa cig), or dept:NAME then maker and type. Makers: pmusa usstc jmc helix njoy other. Types: cig mst cigar onp vapor ryo pipe other cbd none. Empty: the built-in rules.": "每行一条：UPC 开头，然后是制造商和类型（028200 pmusa cig），或 dept:名称 然后是制造商和类型。制造商：pmusa usstc jmc helix njoy other。类型：cig mst cigar onp vapor ryo pipe other cbd none。留空：内置规则。",
  "One per line; a price after +, e.g. \"Onion Rings + 1.50\". After |, what the kitchen sees (\"Ranch | RNCH\"), or - to leave it off the kitchen ticket (\"No dressing | -\"). Start with * what comes on the item (\"*Onion\"): guests can have it No, Light, Extra or on the side.": "每行一个；+ 后写价格，例如 \"洋葱圈 + 1.50\"。| 后写厨房看到的（\"Ranch | RNCH\"），或 - 表示不印在厨房小票上（\"不要酱 | -\"）。以 * 开头表示菜品自带的（\"*洋葱\"）：顾客可以选择 不要、少、多 或 另放。",
+ "One side": "单面",
  "One size": "单一规格",
  "One size (add it first for more)": "单一规格（先添加它才能有更多）",
  "Only": "仅",
@@ -3545,6 +3546,7 @@
  "Prices to look at": "需要查看的价格",
  "Prices…": "价格…",
  "Print": "打印",
+ "Print %1 on %2": "在 %2 上打印 %1",
  "Print %1 ticked": "打印已勾选的 %1 个",
  "Print %n": {
   "one": "打印 %n 张",
@@ -5020,6 +5022,7 @@
  "Turn on Photos for %1 (Edit Category) to show pictures on the order screen; the kiosk shows them always.": "为 %1 打开照片（编辑分类）即可在点单屏幕显示图片；自助机始终显示。",
  "Turned (degrees)": "旋转（度）",
  "Turns": "翻台",
+ "Two sides": "双面",
  "Two sizes or more (or none).": "两个或更多规格（或不设）。",
  "Type": "类型",
  "Type %1 on the new device. The code works once, for 10 minutes.": "在新设备上输入 %1。此代码仅可使用一次，有效 10 分钟。",

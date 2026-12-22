@@ -10,10 +10,8 @@ Rectangle {
     readonly property var view: controller ? controller.pdfView : ({})
     readonly property var pages: view.pages ?? []
     property int page: 0
-    property bool sent: false       // just touched Print: not twice
     property string said: ""        // what printing answered ("Printing … on …", or what's missing)
-    onViewChanged: { page = 0; sent = false; said = "" }
-    Timer { id: again; interval: 4000; onTriggered: ov.sent = false }
+    onViewChanged: { page = 0; said = "" }
     Connections {
         target: ov.visible && ov.controller ? ov.controller.pos : null
         function onNotice(text) { ov.said = text }
@@ -65,9 +63,8 @@ Rectangle {
             PdfKey {
                 objectName: "pdfPrint"
                 label: qsTr("Print")
-                usable: !ov.sent
                 color: "#1d4ed8"
-                onTouched: { ov.sent = true; again.restart(); ov.controller.printPdfView() }
+                onTouched: { ov.controller.printPdfView() }
             }
             PdfKey { objectName: "pdfClose"; label: qsTr("Close"); color: "#b91c1c"; onTouched: ov.controller.closePdfView() }
         }

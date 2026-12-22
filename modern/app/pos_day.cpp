@@ -2421,7 +2421,7 @@ QVariantMap PosService::report(const QString &id, qint64 dayId)
     return {{u"title"_s, tr("No such day")}, {u"rows"_s, QVariantList()}};
 }
 
-bool PosService::printReport(const QString &id, qint64 dayId)
+bool PosService::printReport(const QString &id, qint64 dayId, int sides)
 {
     if (!require(perm::Manager, tr("Printing reports")))
         return false;
@@ -2468,7 +2468,8 @@ bool PosService::printReport(const QString &id, qint64 dayId)
         }
         if (pdf.isEmpty())
             return fail(tr("The report couldn't be made into pages."));
-        s_->printer->printPdf(s_->settings, pdf, qs(r.title), page->id, id == u"eod");   // End of Day: both sides (owner 2026-12-22)
+        s_->printer->printPdf(s_->settings, pdf, qs(r.title), page->id,
+                                sides ? sides : id == u"eod" ? 2 : 0);   // End of Day: both sides (owner 2026-12-22)
         emit notice(tr("Printing %1 on %2").arg(qs(r.title), qs(page->name)));
         return true;
     }
@@ -2477,7 +2478,21 @@ bool PosService::printReport(const QString &id, qint64 dayId)
     return true;
 }
 
-bool PosService::printPdfPages(const QString &base64, const QString &title, bool duplex)
+QVariantMap PosService::reportPrinterInfo(bool archive) const
+{
+    const PrinterConfig *page = nullptr;
+    if (archive) {   // as printEodArchive picks it
+        for (const PrinterConfig &p : s_->settings.printers)
+            if (!page && p.effectiveFormat() == "pdf")
+                page = &p;
+    } else {
+        page = s_->settings.printer(s_->settings.reportPrinter);
+    }
+    const bool full = page && page->effectiveFormat() == "pdf";
+    return {{u"fullPage"_s, full}, {u"name"_s, full ? qs(page->name) : QString()}};
+}
+
+bool PosService::printPdfPages(const QString &base64, const QString &title, int sides)
 {
     if (!require(perm::Manager, tr("Printing reports")))
         return false;
@@ -2487,7 +2502,7 @@ bool PosService::printPdfPages(const QString &base64, const QString &title, bool
     const PrinterConfig *page = s_->settings.printer(s_->settings.reportPrinter);
     if (!s_->printer || !page || page->effectiveFormat() != "pdf")
         return fail(tr("Choose a full-page printer first: Store Settings > End of Day report > Reports print on."));
-    s_->printer->printPdf(s_->settings, pdf, title, page->id, duplex);
+    s_->printer->printPdf(s_->settings, pdf, title, page->id, sides);
     emit notice(tr("Printing %1 on %2").arg(title, qs(page->name)));
     return true;
 }

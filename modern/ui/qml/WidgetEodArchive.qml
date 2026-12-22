@@ -328,7 +328,7 @@ Item {
                         implicitWidth: w.unit * 6; implicitHeight: w.unit * 2.8; font.pixelSize: w.unit * 0.95
                         palette.button: "#1f8a4c"; palette.buttonText: "white"
                         enabled: w.day !== null && (w.day.place !== "longTerm" || w.day.reachable)
-                        onClicked: w.pos.printEodArchive(w.day.seq)
+                        onClicked: w.zone.controller.printArchive(w.day.seq, qsTr("End of Day"))
                     }
                 }
             }

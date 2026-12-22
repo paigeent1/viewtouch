@@ -3203,6 +3203,7 @@
  "One per line, or separated by commas, each with its price: \"Carne Asada 3.50\". Start a line with another category's name and a colon to put what follows there (made if it's new): \"Drinks: Horchata 2.75\".": "Un par ligne, ou séparés par des virgules, chacun avec son prix : \"Carne Asada 3.50\". Commencez une ligne par le nom d'une autre catégorie et deux-points pour y mettre ce qui suit (créée si nouvelle) : \"Boissons: Horchata 2.75\".",
  "One per line: a UPC start, then maker and type (028200 pmusa cig), or dept:NAME then maker and type. Makers: pmusa usstc jmc helix njoy other. Types: cig mst cigar onp vapor ryo pipe other cbd none. Empty: the built-in rules.": "Une par ligne : le début d'un UPC, puis fabricant et type (028200 pmusa cig), ou dept:NOM puis fabricant et type. Fabricants : pmusa usstc jmc helix njoy other. Types : cig mst cigar onp vapor ryo pipe other cbd none. Vide : les règles intégrées.",
  "One per line; a price after +, e.g. \"Onion Rings + 1.50\". After |, what the kitchen sees (\"Ranch | RNCH\"), or - to leave it off the kitchen ticket (\"No dressing | -\"). Start with * what comes on the item (\"*Onion\"): guests can have it No, Light, Extra or on the side.": "Un par ligne ; un prix après +, ex. \"Rondelles d'oignon + 1.50\". Après |, ce que voit la cuisine (\"Ranch | RNCH\"), ou - pour l'omettre du ticket de cuisine (\"Sans sauce | -\"). Commencez par * ce qui vient sur l'article (\"*Oignon\") : les clients peuvent le prendre Sans, Léger, Extra ou à part.",
+ "One side": "Recto",
  "One size": "Taille unique",
  "One size (add it first for more)": "Taille unique (ajoutez-la d'abord pour en avoir plus)",
  "Only": "Seulement",
@@ -3546,6 +3547,7 @@
  "Prices to look at": "Prix à revoir",
  "Prices…": "Prix…",
  "Print": "Imprimer",
+ "Print %1 on %2": "Imprimer %1 sur %2",
  "Print %1 ticked": "Imprimer %1 cochées",
  "Print %n": {
   "one": "Imprimer %n",
@@ -5022,6 +5024,7 @@
  "Turn on Photos for %1 (Edit Category) to show pictures on the order screen; the kiosk shows them always.": "Activez les photos pour %1 (Modifier la catégorie) pour les afficher sur l'écran de commande ; la borne les montre toujours.",
  "Turned (degrees)": "Tourné (degrés)",
  "Turns": "Rotations",
+ "Two sides": "Recto verso",
  "Two sizes or more (or none).": "Deux tailles ou plus (ou aucune).",
  "Type": "Type",
  "Type %1 on the new device. The code works once, for 10 minutes.": "Tapez %1 sur le nouvel appareil. Le code marche une fois, pendant 10 minutes.",
