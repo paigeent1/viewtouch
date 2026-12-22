@@ -4642,6 +4642,7 @@
  "The invoice you were on is kept on Unfinished.": "您刚才的发票保存在“未完成”中。",
  "The invoice you were on is open at another screen now; it's on Unfinished.": "您正在处理的发票现在在另一屏幕打开；它在“未完成”中。",
  "The item needs a name.": "菜品需要名称。",
+ "The items in the sale": "本次销售的商品",
  "The items sold most today, most first (the Popular page)": "今天卖得最多的菜品，最多的在前（热门页面）",
  "The items' photos (Manager -> Menu)": "菜品照片（经理 -> 菜单）",
  "The jobs in the pool. Everyone in it puts in their tips (after tip-outs) and takes out by hours worked times their job's share: 100 a full share, 50 half. A job not here isn't in the pool. Someone's own setting (Staff) can put them in or keep them out.": "小费池中的岗位。池中每人放入自己的小费（扣除分成后），按工时乘以岗位份额取回：100 为一整份，50 为半份。不在这里的岗位不参与。某人自己的设置（员工）可以让其加入或退出。",

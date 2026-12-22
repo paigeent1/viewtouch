@@ -3521,6 +3521,29 @@ TEST_CASE("UI: Preview shows a page on a phone, a tablet, a terminal and a kiosk
     s.c.leaveEditMode(false);
 }
 
+TEST_CASE("UI: the pay screen lists the sale's items over the totals", "[ui][payitems]")
+{
+    // Owner 2026-12-22 (photo): "Items in sale not showing" on Retail checkout: only totals, an empty panel.
+    Screen s;
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    REQUIRE(s.c.jumpTo(u"settle"_s));
+    s.c.enterEditMode();
+    REQUIRE(s.c.editor()->useArrangement(u"retail"_s));
+    REQUIRE(s.c.leaveEditMode(true));
+    REQUIRE(s.pos.startCheck(core::CheckType::Takeout));
+    s.pos.addItem(u"water"_s);
+    s.pos.addItem(u"water"_s);
+    REQUIRE(s.c.jumpTo(u"settle"_s));
+    QTest::qWait(80);
+    QQuickItem *items = Screen::findBy(s.window->contentItem(), "objectName", u"payItems"_s);
+    REQUIRE(items);
+    CHECK(items->isVisible());
+    CHECK(items->height() > 100);
+    CHECK(items->property("count").toInt() == int(s.pos.lines().size()));
+    CHECK(items->property("count").toInt() > 0);
+    s.shot("pay-items");
+}
+
 TEST_CASE("UI: ready-made layouts for each screen, and page files", "[flow][ui][layouts]")
 {
     Screen s;

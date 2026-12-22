@@ -4644,6 +4644,7 @@
  "The invoice you were on is kept on Unfinished.": "La facture sur laquelle vous étiez est gardée dans Non terminées.",
  "The invoice you were on is open at another screen now; it's on Unfinished.": "La facture sur laquelle vous étiez est ouverte sur un autre écran ; elle est dans Non terminées.",
  "The item needs a name.": "L'article a besoin d'un nom.",
+ "The items in the sale": "Les articles de la vente",
  "The items sold most today, most first (the Popular page)": "Les articles les plus vendus aujourd'hui, le plus vendu d'abord (la page Populaire)",
  "The items' photos (Manager -> Menu)": "Les photos des articles (Gérant -> Menu)",
  "The jobs in the pool. Everyone in it puts in their tips (after tip-outs) and takes out by hours worked times their job's share: 100 a full share, 50 half. A job not here isn't in the pool. Someone's own setting (Staff) can put them in or keep them out.": "Les postes du pool. Chacun y met ses pourboires (après reversements) et reprend selon ses heures fois la part de son poste : 100 une part entière, 50 une demi. Un poste absent ici n'est pas dans le pool. Le réglage propre de quelqu'un (Équipe) peut l'inclure ou l'exclure.",

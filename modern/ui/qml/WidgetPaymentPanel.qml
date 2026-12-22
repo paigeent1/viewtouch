@@ -1,7 +1,8 @@
 import QtQuick
+import QtQuick.Controls.Fusion
 import QtQuick.Layouts
 
-// Settlement summary: totals, payments applied (touch to select for Undo
+// Settlement summary: the items (when the panel is tall enough), totals, payments applied (touch to select for Undo
 // Payment), amount entered, and the balance or change.
 Item {
     id: w
@@ -12,6 +13,9 @@ Item {
     readonly property real unit: Math.max(12, Math.min(zone.st.fontSize ?? 28, w.width * 0.05))
     readonly property var totals: pos ? pos.totals : ({})
     readonly property bool owing: (totals.balanceCents ?? 0) > 0
+    // The sale's items over the totals (owner 2026-12-22: "Items in sale not showing"). Only on a tall panel
+    // (a short one keeps its room for the totals); Edit page can hide them.
+    readonly property bool showItems: pos !== null && pos.hasCheck && w.height >= w.unit * 24 && zone.keyShown("items")
 
     component Line: RowLayout {
         property string name
@@ -53,9 +57,44 @@ Item {
             elide: Text.ElideRight
         }
 
+        ListView {
+            id: itemList
+            objectName: "payItems"
+            visible: w.showItems
+            ScrollBar.vertical: TouchScrollBar { id: itemBar }
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: w.unit * 5
+            clip: true
+            spacing: w.unit * 0.25
+            model: w.showItems ? w.pos.lines : []
+            onCountChanged: positionViewAtEnd()
+            delegate: Column {
+                id: item
+                required property var modelData
+                width: ListView.view.width - itemBar.room
+                Line {
+                    width: parent.width
+                    name: (item.modelData.quantity > 1 ? item.modelData.quantity + " × " : "") + item.modelData.name
+                    value: item.modelData.voided ? qsTr("VOID") : item.modelData.price
+                    size: w.unit * 0.85
+                    tint: item.modelData.voided ? "#8a94a6" : w.ink
+                }
+                Line {
+                    width: parent.width
+                    visible: (item.modelData.buydown ?? "") !== ""
+                    name: "    " + (item.modelData.buydown ?? "")
+                    value: item.modelData.buydownPrice ?? ""
+                    size: w.unit * 0.7
+                    tint: "#7ee2a8"
+                }
+            }
+        }
+
         ColumnLayout {
             visible: w.pos && w.pos.hasCheck
             Layout.fillWidth: true
+            Layout.fillHeight: false
             spacing: w.unit * 0.2
 
             Line { name: qsTr("Items"); value: w.totals.items ?? "" }
@@ -103,7 +142,9 @@ Item {
         }
         ListView {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            // Under the items: as tall as its payments (three at most, then it scrolls).
+            Layout.fillHeight: !w.showItems
+            Layout.preferredHeight: w.showItems ? Math.min(count, 3) * w.unit * 1.8 : -1
             clip: true
             model: w.pos ? w.pos.payments : []
             delegate: Rectangle {

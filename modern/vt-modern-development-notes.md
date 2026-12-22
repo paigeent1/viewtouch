@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 10:57 ET — Bob (Claude) — Pay screen: the sale's items over the totals
+- **What:** Server: changed. Tablet app: changed. WidgetPaymentPanel lists the check's lines (quantity, name, price; buydowns; voids) above the totals when the panel is tall enough (24 x its text size), scrolling when long; payments then take three rows at most. Edit page > the payment panel's buttons can hide 'The items in the sale'. UI test; i18n.
+- **Why:** Owner 2026-12-22 (photo of Retail checkout at BHDAN): items in the sale not showing; the panel had only ever shown totals, leaving it mostly empty.
+- **Files:** `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/layout/schema.cpp`, `modern/tests/test_pos_flow.cpp`, `modern/ui/qml/WidgetPaymentPanel.qml`
+- **Next person must know:** Also shows on HCA's pay screens where the panel is tall enough. Never seen on a real screen yet.
+
 ### 2026-12-22 10:06 ET — Bob (Claude) — Printers: a full-page (PDF) printer can be chosen
 - **What:** Server: changed. Tablet app: changed (same settings form). Store Settings > Printers > Format gains 'Full page (letter-size office printer; needs a CUPS queue)' (format pdf), and savePrinterRecord takes it, only with Connection: CUPS queue and a queue name. test_inventory; i18n es/fr/pt/zh.
 - **Why:** Owner 2026-12-22: nothing printed on the back-office printer. The cover sheet (829) and Reports print on (837) only go to a printer whose format is pdf, but the form didn't offer it and Save refused it, so nobody could set one.
