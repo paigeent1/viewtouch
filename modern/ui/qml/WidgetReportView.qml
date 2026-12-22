@@ -160,14 +160,16 @@ Item {
         pos.requestRangeReport(requestId, period, fromDate, toDate, compare)
     }
     // Time Clock starts on last week (the pay week, Sunday to Sunday by default), as payroll is done.
+    // Asked a moment later, once requestId and the rest worked out from reportId have changed too: asked
+    // right here they can still be the last report's (over dates, every button showed the one touched
+    // before it; owner's video 2026-12-22).
     onReportIdChanged: {
-        if (isTimeClock && period === "day") {
-            period = "lastWeek"   // refreshes
-            return
-        }
-        refresh()
+        if (reportId === "timeclock" && period === "day")
+            Qt.callLater(() => { w.period = "lastWeek" })   // refreshes
+        else
+            Qt.callLater(refresh)
     }
-    onTimeClockEmployeeChanged: if (isTimeClock) refresh()
+    onTimeClockEmployeeChanged: if (isTimeClock) Qt.callLater(refresh)
     onPeriodChanged: refresh()
     onCompareChanged: refresh()
     onWithIlsaChanged: Qt.callLater(refresh)

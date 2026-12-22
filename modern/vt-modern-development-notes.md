@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 16:20 ET — Bob (Claude) — Reports over dates: the button touched is the report shown
+- **What:** Server: changed. Tablet app: changed (the same screen). WidgetReportView: a report button asks for its report once requestId has changed too (Qt.callLater), not inside onReportIdChanged, where it could still be the last report's; Time Clock's employee the same. UI test.
+- **Why:** Owner's video 2026-12-22 4:19 PM, build 849: Reports > Dates…, By Hour lit with Gross Profit under it, each touch one report behind. Show asked again and got the right one.
+- **Files:** `modern/tests/test_pos_flow.cpp`, `modern/ui/qml/WidgetReportView.qml`
+
 ### 2026-12-22 14:28 ET — Bob (Claude) — GP by hour: build fix
 - **What:** Server: changed. Tablet app: no change. pos_service.hh: Money is vt::Money, not vt::core::Money (the branch didn't build).
 - **Why:** The first checks run stopped at the build.

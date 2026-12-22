@@ -8529,6 +8529,35 @@ TEST_CASE("UI: Reports -> Forecast: a coming day, chosen by its key", "[flow][ui
     s.shot("forecast");
 }
 
+// Owner's video 2026-12-22: over dates, each report button showed the report touched before it.
+TEST_CASE("UI: Reports over dates: the button touched is the report shown", "[flow][ui][reports]")
+{
+    Screen s;
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    s.pos.shared()->history = [](std::int64_t, std::int64_t) { return std::vector<core::Check>{}; };
+    const auto settle = [&] {
+        QTest::qWait(60);
+        for (int i = 0; i < 100 && s.pos.rangeReport()[u"loading"_s].toBool(); ++i)
+            QTest::qWait(20);
+        QTest::qWait(60);
+    };
+    REQUIRE(s.c.jumpTo(u"reports"_s));
+    QTest::qWait(50);
+    s.tapKey(u"Last Month"_s);
+    settle();
+    s.tapKey(u"Dates…"_s);
+    settle();
+    const std::pair<QString, QString> touched[] = {{u"Gross Profit"_s, u"gp"_s}, {u"By Hour"_s, u"hourly"_s},
+        {u"Servers"_s, u"servers"_s}, {u"By Employee"_s, u"employee_items"_s}, {u"By Hour"_s, u"hourly"_s},
+        {u"Categories"_s, u"categories"_s}};
+    for (const auto &[key, id] : touched) {
+        CAPTURE(key.toStdString());
+        s.tapKey(key);
+        settle();
+        CHECK(s.pos.rangeReport()[u"id"_s].toString() == id);
+    }
+}
+
 // Owner 2026-11-09: the From / To boxes were small, brought up the keyboard, and could show
 // September under October's report. Now: big fields, a calendar, and always the report's days.
 TEST_CASE("UI: Reports -> Dates…: From and To on the calendar, in step with the report", "[flow][ui][datepicker]")
