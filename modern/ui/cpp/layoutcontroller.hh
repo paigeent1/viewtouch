@@ -102,6 +102,8 @@ class LayoutController : public QObject {
     Q_PROPERTY(bool floorChooserOpen READ floorChooserOpen NOTIFY floorChooserChanged)
     // The Quick Label sheet is showing (the quickLabel command; the Labels screen's Quick Label button).
     Q_PROPERTY(bool quickLabelOpen READ quickLabelOpen NOTIFY quickLabelChanged)
+    // The page has a × key (the retail register): what's typed shows in its empty space (QtyBox.qml).
+    Q_PROPERTY(bool pageHasTimes READ pageHasTimes NOTIFY pageChanged)
     // Cashier Duty's Log Delivery / Separate Deposits sheet: "delivery", "deposit", or closed ("").
     Q_PROPERTY(QString dutySheet READ dutySheet NOTIFY dutySheetChanged)
     // The TV channel number pad is showing (the directvKeypad command; the DIRECTV pages' CH # key),
@@ -274,6 +276,7 @@ public:
     Q_INVOKABLE void closeFloorChooser();
     bool quickLabelOpen() const { return quickLabelOpen_; }
     Q_INVOKABLE void closeQuickLabel();
+    bool pageHasTimes() const;
     QString dutySheet() const { return dutySheet_; }
     Q_INVOKABLE void openDutySheet(const QString &which);   // "": closed
     // The TV channel number pad (owner at HCA 2026-11-21): up to kTvPadDigits digits, tuned with the

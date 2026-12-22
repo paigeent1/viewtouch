@@ -500,6 +500,15 @@ TEST_CASE("× times key: the number typed is the next item's quantity; cartons a
     CHECK(c.cartonCount() == 1);
     CHECK(c.itemCount() == 4);
     CHECK(pos.totals().value(u"cartonCount"_s).toInt() == 1);
+    // Digits left from before: too many, and emptied, so the next try works (owner's video 2026-12-22).
+    pos.entryKey(u"2252"_s);
+    pos.entryKey(u"5"_s);
+    CHECK_FALSE(pos.timesQty());
+    CHECK(pos.entry().isEmpty());
+    pos.entryKey(u"25"_s);
+    REQUIRE(pos.timesQty());
+    CHECK(pos.pendingQty() == 25);
+    pos.entryKey(u"clear"_s);
     // Clear takes a × back.
     CHECK(pos.pendingQty() == 0);
     pos.entryKey(u"5"_s);

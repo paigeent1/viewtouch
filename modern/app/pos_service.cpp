@@ -1735,7 +1735,14 @@ bool PosService::timesQty()
     const QString typed = entry_;
     bool ok = false;
     const int n = typed.toInt(&ok);
-    if (!ok || n < 1 || n > 999)
+    if (!typed.isEmpty() && (!ok || n > 999)) {
+        // Digits left from before: emptied, or every try only made the number longer (owner's video 2026-12-22:
+        // 2, 5, × refused, over and over).
+        entry_.clear();
+        emit entryChanged();
+        return fail(tr("%1 is too many, so it was cleared. Type how many again, then ×.").arg(typed));
+    }
+    if (!ok || n < 1)
         return fail(tr("Type how many first, then ×, then scan or touch the item."));
     setNextQty(n);   // shown in a box on the page until it's used (QtyBox.qml)
     entry_.clear();

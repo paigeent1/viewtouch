@@ -80,9 +80,11 @@ Item {
 
         QtyBox {
             pos: view.controller.pos
+            controller: view.controller
             zones: zoneRepeater
             canvas: view.canvas
             editing: view.editing
+            showTyped: view.controller.pageHasTimes
         }
 
         EditLayer {

@@ -8539,6 +8539,10 @@ TEST_CASE("UI: × on the retail register: how many is in a box in the empty spac
     const auto box = [&] { return Screen::findBy(s.window->contentItem(), "objectName", u"qtyBox"_s); };
     CHECK_FALSE(box());
     s.c.activate(u"rtl-key-2"_s);
+    QTest::qWait(60);
+    REQUIRE(box());   // the number shows as it's typed
+    CHECK(Screen::findBy(box(), "text", u"2"_s));
+    s.shot("retail-typed-box");
     s.c.activate(u"rtl-times"_s);
     QTest::qWait(60);
     REQUIRE(box());
@@ -8562,6 +8566,15 @@ TEST_CASE("UI: × on the retail register: how many is in a box in the empty spac
     CHECK_FALSE(box());
     s.c.activate(u"rtl-key-7"_s);   // CLEAR takes back a number typed, too (it did nothing)
     CHECK(s.pos.entry() == u"7"_s);
+    // Away and back with it typed: over no key still.
+    REQUIRE(s.c.jumpTo(u"cashier-duty"_s));
+    QTest::qWait(60);
+    CHECK_FALSE(box());
+    REQUIRE(s.c.jumpTo(u"retail-entry"_s));
+    QTest::qWait(80);
+    REQUIRE(box());
+    CHECK(box()->x() > 656);
+    CHECK(box()->y() + box()->height() < 260);
     s.c.activate(u"rtl-clear"_s);
     CHECK(s.pos.entry().isEmpty());
     s.c.activate(u"rtl-key-3"_s);

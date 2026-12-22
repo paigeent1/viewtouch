@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 17:51 ET — Bob (Claude) — The register shows the number as it's typed; × empties one that's too many
+- **What:** Server: changed. Tablet app: changed. QtyBox: on a page with a × key (controller.pageHasTimes) the number typed shows in white in the same empty space, then turns into the yellow × box; placed again when the page changes. timesQty: over 999 says so and empties the entry (it kept the digits). Tests in test_buydowns, test_pos_flow; i18n.
+- **Why:** Owner's video 2026-12-22 5:49 PM: 2, 5, × answered 'Type how many first'. Both keys registered; the only other way to that message is a number over 999: digits left from before, not shown anywhere, and longer after each refusal. (CLEAR did nothing before 851.)
+- **Files:** `modern/app/pos_service.cpp`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/tests/test_buydowns.cpp`, `modern/tests/test_pos_flow.cpp`, `modern/ui/cpp/layoutcontroller.cpp`, `modern/ui/cpp/layoutcontroller.hh`, `modern/ui/qml/PageView.qml`, `modern/ui/qml/QtyBox.qml`
+
 ### 2026-12-22 17:34 ET — Bob (Claude) — Pay Out without a manager's PIN: a store setting
 - **What:** Server: changed. Tablet app: changed (the drawer's expense keys show when this person may pay out). Store Settings > (drawer settings) 'Pay Out needs a manager's PIN' (payoutNeedsManager, on until a store turns it off). Off: Pay Out and a delivery paid in cash need only a cashier (check.settle); who, when and what for are kept as before. Paid In and taking a delivery off still need a manager. Tests; i18n.
 - **Why:** Owner 2026-12-22: 'no manager pin for payout. can we make that an option? i dont want to not be able to do payout if only cashier on duty'.

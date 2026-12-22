@@ -2,7 +2,9 @@ import QtQuick
 
 // × typed: how many of the next item, in the page's biggest empty space (BHDAN's register: above
 // Cashier Duty), so it covers no key. It stays until an item is rung or Clear is touched. It was a
-// message over the 0 and 00 keys, gone after 3 seconds (owner's video 2026-12-22).
+// message over the 0 and 00 keys, gone after 3 seconds (owner's video 2026-12-22). Before the ×, on a page
+// with a × key: the number as it's typed, in white (nothing on the register showed it, so digits left from
+// before went unseen and × refused; his next video that day).
 Rectangle {
     id: box
     objectName: "qtyBox"
@@ -12,11 +14,19 @@ Rectangle {
     property size canvas: Qt.size(1920, 1080)
     property bool editing: false
     readonly property int qty: pos ? pos.pendingQty : 0
+    property bool showTyped: false
+    readonly property string typed: showTyped && pos && pos.loggedIn ? pos.entry : ""
+    readonly property bool typing: typed !== ""   // a new number over a × already typed: the number
     property rect spot: Qt.rect(0, 0, 0, 0)
 
-    visible: qty > 0 && !editing
-    onVisibleChanged: if (visible) spot = emptySpot()
-    onCanvasChanged: if (visible) spot = emptySpot()
+    visible: (qty > 0 || typing) && !editing
+    function place() { if (visible) spot = emptySpot() }
+    onVisibleChanged: { place(); Qt.callLater(place) }
+    onCanvasChanged: Qt.callLater(place)
+    // Another page (or its keys only now there) while a number is typed: placed again.
+    property var controller: null
+    Connections { target: box.zones; function onCountChanged() { Qt.callLater(box.place) } }
+    Connections { target: box.controller; function onPageChanged() { Qt.callLater(box.place) } }
 
     // The biggest rectangle no visible zone touches, on a grid of 64 x 54; none big enough: the top.
     function emptySpot() {
@@ -56,7 +66,7 @@ Rectangle {
     width: Math.min(spot.width - gap * 2, canvas.width * 0.42)
     height: Math.min(spot.height - gap * 2, canvas.height * 0.14)
     radius: 12
-    color: "#ffd60a"
+    color: typing ? "#ffffff" : "#ffd60a"
     border.width: 4
     border.color: "#111827"
 
@@ -68,19 +78,22 @@ Rectangle {
         Text {
             id: howMany
             objectName: "qtyBoxCount"
-            width: Math.min(implicitWidth, parent.width * 0.45)
+            width: Math.min(implicitWidth, parent.width * 0.55)
             height: parent.height
             verticalAlignment: Text.AlignVCenter
-            text: "× " + box.qty
+            text: box.typing ? box.typed : "× " + box.qty
             color: "#111827"
             font.bold: true
             font.pixelSize: Math.max(12, box.height * 0.66)
+            minimumPixelSize: 12
+            fontSizeMode: Text.HorizontalFit
         }
         Text {
             width: parent.width - howMany.width - parent.spacing
             height: parent.height
             verticalAlignment: Text.AlignVCenter
-            text: qsTr("Scan or touch the item")
+            text: !box.typing ? qsTr("Scan or touch the item")
+                 : qsTr("× for how many, or a price of %1").arg(box.pos.entryAmount)
             color: "#111827"
             font.bold: true
             font.pixelSize: Math.max(12, box.height * 0.32)

@@ -541,6 +541,15 @@ void LayoutController::closeQuickLabel()
     emit quickLabelChanged();
 }
 
+bool LayoutController::pageHasTimes() const
+{
+    for (const Layout::PlacedZone &pz : shown().zones)
+        for (const Action &a : pz.zone->actions)
+            if (a.str(u"type") == u"command" && a.str(u"name") == u"times")
+                return true;
+    return false;
+}
+
 void LayoutController::openDutySheet(const QString &which)
 {
     if (dutySheet_ == which)
