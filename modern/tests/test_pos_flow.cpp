@@ -8558,6 +8558,13 @@ TEST_CASE("UI: × on the retail register: how many is in a box in the empty spac
             CAPTURE(z->property("zoneId").toString().toStdString());
             CHECK_FALSE(r.intersects(QRectF(z->x(), z->y(), z->width(), z->height())));
         }
+    // Not on the Pay screen, where it covered the amount (owner's video 2026-12-22); back with the page.
+    REQUIRE(s.c.jumpTo(u"pay"_s));
+    QTest::qWait(60);
+    CHECK_FALSE(box());
+    REQUIRE(s.c.jumpTo(u"retail-entry"_s));
+    QTest::qWait(80);
+    REQUIRE(box());
     // It stays (the message was gone after 3 seconds) until Clear, or the item.
     QTest::qWait(3000);
     CHECK(box());

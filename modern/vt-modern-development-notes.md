@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 17:54 ET — Bob (Claude) — The × box only on a page with a × key
+- **What:** Server: no change. Tablet app: changed (the same screen). QtyBox shows only where controller.pageHasTimes; on the Pay screen it covered the amount. UI test.
+- **Why:** Owner's video 2026-12-22 5:53 PM, build 851. The Pay screen there also read $2525.25: 25 typed three times, the digits the register's × had refused and kept.
+- **Files:** `modern/tests/test_pos_flow.cpp`, `modern/ui/qml/PageView.qml`, `modern/ui/qml/QtyBox.qml`
+- **Next person must know:** BHDAN's own retail page has a CLEAR key that flashes and clears nothing on 851, though the starter page's works: its action is being read from layout_pages.
+
 ### 2026-12-22 17:51 ET — Bob (Claude) — The register shows the number as it's typed; × empties one that's too many
 - **What:** Server: changed. Tablet app: changed. QtyBox: on a page with a × key (controller.pageHasTimes) the number typed shows in white in the same empty space, then turns into the yellow × box; placed again when the page changes. timesQty: over 999 says so and empties the entry (it kept the digits). Tests in test_buydowns, test_pos_flow; i18n.
 - **Why:** Owner's video 2026-12-22 5:49 PM: 2, 5, × answered 'Type how many first'. Both keys registered; the only other way to that message is a number over 999: digits left from before, not shown anywhere, and longer after each refusal. (CLEAR did nothing before 851.)

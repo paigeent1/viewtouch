@@ -14,12 +14,12 @@ Rectangle {
     property size canvas: Qt.size(1920, 1080)
     property bool editing: false
     readonly property int qty: pos ? pos.pendingQty : 0
-    property bool showTyped: false
-    readonly property string typed: showTyped && pos && pos.loggedIn ? pos.entry : ""
+    property bool hasTimes: false   // this page has a × key; no other shows the box (it covered the Pay screen's amount)
+    readonly property string typed: hasTimes && pos && pos.loggedIn ? pos.entry : ""
     readonly property bool typing: typed !== ""   // a new number over a × already typed: the number
     property rect spot: Qt.rect(0, 0, 0, 0)
 
-    visible: (qty > 0 || typing) && !editing
+    visible: hasTimes && (qty > 0 || typing) && !editing
     function place() { if (visible) spot = emptySpot() }
     onVisibleChanged: { place(); Qt.callLater(place) }
     onCanvasChanged: Qt.callLater(place)
@@ -96,7 +96,7 @@ Rectangle {
                  : qsTr("× for how many, or a price of %1").arg(box.pos.entryAmount)
             color: "#111827"
             font.bold: true
-            font.pixelSize: Math.max(12, box.height * 0.32)
+            font.pixelSize: Math.max(12, box.height * 0.28)   // one line in the register's font
             minimumPixelSize: 10
             fontSizeMode: Text.Fit
             wrapMode: Text.WordWrap

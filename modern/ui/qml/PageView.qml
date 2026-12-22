@@ -84,7 +84,7 @@ Item {
             zones: zoneRepeater
             canvas: view.canvas
             editing: view.editing
-            showTyped: view.controller.pageHasTimes
+            hasTimes: view.controller.pageHasTimes
         }
 
         EditLayer {
