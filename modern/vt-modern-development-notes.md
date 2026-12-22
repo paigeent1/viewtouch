@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 13:57 ET — Bob (Claude) — Retail on hand: every item can be kept, from 0 and below
+- **What:** Server: changed. Tablet app: no change of its own (the settings form lists it). New Store Settings > Inventory > 'Keep the on hand count of every retail item' (keepAllRetailStock, off): an item never received nor counted starts at 0 and goes below 0 as it sells, until it's counted. The Changes line 'sold with none on hand (below 0)' comes once, as a carton or box count goes below 0. test_carton_stock; i18n; GO_LIVE.md.
+- **Why:** Owner 2026-12-22: 'you can let inventory counts go below zero' (counts start at 0 at the cutover, before the scan count).
+- **Files:** `modern/app/pos_admin_fields.cpp`, `modern/app/pos_admin_records.cpp`, `modern/app/pos_admin_save.cpp`, `modern/app/pos_admin_shared.hh`, `modern/app/pos_json.cpp`, `modern/app/pos_retail_stock.cpp`, `modern/app/pos_transfers.cpp`, `modern/core/settings.hh`, `modern/docs/GO_LIVE.md`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/tests/test_carton_stock.cpp`
+
 ### 2026-12-22 13:55 ET — Bob (Claude) — vt-wipe-transactions: --next-check ilsa, --wipe-invoices; ILSA history before the wipe
 - **What:** Pi script and docs only. Server: no change. Tablet app: no change. --next-check ilsa: new checks go on from the number after this store's last ILSA receipt in ilsa-history.db (--store BHNM for Gaylordsville; refused when the last receipt by date isn't the highest number). --wipe-invoices: retail invoices received and unfinished go; vendor_items stay. GO_LIVE.md: ILSA's history comes in before the wipe.
 - **Why:** Owner 2026-12-22: no VT invoices kept, vendor numbers can stay, inventory counts to zero (a scan count comes), transaction numbers start where ILSA was at changeover; the same at Gaylordsville later. (Replaces 100001 with a new prefix, 2026-11-07.)

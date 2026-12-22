@@ -193,6 +193,37 @@ TEST_CASE("Carton stock: counts sealed + loose, pack sales break cartons, carton
     CHECK(card[u"text"_s].toString() == u"8 ctn 8 pk"_s);
 }
 
+TEST_CASE("Every retail item's on hand kept: from 0, below it until it's counted (a store setting)", "[cartonstock]")
+{
+    // Owner 2026-12-22: "you can let inventory counts go below zero" (the counts start at 0 at the cutover).
+    PosService pos(store(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    sell(pos, "lighter");
+    CHECK_FALSE(pos.retailOnHand("lighter"));   // off: only items received or counted
+    CHECK_FALSE(pos.shared()->settings.keepAllRetailStock);
+
+    QVariantMap r = pos.adminRecords(u"store"_s)[0].toMap();
+    r[u"keepAllRetailStock"_s] = true;
+    REQUIRE(pos.adminSave(u"store"_s, 0, r));
+    CHECK(pos.adminRecords(u"store"_s)[0].toMap()[u"keepAllRetailStock"_s].toBool());
+    sell(pos, "lighter", 2);
+    CHECK(pos.retailOnHand("lighter") == -2.0);
+    sell(pos, "pack");   // no sealed carton to open: loose goes below 0
+    CHECK(pos.retailOnHand("pack") == -1.0);
+    sell(pos, "carton");
+    sell(pos, "carton");
+    CHECK(pos.retailOnHand("carton") == -2.0);
+    // The log says it once, as it goes below 0, not for each one sold after.
+    CHECK(std::ranges::count_if(pos.shared()->changesToday, [](const core::Change &c) {
+              return c.field.find("below 0") != std::string::npos; }) == 1);
+    // Food isn't retail: nothing kept.
+    sell(pos, "water");
+    CHECK_FALSE(pos.retailOnHand("water"));
+    // The count is what's there, whatever it was.
+    REQUIRE(pos.retailSetCount(u"carton"_s, 6, 4));
+    CHECK(text(pos, "carton") == u"6 ctn 4 pk"_s);
+}
+
 TEST_CASE("Carton stock: cigars loose above a box, Open boxes, a box sold from loose", "[cartonstock]")
 {
     PosService pos(store(), nullptr);

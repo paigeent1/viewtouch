@@ -640,6 +640,9 @@ QVariantList PosService::adminFields(const QString &panel)
                          o.append(QVariantMap{{u"value"_s, qs(pc.id)}, {u"text"_s, qs(pc.name)}});
                      return o;
                  })(tr("The first label printer"))),
+            field(u"keepAllRetailStock"_s, tr("Keep the on hand count of every retail item"), u"bool"_s,
+                  tr("On: every retail item sold or returned moves its on hand count. One never received nor counted "
+                     "starts at 0 and goes below 0 until it's counted. Off: only items received or counted.")),
             with(field(u"receivingSlip"_s, tr("Receive retail: print a slip when an invoice is received"), u"enum"_s,
                        tr("A slip with the vendor, invoice #, who received it, units and the total, and whether it tied "
                           "out. This screen's receipt printer: wherever it's received, a tablet's too (Terminals).")),

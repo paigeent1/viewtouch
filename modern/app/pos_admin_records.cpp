@@ -162,6 +162,7 @@ QVariantList PosService::adminRecords(const QString &panel)
              {u"targetFoodCostPercent"_s, s_->settings.targetFoodCostPercent},
              {u"labelPrinter"_s, qs(s_->settings.labelPrinter)},
              {u"receivingSlip"_s, qs(s_->settings.receivingSlip)},
+             {u"keepAllRetailStock"_s, s_->settings.keepAllRetailStock},
              {u"wasteReasons"_s, [&] { QStringList l; for (const std::string &t : s_->settings.wasteReasons) l << qs(t); return l.join(u'\n'); }()},
              {u"expoSkips"_s, [&] { QStringList l; for (const std::string &t : s_->settings.expoSkips) l << qs(t); return l.join(u'\n'); }()},
              {u"voidReasons"_s, [&] { QStringList l; for (const std::string &t : s_->settings.voidReasons) l << qs(t); return l.join(u'\n'); }()},

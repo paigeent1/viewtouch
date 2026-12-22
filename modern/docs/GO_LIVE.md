@@ -20,7 +20,9 @@ patronpal stuff and bring into vt at that time as well."
 5. **PatronPal gift cards:** done through 2026-12-21 (`vt-gift-update`, 2026-12-22; the
    wipe keeps those lines). On go-live day, after the last PatronPal gift sale: PatronPal's transactions from
    2026-12-22 on, made into a file for `vt-gift-update FILE` (look), then `--apply`.
-6. **Check:** a test sale and refund on a training check; a gift card balance looked up against PatronPal;
+6. **Inventory:** turn on Store Settings > Inventory > "Keep the on hand count of every retail item" (every item then starts
+   at 0 and goes below 0 as it sells, until it's counted: the owner 2026-12-22).
+7. **Check:** a test sale and refund on a training check; a gift card balance looked up against PatronPal;
    `vt-status` on both stores.
 
 ## Not wiped

@@ -397,6 +397,9 @@ struct PosSettings {
     // Receive retail (owner 2026-11-30): a slip when an invoice is received. "" none, "here" the receipt
     // printer of the screen it was received on (a tablet's too: Terminals), else a printer id.
     std::string receivingSlip;
+    // Every retail item's on hand is kept: one never received nor counted starts at 0 and may go below it
+    // (owner 2026-12-22). Off: only items received or counted.
+    bool keepAllRetailStock = false;
     std::int64_t openingTillCents = 0;
     std::int64_t openingChangeCents = 0;
     // Voids of sent items and discounts / comps made on a screen ask why,

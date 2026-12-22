@@ -171,7 +171,7 @@ void PosService::addRetailStock(const std::string &itemId, double delta)
 
 void PosService::retailStockSold(const std::vector<OrderLine> &lines, int sign)
 {
-    if (s_->retailStock.empty())
+    if (s_->retailStock.empty() && !s_->settings.keepAllRetailStock)
         return;
     for (const OrderLine &l : lines) {
         if ((l.voided && sign > 0) || l.isComment() || l.isGiftCard())

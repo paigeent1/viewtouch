@@ -168,6 +168,9 @@ bool PosService::retailTracked(const std::string &itemId) const
 {
     if (s_->retailStock.contains(itemId))
         return true;
+    if (s_->settings.keepAllRetailStock)   // from 0, and below it until it's counted
+        if (const MenuItem *m = findItem(qs(itemId)); m && itemIsRetail(*m))
+            return true;
     const RetailFamily *f = retailFamilyOf(itemId);
     return f && (s_->retailStock.contains(f->parentId) || s_->retailStock.contains(f->singleId));
 }
@@ -226,7 +229,7 @@ void PosService::retailTake(const std::string &itemId, double qty)
         logChange(tr("Inventory"), name, tr("%n opened by itself (a single sold, none loose)", "", t.opened), before, after);
     if (t.fromLoose > 0)
         logChange(tr("Inventory"), name, tr("%n sold from loose (none sealed)", "", t.fromLoose), before, after);
-    if (t.short_ > 0)
+    if (t.short_ > 0 && was.sealed >= 0)   // once, as it goes below 0: not again for every one sold after
         logChange(tr("Inventory"), name, tr("%n sold with none on hand (below 0)", "", t.short_), before, after);
 }
 
