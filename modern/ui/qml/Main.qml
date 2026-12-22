@@ -1832,6 +1832,7 @@ ApplicationWindow {
         MouseArea { anchors.fill: parent; onClicked: root.controller.clearExplanation() }
     }
 
+    PdfViewOverlay { controller: root.controller }
     ScanAddOverlay { id: scanAddOverlay; controller: root.controller }
     // The small 1D barcode on a license may have come first: the license scan closes its "not on file".
     Connections {

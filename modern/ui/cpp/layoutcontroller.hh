@@ -20,12 +20,14 @@
 
 #include <utility>
 #include <QSet>
+#include <QTemporaryDir>
 #include <QElapsedTimer>
 #include <QTimer>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
 #include <functional>
+#include <memory>
 
 namespace vt::storage { class LayoutStore; }
 namespace vt::app { class IlsaSync; }
@@ -291,7 +293,13 @@ public:
     Q_INVOKABLE QVariantMap floorPlan(const QString &pageId) const;
 
     // Save the report on screen as "csv" or "pdf" in the export folder.
+    // A PDF is also shown on this screen (pdfView, PdfViewOverlay.qml).
     Q_INVOKABLE void exportReport(const QVariantMap &report, const QString &format);
+    // The report PDF on screen: {file, title, pages: [file: urls], error}; empty: none.
+    Q_PROPERTY(QVariantMap pdfView READ pdfView NOTIFY pdfViewChanged)
+    QVariantMap pdfView() const { return pdfView_; }
+    Q_INVOKABLE void closePdfView();
+    Q_INVOKABLE void printPdfView();   // on the reports' printer (PosService::printPdfPages)
     // A menu to print (Menu Builder -> Print Menu…), from the menu as it is
     // now. options: {title, subtitle, categories: [ids] (empty: all),
     // columns, pictures, descriptions, soldOut (list them too), paper:
@@ -424,6 +432,7 @@ public:
     Q_INVOKABLE bool leaveEditMode(bool save);
 
 signals:
+    void pdfViewChanged();
     void pageChanged();
     void guestPageChanged();
     void formFactorChanged();
@@ -492,6 +501,9 @@ private:
     bool autoFormFactor_ = false;
     bool phoneSizedWindow_ = false;
     QString exportDir_;
+    void showPdf(const QString &file, const QString &title);
+    QVariantMap pdfView_;
+    std::shared_ptr<QTemporaryDir> pdfPages_;   // the drawn pages, while they're shown
 
     vt::layout::Layout layout_;
     vt::app::Navigator nav_;

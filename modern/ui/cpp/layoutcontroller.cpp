@@ -13,6 +13,7 @@
 
 #include <QCollator>
 #include <QFile>
+#include <QFileInfo>
 #include <QStandardPaths>
 #include <QDate>
 #include <QRegularExpression>
@@ -613,9 +614,10 @@ void LayoutController::onLoggedInChanged(bool loggedIn)
 {
     restartIdle();
     // A new store: the setup guide, for the first manager in, until it's finished.
-    if (!loggedIn)
+    if (!loggedIn) {
         closeSetup();
-    else if (pos_ && !editing() && pos_->can(QString::fromLatin1(vt::core::perm::Manager))
+        closePdfView();   // a report isn't left on the sign-in screen
+    } else if (pos_ && !editing() && pos_->can(QString::fromLatin1(vt::core::perm::Manager))
              && !pos_->setupInfo().value(u"done"_s).toBool())
         openSetup();
     // Logged in, "home" is their start page (theirs, or their job's), else the
@@ -874,16 +876,73 @@ void LayoutController::exportReport(const QVariantMap &report, const QString &fo
     const QString file = format == u"pdf" ? exportReportPdf(report, dir, &error) : exportReportCsv(report, dir, &error);
     setStatus(file.isEmpty() ? tr("Could not save the report: %1").arg(error) : tr("Saved to %1").arg(file));
     if (!file.isEmpty() && format == u"pdf") {
-        // Chromium with a profile of ViewTouch's own (owner 2026-12-22, BHDAN video): the desktop profile was
-        // locked under the Pi's old name (raspberrypi5), so Chromium showed "profile in use on another
-        // computer" instead of the PDF. A lock left behind with no viewer running is removed first.
-        QProcess::startDetached(u"/bin/sh"_s, {u"-c"_s,
-            u"mkdir -p ~/Desktop/Reports && cp -f \"%1\" ~/Desktop/Reports/ ; "
-            u"P=\"$HOME/.local/share/ViewTouch/pdf-viewer\"; mkdir -p \"$P\"; "
-            u"pgrep -f \"user-data-dir=$P\" >/dev/null || rm -f \"$P\"/Singleton* ; "
-            u"(command -v chromium >/dev/null && chromium --user-data-dir=\"$P\" --no-first-run --new-window "
-            u"--app=\"file://%1\" || xdg-open \"%1\") >/dev/null 2>&1 &"_s.arg(file)});
+        // A copy on the Pi's desktop, and shown here by ViewTouch itself. Not in a Chromium window: one left
+        // open with the register over it stopped the touches (BHDAN 2026-12-22, twice).
+        const QDir home = QDir::home();
+        if (home.exists(u"Desktop"_s) && home.mkpath(u"Desktop/Reports"_s)) {
+            const QString copy = home.filePath(u"Desktop/Reports/"_s + QFileInfo(file).fileName());
+            QFile::remove(copy);
+            QFile::copy(file, copy);
+        }
+        showPdf(file, report.value(u"title"_s).toString());
     }
+}
+
+void LayoutController::showPdf(const QString &file, const QString &title)
+{
+#if QT_CONFIG(process)
+    const QString tool = QStandardPaths::findExecutable(u"pdftoppm"_s);
+    if (tool.isEmpty())
+        return;   // a tablet: saved, as before
+    const auto dir = std::make_shared<QTemporaryDir>();
+    if (!dir->isValid())
+        return;
+    pdfPages_ = dir;
+    pdfView_ = {{u"file"_s, file}, {u"title"_s, title}, {u"pages"_s, QStringList()}};
+    emit pdfViewChanged();
+    auto *p = new QProcess(this);   // away from the screen: it goes on answering
+    const auto done = [this, p, dir](bool ok) {
+        p->deleteLater();
+        if (pdfPages_ != dir)
+            return;   // closed, or another report since
+        QStringList pages;
+        for (const QFileInfo &f : QDir(dir->path()).entryInfoList({u"page*.jpg"_s}, QDir::Files, QDir::Name))
+            pages << QUrl::fromLocalFile(f.filePath()).toString();
+        if (ok && !pages.isEmpty())
+            pdfView_.insert(u"pages"_s, pages);
+        else
+            pdfView_.insert(u"error"_s, tr("The PDF was saved, but it couldn't be shown here."));
+        emit pdfViewChanged();
+    };
+    connect(p, &QProcess::finished, this, [done](int code, QProcess::ExitStatus status) {
+        done(status == QProcess::NormalExit && code == 0);
+    });
+    connect(p, &QProcess::errorOccurred, this, [done](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)   // the others end in finished()
+            done(false);
+    });
+    p->start(tool, {u"-r"_s, u"130"_s, u"-jpeg"_s, file, dir->filePath(u"page"_s)});
+#else
+    Q_UNUSED(file)
+    Q_UNUSED(title)
+#endif
+}
+
+void LayoutController::closePdfView()
+{
+    if (pdfView_.isEmpty())
+        return;
+    pdfView_.clear();
+    pdfPages_.reset();
+    emit pdfViewChanged();
+}
+
+void LayoutController::printPdfView()
+{
+    QFile f(pdfView_.value(u"file"_s).toString());
+    if (!pos_ || !f.open(QIODevice::ReadOnly))
+        return;
+    pos_->invoke(u"printPdfPages"_s, {QString::fromLatin1(f.readAll().toBase64()), pdfView_.value(u"title"_s)});
 }
 
 namespace {

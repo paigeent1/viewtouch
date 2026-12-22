@@ -2477,4 +2477,19 @@ bool PosService::printReport(const QString &id, qint64 dayId)
     return true;
 }
 
+bool PosService::printPdfPages(const QString &base64, const QString &title)
+{
+    if (!require(perm::Manager, tr("Printing reports")))
+        return false;
+    const QByteArray pdf = QByteArray::fromBase64(base64.toLatin1());
+    if (!pdf.startsWith("%PDF") || pdf.size() > 20 * 1024 * 1024)
+        return fail(tr("The report couldn't be made into pages."));
+    const PrinterConfig *page = s_->settings.printer(s_->settings.reportPrinter);
+    if (!s_->printer || !page || page->effectiveFormat() != "pdf")
+        return fail(tr("Choose a full-page printer first: Store Settings > End of Day report > Reports print on."));
+    s_->printer->printPdf(s_->settings, pdf, title, page->id);
+    emit notice(tr("Printing %1 on %2").arg(title, qs(page->name)));
+    return true;
+}
+
 } // namespace vt::app

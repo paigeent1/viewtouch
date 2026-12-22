@@ -1425,6 +1425,8 @@ public:
     // id: sales | items | servers | labor | drawer. dayId 0 = today (live).
     QVariantMap report(const QString &id, qint64 dayId = 0) override;
     bool printReport(const QString &id, qint64 dayId = 0);
+    // A report's PDF as it's shown on a screen (base64), on the full-page printer "Reports print on" names.
+    bool printPdfPages(const QString &base64, const QString &title);
     core::Report buildReport(const QString &id) const;
     // "eod": the End of Day PDF's reports in Store Settings' order, one after another (one(id) gives each).
     core::Report endOfDaySummary(const std::function<core::Report(const QString &)> &one) const;

@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 11:10 ET — Bob (Claude) — Report PDFs open inside ViewTouch, not in Chromium
+- **What:** Server: changed. Tablet app: changed (same QML; a tablet has no pdftoppm, so it only saves, as before). exportReport no longer starts Chromium: the PDF is saved (and copied to ~/Desktop/Reports) and its pages are drawn by pdftoppm (QProcess, not blocking) and shown by the new PdfViewOverlay.qml: pages, Print, Close; closed at sign-out. New PosService::printPdfPages sends it to the 'Reports print on' printer. Tests in test_eod_archive and test_pos_flow; i18n.
+- **Why:** BHDAN's register stopped answering touches twice on 2026-12-22 (9:50 and 10:54), each time just after a report PDF opened in Chromium. ViewTouch was idle and answering its tablet; a Chromium window was open behind the register. The exact way it held the touches isn't known.
+- **Files:** `modern/CMakeLists.txt`, `modern/app/pos_commands.cpp`, `modern/app/pos_day.cpp`, `modern/app/pos_service.hh`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/tests/test_eod_archive.cpp`, `modern/tests/test_pos_flow.cpp`, `modern/ui/cpp/layoutcontroller.cpp`, `modern/ui/cpp/layoutcontroller.hh`, `modern/ui/qml/Main.qml`, `modern/ui/qml/PdfViewOverlay.qml`
+- **Next person must know:** Never seen on a real screen yet. Tested only when BHDAN opens a PDF, prints, closes it and goes on selling.
+
 ### 2026-12-22 10:57 ET — Bob (Claude) — Pay screen: the sale's items over the totals
 - **What:** Server: changed. Tablet app: changed. WidgetPaymentPanel lists the check's lines (quantity, name, price; buydowns; voids) above the totals when the panel is tall enough (24 x its text size), scrolling when long; payments then take three rows at most. Edit page > the payment panel's buttons can hide 'The items in the sale'. UI test; i18n.
 - **Why:** Owner 2026-12-22 (photo of Retail checkout at BHDAN): items in the sale not showing; the panel had only ever shown totals, leaving it mostly empty.

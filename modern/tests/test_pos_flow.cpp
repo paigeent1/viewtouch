@@ -16,6 +16,7 @@
 #include <QImage>
 #include <QRegularExpression>
 #include <QPainter>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QFontMetricsF>
 #include "menuprint.hh"
@@ -3519,6 +3520,30 @@ TEST_CASE("UI: Preview shows a page on a phone, a tablet, a terminal and a kiosk
     s.shot("79-preview");
     QMetaObject::invokeMethod(preview, "close");
     s.c.leaveEditMode(false);
+}
+
+TEST_CASE("UI: a report's PDF opens inside ViewTouch, and Close takes it off", "[ui][pdfview]")
+{
+    // BHDAN 2026-12-22: the PDF opened in Chromium; left open behind the register, touches stopped.
+    Screen s;
+    QTemporaryDir dir;
+    s.c.setExportDirectory(dir.path());
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    const QVariantMap report{{u"title"_s, u"Sales Summary"_s}, {u"columns"_s, QStringList{u"What"_s, u"Amount"_s}},
+                             {u"rows"_s, QVariantList{QVariantMap{{u"cells"_s, QStringList{u"Sales"_s, u"$1.00"_s}}}}}};
+    s.c.exportReport(report, u"pdf"_s);
+    if (QStandardPaths::findExecutable(u"pdftoppm"_s).isEmpty()) {
+        CHECK(s.c.pdfView().isEmpty());   // saved only (a tablet)
+        return;
+    }
+    CHECK(s.c.pdfView()[u"title"_s] == u"Sales Summary"_s);
+    REQUIRE(QTest::qWaitFor([&] { return !s.c.pdfView()[u"pages"_s].toStringList().isEmpty(); }, 15000));
+    QTest::qWait(100);
+    CHECK(Screen::findBy(s.window->contentItem(), "objectName", u"pdfView"_s));
+    s.shot("pdf-view");
+    s.c.closePdfView();
+    QTest::qWait(50);
+    CHECK_FALSE(Screen::findBy(s.window->contentItem(), "objectName", u"pdfView"_s));
 }
 
 TEST_CASE("UI: the pay screen lists the sale's items over the totals", "[ui][payitems]")

@@ -478,3 +478,27 @@ TEST_CASE("Reports > Print on a letter-size printer: End of Day of a closed day 
     CHECK(printed.startsWith("%PDF"));
     CHECK(printed == t.pos.archivedEndOfDayPdf(dayId));   // the archived night, not a new one
 }
+
+TEST_CASE("A report PDF on screen prints on the full-page printer Reports print on names", "[eodarchive][print]")
+{
+    ArchivedPos t;
+    REQUIRE(t.pos.loginWithPin(u"1234"_s));
+    const QByteArray pdf = "%PDF-1.4 a report";
+    const QString sent = QString::fromLatin1(pdf.toBase64());
+    CHECK_FALSE(t.pos.printPdfPages(sent, u"Sales Summary"_s));   // no full-page printer chosen yet
+    const QString out = t.dir.filePath(u"report.pdf"_s);
+    core::PrinterConfig office;
+    office.id = "office";
+    office.name = "Office";
+    office.type = "file";
+    office.path = out.toStdString();
+    office.format = "pdf";
+    t.pos.shared()->settings.printers.push_back(office);
+    t.pos.shared()->settings.reportPrinter = "office";
+    CHECK_FALSE(t.pos.printPdfPages(u"bm90IGEgcGRm"_s, u"Sales Summary"_s));   // not a PDF
+    REQUIRE(t.pos.printPdfPages(sent, u"Sales Summary"_s));
+    REQUIRE(QTest::qWaitFor([&] { return QFileInfo(out).size() > 0; }, 10000));
+    QFile f(out);
+    REQUIRE(f.open(QIODevice::ReadOnly));
+    CHECK(f.readAll() == pdf);
+}
