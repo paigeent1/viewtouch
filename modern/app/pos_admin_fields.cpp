@@ -293,6 +293,7 @@ QVariantList PosService::adminFields(const QString &panel)
             field(u"path"_s, tr("File or queue"), u"string"_s, tr("File path, or the CUPS queue name")),
             with(field(u"format"_s, tr("Format"), u"enum"_s), u"options"_s,
                  options({{"", "Automatic"}, {"escpos", "ESC/POS (thermal)"}, {"text", "Plain text"},
+                          {"pdf", "Full page (letter-size office printer; needs a CUPS queue)"},
                           {"zpl", "Label printer: ZPL (Zebra and compatible)"},
                           {"tspl", "Label printer: TSPL (TSC, Xprinter, Munbyn, Rollo…)"}})),
             with(with(field(u"labelWidthMm"_s, tr("Label width (mm)"), u"int"_s,

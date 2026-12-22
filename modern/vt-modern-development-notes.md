@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 10:06 ET — Bob (Claude) — Printers: a full-page (PDF) printer can be chosen
+- **What:** Server: changed. Tablet app: changed (same settings form). Store Settings > Printers > Format gains 'Full page (letter-size office printer; needs a CUPS queue)' (format pdf), and savePrinterRecord takes it, only with Connection: CUPS queue and a queue name. test_inventory; i18n es/fr/pt/zh.
+- **Why:** Owner 2026-12-22: nothing printed on the back-office printer. The cover sheet (829) and Reports print on (837) only go to a printer whose format is pdf, but the form didn't offer it and Save refused it, so nobody could set one.
+- **Files:** `modern/app/pos_admin_fields.cpp`, `modern/app/pos_admin_save.cpp`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/tests/test_inventory.cpp`
+- **Next person must know:** BHDAN: BH Back Office is an HP LaserJet M402dn, not a Brother; it was set as network + text. It needs its own CUPS queue, then Connection CUPS queue + Format Full page. Register freeze 2026-12-22 9:53: main thread idle (gdb), four stuck Chromium 'profile in use' zenity boxes and a report PDF window (--app=file) open behind the register; strongly suspected, not proven; labelUtilityOpen() keeps the register from coming back to the front while such a window lives.
+
 ### 2026-12-22 09:46 ET — Bob (Claude) — Report PDFs: Chromium with ViewTouch's own profile
 - **What:** exportReport opens the PDF in chromium --user-data-dir=~/.local/share/ViewTouch/pdf-viewer (stale Singleton* locks there removed when no viewer is running), still --app=file:// so the 12-02 keep-in-front check sees it.
 - **Why:** Owner 2026-12-22 BHDAN video: Reports > PDF showed Chromium's 'profile appears to be in use by another Chromium process (238580) on another computer (raspberrypi5)' instead of the PDF: the desktop profile's lock was left under the Pi's old hostname. Not the 12-02 focus problem.

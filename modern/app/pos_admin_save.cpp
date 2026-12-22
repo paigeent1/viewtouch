@@ -1334,8 +1334,11 @@ bool PosService::savePrinterRecord(int index, const QVariantMap &record)
         return fail(tr("The printer needs a name."));
     if (!QStringList{u"network"_s, u"cups"_s, u"file"_s, u"none"_s}.contains(qs(p.type)))
         return fail(tr("Choose how the printer is connected."));
-    if (!QStringList{QString(), u"escpos"_s, u"text"_s, u"zpl"_s, u"tspl"_s}.contains(qs(p.format)))
+    if (!QStringList{QString(), u"escpos"_s, u"text"_s, u"pdf"_s, u"zpl"_s, u"tspl"_s}.contains(qs(p.format)))
         return fail(tr("Choose what the printer understands."));
+    // Pages go through CUPS, which turns the PDF into what the printer takes (sent raw, some print garbage).
+    if (p.format == "pdf" && (p.type != "cups" || p.path.empty()))
+        return fail(tr("A full-page printer needs Connection: CUPS queue, and the queue's name."));
     if (p.type == "network" && p.host.empty())
         return fail(tr("Network printers need an address."));
     if (p.type == "file" && p.path.empty())

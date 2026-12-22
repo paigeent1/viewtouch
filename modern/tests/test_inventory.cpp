@@ -810,8 +810,26 @@ TEST_CASE("Prep labels: what, made and use by, on the label printer", "[labels]"
     pr[u"labelHeightMm"_s] = 32;
     REQUIRE(pos.adminSave(u"printers"_s, int(printers.size()) - 1, pr));
     CHECK(pos.shared()->settings.printers.back().labelWidthMm == 57);
-    pr[u"format"_s] = u"pdf"_s;
+    pr[u"format"_s] = u"nonsense"_s;
     CHECK_FALSE(pos.adminSave(u"printers"_s, int(printers.size()) - 1, pr));
+    // A full-page printer (the End of Day cover sheet, Reports print on): a CUPS queue only, by its name.
+    pr[u"format"_s] = u"pdf"_s;
+    pr[u"type"_s] = u"network"_s;
+    pr[u"host"_s] = u"192.0.2.22"_s;
+    CHECK_FALSE(pos.adminSave(u"printers"_s, int(printers.size()) - 1, pr));
+    pr[u"type"_s] = u"cups"_s;
+    pr[u"path"_s] = QString();
+    CHECK_FALSE(pos.adminSave(u"printers"_s, int(printers.size()) - 1, pr));
+    pr[u"path"_s] = u"BH_BACK_OFFICE"_s;
+    REQUIRE(pos.adminSave(u"printers"_s, int(printers.size()) - 1, pr));
+    CHECK(pos.shared()->settings.printers.back().effectiveFormat() == "pdf");
+    // Offered in the form too: nobody could pick it before (2026-12-22).
+    bool offered = false;
+    for (const QVariant &f : pos.adminFields(u"printers"_s))
+        if (f.toMap()[u"path"_s] == u"format"_s)
+            for (const QVariant &o : f.toMap()[u"options"_s].toList())
+                offered = offered || o.toMap()[u"value"_s] == u"pdf"_s;
+    CHECK(offered);
 }
 
 TEST_CASE("Price watch: a delivery at higher invoice prices names the items they'd put over the food cost target", "[inventory][pricewatch]")
