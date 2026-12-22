@@ -11,18 +11,15 @@ patronpal stuff and bring into vt at that time as well."
    drawer, punch, gift card activity, customers' visits/points/house charges from the beta) and what stays (items
    and prices, departments, pages, staff and PINs, customers, settings, taxes, pictures, schedule, inventory,
    label templates, the ILSA history file). A full backup is made first in `~/vt-backups/before-wipe-<time>/`.
-3. **Wipe the beta:** `vt-wipe-transactions --keep-gift-balances no`. Gift card balances go back to before the beta
+3. **Wipe the beta:** `vt-wipe-transactions --keep-gift-balances no --clear-stock` (BHDAN; the owner 2026-12-22: on hand
+   counts cleared, counted fresh). Gift card balances go back to before the beta
    (gift sales during the beta were rung in PatronPal, not ViewTouch, so ViewTouch's balances aren't right).
    New checks start at 100001 (`--next-check N` for another number).
 4. **ILSA:** the final ILSA export, then `vt-ilsa-history EXPORT` (history and the tie-out), and the price book
    (`vt-ilsa-pricebook`) so prices and costs are ILSA's of that day.
-5. **PatronPal gift cards:** the ~1,100 PatronPal cards were already imported once, at the start of the beta
-   (about 2026-10-29; they show as "Imported", dated 2026-01-01, with their PIN, For and By). The wipe keeps
-   them. What's left: their balances moved in PatronPal during the beta (gift sales weren't rung in ViewTouch),
-   so on go-live day, after the last PatronPal gift sale, a fresh PatronPal export updates each card's balance
-   (and adds cards sold since). The first import wasn't done with a script in this repository: re-use it if it
-   was saved (Neil's folder or the Pi), or Bob builds one against the export, with a dry run listing every
-   change.
+5. **PatronPal gift cards:** done through 2026-12-21 (`vt-gift-update`, 2026-12-22; the
+   wipe keeps those lines). On go-live day, after the last PatronPal gift sale: PatronPal's transactions from
+   2026-12-22 on, made into a file for `vt-gift-update FILE` (look), then `--apply`.
 6. **Check:** a test sale and refund on a training check; a gift card balance looked up against PatronPal;
    `vt-status` on both stores.
 

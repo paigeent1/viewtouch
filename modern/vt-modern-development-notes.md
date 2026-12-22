@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-22 13:50 ET — Bob (Claude) — vt-wipe-transactions --clear-stock; go-live steps brought up to date
+- **What:** Pi script and docs only. Server: no change. Tablet app: no change. --clear-stock empties the retail on hand counts (invoices received and vendor item lists stay); the dry run names the newer tables. GO_LIVE.md: the wipe command, gift cards current through 2026-12-21.
+- **Why:** Owner 2026-12-22, after the wipe's dry run on BHDAN: clear the beta's stock counts and count fresh.
+- **Files:** `modern/docs/GO_LIVE.md`, `scripts/bin/vt-wipe-transactions`
+
 ### 2026-12-22 12:41 ET — Bob (Claude) — vt-gift-update: gift card activity from the old system into ViewTouch
 - **What:** New scripts/bin/vt-gift-update (Pi script). Server: no change. Tablet app: no change. Reads a CSV (a file or dropbox:PATH), shows each card before and after; --apply stops ViewTouch, backs up the data folder, updates the cards in one transaction and starts it again. Refuses a card whose balance isn't what the file expects; a line already in is skipped. Entries are on no check, so vt-wipe-transactions keeps them, either way.
 - **Why:** Owner 2026-12-22: 'lets update cards through yesterday' (gift cards are still rung in the old system during the beta; ViewTouch had them through 2026-10-29).

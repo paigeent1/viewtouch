@@ -27,6 +27,8 @@ Then sets the next check number (meta next_check_id, read by ViewTouch at every 
                                              the store they came from; the cards are in the backup's
                                              gift-cards-before-wipe.csv)
   vt-wipe-transactions --wipe-inventory-log  also remove deliveries, stock counts and the waste log (kept by default)
+  vt-wipe-transactions --clear-stock         also clear every retail item's on hand count (for a fresh count; the
+                                             invoices received and vendors' item lists stay)
   vt-wipe-transactions --force               go on even with open checks (they are wiped too)
   vt-wipe-transactions --no-start            leave ViewTouch stopped afterwards
   vt-wipe-transactions --yes                 don't ask to type WIPE
@@ -76,7 +78,14 @@ KEPT = {
     "layout_pages": "pages",
     "layout_theme": "the look",
     "problems": "Store Check's problem log",
+    "retail_stock": "retail items' on hand counts (--clear-stock)",
+    "retail_receipts": "retail invoices received",
+    "retail_drafts": "retail invoices not finished",
+    "vendor_items": "vendors' item lists",
+    "transfers": "transfers between stores",
+    "eod_archive": "the End of Day archive (never wiped)",
 }
+STOCK_MARKER = "__families_v2__"   # not a count: ViewTouch's note that carton / box counts were settled
 # Changes report areas about transactions (app/pos_admin_shared.hh panelName).
 PUNCH_AREAS = {"Time punches"}
 
@@ -211,7 +220,7 @@ def change_about_transactions(c):
 
 
 # --- the wipe (on the real database, or on a copy for --dry-run) ------------------------------------------
-def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False):
+def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False, clear_stock=False):
     have = set(tables(con))
     report = {"cleared": {}, "notes": []}
     for t in list(WIPED) + (list(INVENTORY_LOG) if wipe_inventory else []):
@@ -232,6 +241,10 @@ def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False
                 entries += n
                 con.execute("UPDATE gift_cards SET json = ? WHERE number = ?", (dumps(g), number))
         report["cleared"]["gift_cards"] = f"{touched:,} of {cards:,} cards had beta activity ({entries:,} entries cleared)"
+
+    if "retail_stock" in have and clear_stock:
+        n = con.execute("DELETE FROM retail_stock WHERE item_id != ?", (STOCK_MARKER,)).rowcount
+        report["cleared"]["retail_stock"] = f"{n:,} items' on hand counts cleared (--clear-stock): count them fresh"
 
     if "customers" in have:
         n = 0
@@ -451,6 +464,7 @@ def main(argv):
     ap.add_argument("--keep-gift-balances", choices=["yes", "no"], default="yes")
     ap.add_argument("--wipe-inventory-log", action="store_true")
     ap.add_argument("--remove-gift-cards", action="store_true")
+    ap.add_argument("--clear-stock", action="store_true")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--no-start", action="store_true")
     ap.add_argument("--no-stop", action="store_true")
@@ -485,7 +499,7 @@ def main(argv):
         ro.backup(mem)
         ro.close()
         rep = wipe(mem, a.next_check, keep_balances, a.wipe_inventory_log, now,
-                   remove_cards=a.remove_gift_cards)
+                   remove_cards=a.remove_gift_cards, clear_stock=a.clear_stock)
         print("\nDRY RUN: nothing was changed. After the wipe it would be:")
         print_table(before, counts(mem), a.wipe_inventory_log, rep["cleared"])
         mem.close()
@@ -550,7 +564,7 @@ def main(argv):
     try:
         con.execute("BEGIN EXCLUSIVE")
         rep = wipe(con, a.next_check, keep_balances, a.wipe_inventory_log, now,
-                   remove_cards=a.remove_gift_cards)
+                   remove_cards=a.remove_gift_cards, clear_stock=a.clear_stock)
         after = counts(con)
         left = [t for t in WIPED if after.get(t)]
         if left:
