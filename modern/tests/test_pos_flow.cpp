@@ -8607,6 +8607,15 @@ TEST_CASE("UI: × on the retail register: how many is in a box in the empty spac
     REQUIRE(box());   // the number shows as it's typed
     CHECK(Screen::findBy(box(), "text", u"2"_s));
     s.shot("retail-typed-box");
+    CHECK_FALSE(Screen::findBy(box(), "text", u"$0.02"_s));   // just the number
+    for (const QString &k : {u"rtl-key-5"_s, u"rtl-key-0"_s})   // a price for a MISC key: in dollars too
+        s.c.activate(k);
+    QTest::qWait(60);
+    CHECK(Screen::findBy(box(), "text", u"250"_s));
+    CHECK(Screen::findBy(box(), "text", u"$2.50"_s));
+    s.shot("retail-typed-price");
+    s.c.activate(u"rtl-clear"_s);
+    s.c.activate(u"rtl-key-2"_s);
     s.c.activate(u"rtl-times"_s);
     QTest::qWait(60);
     REQUIRE(box());

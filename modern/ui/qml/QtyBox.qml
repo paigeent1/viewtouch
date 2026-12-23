@@ -16,6 +16,7 @@ Rectangle {
     readonly property int qty: pos ? pos.pendingQty : 0
     property bool hasTimes: false   // this page has a × key; no other shows the box (it covered the Pay screen's amount)
     readonly property string typed: hasTimes && pos && pos.loggedIn ? pos.entry : ""
+    readonly property bool price: typed.length > 2
     readonly property bool typing: typed !== ""   // a new number over a × already typed: the number
     property rect spot: Qt.rect(0, 0, 0, 0)
 
@@ -63,7 +64,7 @@ Rectangle {
     readonly property real gap: canvas.height * 0.01
     x: spot.x + gap
     y: spot.y + gap
-    width: Math.min(spot.width - gap * 2, canvas.width * 0.42)
+    width: Math.min(spot.width - gap * 2, canvas.width * (!typing ? 0.42 : price ? 0.34 : 0.12))
     height: Math.min(spot.height - gap * 2, canvas.height * 0.14)
     radius: 12
     color: typing ? "#ffffff" : "#ffd60a"
@@ -92,11 +93,12 @@ Rectangle {
             width: parent.width - howMany.width - parent.spacing
             height: parent.height
             verticalAlignment: Text.AlignVCenter
-            text: !box.typing ? qsTr("Scan or touch the item")
-                 : qsTr("× for how many, or a price of %1").arg(box.pos.entryAmount)
+            // Typing: the number alone, and from $1.00 what it is as an open department's price (MISC keys).
+            // It said "× for how many, or a price of $0.02" (owner 2026-12-23: "I don't like this").
+            text: !box.typing ? qsTr("Scan or touch the item") : box.price ? box.pos.entryAmount : ""
             color: "#111827"
             font.bold: true
-            font.pixelSize: Math.max(12, box.height * 0.28)   // one line in the register's font
+            font.pixelSize: Math.max(12, box.height * (box.typing ? 0.5 : 0.28))   // one line in the register's font
             minimumPixelSize: 10
             fontSizeMode: Text.Fit
             wrapMode: Text.WordWrap

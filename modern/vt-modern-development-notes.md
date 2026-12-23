@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 12:09 ET — Bob (Claude) — The number typed on the register: just the number, and dollars from $1.00
+- **What:** Server: no change. Tablet app: changed. QtyBox while typing: the number alone in a small white box; three digits or more also show as dollars (1299  $12.99), for the MISC / open department keys. The yellow × box is as it was. UI test.
+- **Why:** Owner 2026-12-23, video 12:06 PM: 'I don't like this' ('2 × for how many, or a price of $0.02'); 'if it was a misc txbl item or other open dept we need to see the numbers being keyed'. Also proven at BHDAN today: CLEAR and × on 857 (the video), and two-sided printing on the HP (12/22's End of Day).
+- **Files:** `modern/tests/test_pos_flow.cpp`, `modern/ui/qml/QtyBox.qml`
+
 ### 2026-12-23 08:10 ET — Bob (Claude) — vt-status says when an update didn't finish
 - **What:** Server: scripts only. Tablet app: no change. vt-status: 'UPDATE NOT FINISHED' when the build number is newer than the program (a build cut short), 'NOT RESTARTED since the update' when the running program was replaced. Tried with stand-ins for all three cases.
 - **Why:** 2026-12-23 7:51 AM: HCA showed Server 0.9.857 with its tablets and billboard on 851; the next vt-update-stores compiled 104 pieces there, so the night's build most likely hadn't finished. The number came from the build folder, not the program.
