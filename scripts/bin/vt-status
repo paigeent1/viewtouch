@@ -7,6 +7,17 @@ REPORT="$(dirname "$(readlink -f "$0")")/vt-tablet-report"
 GIT_HASH=$(git -C "$VT_REPO" rev-parse --short HEAD 2>/dev/null || echo "unknown")
 LATEST=$(cat "$VT_BUILD/generated/vtm_build_number.hh" "$VT_BUILD/vtm_build_number.hh" 2>/dev/null | grep -m1 VTM_BUILD_VERSION | awk '{print $3}' | tr -d '"')
 line="Server: ${LATEST:-unknown (not built?)} (Git: ${GIT_HASH})"
+# LATEST is the build's own number, written before it's compiled: an update cut short at HCA said 857 while
+# 851 ran and its tablets waited for an offer that never came (2026-12-23). So: is that build finished, and
+# is it the one running?
+BIN="$VT_BUILD/vtmodern"
+HDR="$VT_BUILD/generated/vtm_build_number.hh"; [ -f "$HDR" ] || HDR="$VT_BUILD/vtm_build_number.hh"
+PID=$(pgrep -xo vtmodern)
+if [ -f "$HDR" ] && [ -f "$BIN" ] && [ "$HDR" -nt "$BIN" ]; then
+    line="UPDATE NOT FINISHED: an older build is running (run vt-server here, or vt-update-stores at BHDAN) | $line"
+elif [ -n "$PID" ] && [[ "$(readlink "/proc/$PID/exe" 2>/dev/null)" == *" (deleted)" ]]; then
+    line="NOT RESTARTED since the update: an older build is running (run vt-server here) | $line"
+fi
 pgrep -x vtmodern >/dev/null || line="VIEWTOUCH IS NOT RUNNING (start it: vt-server) | $line"
 while IFS='|' read -r name ip connected version note <&3; do
     [ -z "$ip" ] && continue

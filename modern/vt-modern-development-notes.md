@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 08:10 ET — Bob (Claude) — vt-status says when an update didn't finish
+- **What:** Server: scripts only. Tablet app: no change. vt-status: 'UPDATE NOT FINISHED' when the build number is newer than the program (a build cut short), 'NOT RESTARTED since the update' when the running program was replaced. Tried with stand-ins for all three cases.
+- **Why:** 2026-12-23 7:51 AM: HCA showed Server 0.9.857 with its tablets and billboard on 851; the next vt-update-stores compiled 104 pieces there, so the night's build most likely hadn't finished. The number came from the build folder, not the program.
+- **Files:** `scripts/bin/vt-status`
+
 ### 2026-12-23 08:10 ET — Bob (Claude) — Can close the day: a permission of its own
 - **What:** Server: changed. Tablet app: changed. New permission day.close (perm::CloseDay): End of Day needs it instead of manager. Managers and admins have it (anyone with Manager does, unless denied); Staff > a person has 'Close the day (End of Day), without the reports'. Someone with only that opens the End of Day page (LayoutController::mayOpen; the stores' saved page still asks for manager) and gets 'Close the day now?' after the count; no net sales or Back Up Now on it for them; Reports, the archive and Manager stay shut. Test in test_pos_flow; i18n.
 - **Why:** Owner 2026-12-23: 'Not all employees should have custody of sales info in the EOD reports!'; asked, he chose a separate permission. The Z slip and X REPORT stay as they are (his choice).
