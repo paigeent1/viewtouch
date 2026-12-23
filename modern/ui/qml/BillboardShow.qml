@@ -21,8 +21,10 @@ Item {
     property var videoFor: function (line) { return "" }
     // Changes when a picture or video has arrived: the pictures and videos are looked at again.
     property int revision: 0
-    // One unit: 18 px on a 720p TV, 27 on 1080p.
-    readonly property real u: Math.max(6, Math.min(width / 71, height / 40))
+    // One unit: 18 px on a 720p TV, 27 on 1080p; 24 on a 1080p TV
+    // stood on its side.
+    readonly property real u: Math.max(6, height > width ? Math.min(width / 44, height / 71)
+                                                         : Math.min(width / 71, height / 40))
 
     property int index: 0
     property bool videoOff: false      // this build can't play video: every video is skipped
@@ -97,6 +99,7 @@ Item {
             height: parent.height * 0.75
             fillMode: Image.PreserveAspectFit
             asynchronous: true
+            mipmap: true   // a big logo drawn small: smooth, not jagged
             source: show.logoUrl
         }
         Text {
@@ -178,6 +181,7 @@ Item {
             visible: slide.current === "" && source != ""
             fillMode: Image.PreserveAspectFit
             asynchronous: true
+            mipmap: true   // a big logo drawn small: smooth, not jagged
             source: show.logoUrl
         }
         Text {

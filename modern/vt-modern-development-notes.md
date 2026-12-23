@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 18:49 ET — Bob (Claude) — Portrait billboard fills the whole TV; bigger ribbon and words when portrait
+- **What:** Billboard.qml: ApplicationWindow paddings set to 0 (they follow the device's safe area), so the turned picture is centred on the whole TV. BillboardShow.qml: on a tall screen the unit is 24 px on 1080p (was 15), so the ribbon, logo and messages are bigger; the logo is drawn smoothly when small (mipmap). Test with an 80 px reserved strip, landscape and both portrait ways. Server: no change. Tablet app: changed.
+- **Why:** BHDAN Fire-8 (AFTALMO, Android 9), portrait: a screenshot from the TV showed everything 40 px off, the logo cut off on one side and a black strip on the other: half of an 80 px strip reserved at the top. Reproduced with SafeArea.additionalMargins. The words were already clean in that screenshot.
+- **Files:** `modern/tests/test_billboard.cpp`, `modern/ui/qml/Billboard.qml`, `modern/ui/qml/BillboardShow.qml`
+- **Next person must know:** Kevin: check BHDAN Fire-8 (portrait) and HCA's billboard (landscape) after the update.
+
 ### 2026-12-23 14:46 ET — Bob (Claude) — Billboards: portrait (a TV stood on its side)
 - **What:** Store Settings > Billboards > How the TV hangs: Landscape (normal), Portrait: turned right (clockwise), Portrait: turned left. Kept per billboard (TerminalConfig.billboardTurn, terminals JSON billboardTurn), sent to the billboard with its settings (turn); Billboard.qml draws everything (slides, ribbon, PIN pad, identify, dark) in one item the TV's size the other way, turned a quarter so it reads upright. Fire TVs can't rotate their own screen. Remote arrows still move as seen.
 - **Why:** Owner wants another Fire TV used as a billboard mounted in portrait.

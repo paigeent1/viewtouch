@@ -20,6 +20,8 @@
 #include <QFile>
 #include <QJSValue>
 #include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQmlExpression>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QRandomGenerator>
@@ -880,4 +882,43 @@ TEST_CASE("Billboard power: asleep outside its hours, woken with the billboard, 
     REQUIRE(manager.setBillboard(u"Bar TV"_s, {{u"powerOff"_s, true}}));
     QTest::qWait(300);
     CHECK(adbSaid("KEYCODE_SLEEP") == 2);
+}
+
+// A Fire TV sets a strip aside at the top for a bar it never draws (BHDAN Fire-8, 2026-12-23): the
+// picture still fills the whole TV, whichever way it hangs.
+TEST_CASE("Billboard: its picture fills the whole TV, whichever way it hangs", "[ui][billboard]")
+{
+    Store s;
+    s.shared.settings.displaySlides = {"Welcome to the store"};
+    auto tv = s.connect(u"Front TV"_s, "billboard");
+    BillboardController board(tv.get());
+    QQmlApplicationEngine engine;
+    engine.setInitialProperties({{u"billboard"_s, QVariant::fromValue(&board)}});
+    test::loadViewTouchQml(engine, "Billboard");
+    REQUIRE(!engine.rootObjects().isEmpty());
+    QObject *root = engine.rootObjects().first();
+    auto *window = qobject_cast<QQuickWindow *>(root);
+    REQUIRE(window);
+    // The strip, as the Fire TV reports it.
+    QQmlExpression strip(qmlContext(root), root, u"SafeArea.additionalMargins.top = 80"_s);
+    strip.evaluate();
+    REQUIRE_FALSE(strip.hasError());
+    PosService manager(&s.shared, u"Office"_s);
+    REQUIRE(manager.loginWithPin(u"1234"_s));
+    auto *screen = root->findChild<QQuickItem *>(u"billboardScreen"_s);
+    REQUIRE(screen);
+    for (const char *turn : {"", "right", "left"}) {
+        INFO("turn " << turn);
+        QVariantMap r = boardRecord(manager, u"Front TV"_s);
+        REQUIRE(!r.isEmpty());
+        r[u"turn"_s] = QString::fromLatin1(turn);
+        REQUIRE(manager.adminSave(u"billboards"_s, boardIndex(manager, u"Front TV"_s), r));
+        REQUIRE(waitFor([&] { return board.turn() == QString::fromLatin1(turn); }));
+        QTest::qWait(50);
+        const QRectF drawn = screen->mapRectToScene(QRectF(0, 0, screen->width(), screen->height()));
+        CHECK(qAbs(drawn.x()) < 0.5);
+        CHECK(qAbs(drawn.y()) < 0.5);
+        CHECK(qAbs(drawn.width() - window->width()) < 0.5);
+        CHECK(qAbs(drawn.height() - window->height()) < 0.5);
+    }
 }

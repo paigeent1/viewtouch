@@ -21,10 +21,18 @@ ApplicationWindow {
     visible: true
     title: qsTr("ViewTouch billboard")
     color: "black"
+    // The whole TV: Qt keeps an ApplicationWindow's content clear of the strip a device sets aside for
+    // its own bar. A Fire TV sets one aside at the top and draws no bar there; the turned picture, centred
+    // in what was left, was off by half of it (the logo cut off, BHDAN Fire-8, 2026-12-23).
+    topPadding: 0
+    bottomPadding: 0
+    leftPadding: 0
+    rightPadding: 0
 
     readonly property bool portrait: billboard.turn === "right" || billboard.turn === "left"
-    // One unit: 18 px on a 720p TV, 27 on 1080p (either way up).
-    readonly property real u: portrait ? Math.max(12, Math.min(height / 71, width / 40))
+    // One unit: 18 px on a 720p TV, 27 on 1080p.
+    // Portrait has the width for less: 24 on 1080p, so it still reads from across the room.
+    readonly property real u: portrait ? Math.max(12, Math.min(height / 44, width / 71))
                                        : Math.max(12, Math.min(width / 71, height / 40))
     readonly property bool dark: !billboard.showing
     readonly property var slides: billboard.slides
@@ -40,6 +48,7 @@ ApplicationWindow {
     // TV turned right (clockwise) -> the picture a quarter to the left, so it reads upright.
     Item {
         id: screen
+        objectName: "billboardScreen"
         anchors.centerIn: parent
         width: root.portrait ? root.height : root.width
         height: root.portrait ? root.width : root.height
