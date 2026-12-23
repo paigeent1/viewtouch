@@ -319,7 +319,7 @@ TEST_CASE("Retail register keys: the right column on the keypad rows, MISC MDSE 
     }
     // MISC FOOD/BEV where SUSPEND was; MISC MDSE beside it; no TIME CLOCK; the void key names itself.
     REQUIRE(zone(u"rtl-miscfood"_s));
-    CHECK(zone(u"rtl-miscfood"_s)->rect == QRect(1732, 364, 172, 84));
+    CHECK(zone(u"rtl-miscfood"_s)->rect == QRect(1732, 208, 172, 84));
     CHECK(zone(u"rtl-misc"_s)->label == u"MISC MDSE"_s);
     CHECK(zone(u"rtl-miscfood"_s)->label == u"MISC FOOD/BEV"_s);
     CHECK_FALSE(zone(u"rtl-clock"_s));

@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 12:46 ET — Bob (Claude) — Retail register keys test: MISC FOOD/BEV at its new height
+- **What:** Server: no change. Tablet app: no change. test_receipt_barcode expects rtl-miscfood at y 208 (the rows moved up 156).
+- **Why:** The only new failure in the checks of the move; the rest of that test passed.
+- **Files:** `modern/tests/test_receipt_barcode.cpp`
+
 ### 2026-12-23 12:16 ET — Bob (Claude) — The register's number display over the keypad; white Pay keys for retail
 - **What:** Server: changed (a saved retail page is changed once). Tablet app: changed. (1) retail-entry: the two rows of keys (LOG ON/OFF…×, Lighter Refill…MISC FOOD) 156 higher, on the starter page and once on a store's own (layout/retail_rows.hh raiseRetailRows, mark rows-up@2026-12-23), only while they're at their given heights and nothing of the store's is in the space. (2) QtyBox is now the number display right over 7 8 9, always there: dark, the price at the right from $1.00 with the digits keyed at the left, under that the number; yellow after ×, until the item or CLEAR. (3) WidgetNumPad in amount mode: white keys with big dark digits when the screen is in Retail Mode (new controller.retailMode), unless the store gave the keys a color; keyTextColor now works there. Tests in test_pos_flow.
 - **Why:** Owner 2026-12-23: 'Move buttons over keypad up and put box with numbers above' (photo of the Pay screen), 'The times window can be on top of those other buttons. Clear closes it', and the register's white keys on the Pay screen too.
