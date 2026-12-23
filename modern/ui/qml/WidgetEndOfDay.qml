@@ -14,6 +14,8 @@ Item {
     readonly property color ink: zone.st.textColor ?? "white"
     readonly property real unit: Math.max(14, Math.min(30, w.width * 0.04))
     property bool armed: false
+    // Someone who may close the day but not see Reports: no sales figures here.
+    readonly property bool manager: pos ? pos.can("manager") : false
     // Closed (a new day's number): back to the sign-in screen (owner 2026-12-01: it stayed on the new day's page).
     property string closingDay: ""
     onDayChanged: {
@@ -45,7 +47,9 @@ Item {
             font.pixelSize: w.unit * 0.85
         }
         Text {
-            text: qsTr("%1 checks closed · net sales %2").arg(w.day.closedChecks ?? 0).arg(w.day.netSales ?? "")
+            objectName: "eodSales"
+            text: w.manager ? qsTr("%1 checks closed · net sales %2").arg(w.day.closedChecks ?? 0).arg(w.day.netSales ?? "")
+                            : qsTr("%1 checks closed").arg(w.day.closedChecks ?? 0)
             color: w.ink
             font.family: w.face
             font.pixelSize: w.unit
@@ -222,7 +226,7 @@ Item {
             WidgetKey {
                 Layout.preferredWidth: w.unit * 8
                 Layout.preferredHeight: Math.max(w.unit * 2, w.zone ? w.zone.touch(46) : 0)
-                visible: w.zone.keyShown("backup")
+                visible: w.manager && w.zone.keyShown("backup")
                 text: w.zone.keyText("backup", qsTr("Back Up Now"))
                 fontScale: 0.3
                 onClicked: w.pos.backupNow()

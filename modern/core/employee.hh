@@ -24,6 +24,7 @@ inline constexpr const char *Void = "order.void";        // void items already s
 inline constexpr const char *Manager = "manager";
 inline constexpr const char *Admin = "admin";        // manager pages
 inline constexpr const char *PriceBook = "pricebook";   // the retail price book: items, prices, costs (admin; later the corporate office)
+inline constexpr const char *CloseDay = "day.close";     // run End of Day (every manager may; a closer without Reports, owner 2026-12-23)
 inline constexpr const char *EditLayout = "layout.edit"; // edit pages
 inline constexpr const char *Discount = "check.discount"; // discounts and comps
 inline constexpr const char *OthersChecks = "check.others"; // open checks that are someone else's
@@ -31,7 +32,7 @@ inline constexpr const char *OthersChecks = "check.others"; // open checks that 
 
 // Every permission, for the per-person settings.
 inline constexpr const char *AllPermissions[] = {perm::Order, perm::Settle, perm::OthersChecks, perm::Discount,
-                                                 perm::Void, perm::Manager, perm::PriceBook, perm::EditLayout};
+                                                 perm::Void, perm::Manager, perm::CloseDay, perm::PriceBook, perm::EditLayout};
 
 // Built-in roles. M4 makes these editable.
 std::set<std::string> permissionsForRole(const std::string &role);
@@ -94,6 +95,11 @@ struct Employee {
     {
         std::set<std::string> out = permissionsForRole(role);
         out.insert(allow.begin(), allow.end());
+        // Closing the day comes with Manager (as it was before it had a permission of its own).
+        if (out.contains(perm::Manager))
+            out.insert(perm::CloseDay);
+        if (deny.contains(perm::Manager) && !allow.contains(perm::CloseDay))
+            out.erase(perm::CloseDay);
         for (const std::string &p : deny)
             out.erase(p);
         return out;

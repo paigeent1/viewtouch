@@ -99,9 +99,9 @@ Money qualifiedPrice(Money unit, Qualifier q)
 std::set<std::string> permissionsForRole(const std::string &role)
 {
     if (role == "admin")
-        return {perm::Order, perm::Settle, perm::OthersChecks, perm::Discount, perm::Void, perm::Manager, perm::Admin, perm::PriceBook, perm::EditLayout};
+        return {perm::Order, perm::Settle, perm::OthersChecks, perm::Discount, perm::Void, perm::Manager, perm::CloseDay, perm::Admin, perm::PriceBook, perm::EditLayout};
     if (role == "manager")
-        return {perm::Order, perm::Settle, perm::OthersChecks, perm::Discount, perm::Void, perm::Manager, perm::EditLayout};
+        return {perm::Order, perm::Settle, perm::OthersChecks, perm::Discount, perm::Void, perm::Manager, perm::CloseDay, perm::EditLayout};
     // Discounts, comps and staff meals need a manager (or their PIN on the spot).
     // The counter takes everyone's payments; a server works their own checks.
     if (role == "cashier")

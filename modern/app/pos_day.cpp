@@ -1665,7 +1665,7 @@ QVariantList PosService::daysNow() const
 
 bool PosService::endOfDay()
 {
-    if (!require(perm::Manager, tr("End of day")))
+    if (!require(perm::CloseDay, tr("End of day")))
         return false;
     // Practice checks left open don't hold up the day.
     for (auto it = s_->open.begin(); it != s_->open.end();) {

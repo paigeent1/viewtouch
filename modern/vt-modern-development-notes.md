@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 08:10 ET — Bob (Claude) — Can close the day: a permission of its own
+- **What:** Server: changed. Tablet app: changed. New permission day.close (perm::CloseDay): End of Day needs it instead of manager. Managers and admins have it (anyone with Manager does, unless denied); Staff > a person has 'Close the day (End of Day), without the reports'. Someone with only that opens the End of Day page (LayoutController::mayOpen; the stores' saved page still asks for manager) and gets 'Close the day now?' after the count; no net sales or Back Up Now on it for them; Reports, the archive and Manager stay shut. Test in test_pos_flow; i18n.
+- **Why:** Owner 2026-12-23: 'Not all employees should have custody of sales info in the EOD reports!'; asked, he chose a separate permission. The Z slip and X REPORT stay as they are (his choice).
+- **Files:** `modern/app/pos_admin_fields.cpp`, `modern/app/pos_day.cpp`, `modern/app/pos_service.cpp`, `modern/core/core.cpp`, `modern/core/employee.hh`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/tests/test_pos_flow.cpp`, `modern/ui/cpp/layoutcontroller.cpp`, `modern/ui/qml/WidgetDrawerPanel.qml`, `modern/ui/qml/WidgetEndOfDay.qml`
+
 ### 2026-12-22 18:23 ET — Bob (Claude) — Log Delivery: the form empties after the first save too
 - **What:** Server: no change. Tablet app: changed. DutyLogSheet empties when the list grows after its own Save (it didn't after the first one of the day). Tests: the amount as the store shows it (no comma), the Pay screen's page is 'settle'.
 - **Why:** The checks caught it: the old vendor and amount stayed, an easy double entry.

@@ -225,6 +225,43 @@ TEST_CASE("Flow: the register's CLEAR as 'Clear typed text' clears the number an
     CHECK(pos.pendingQty() == 0);
 }
 
+// Owner 2026-12-23: "Not all employees should have custody of sales info in the EOD reports": closing the day is
+// its own permission.
+TEST_CASE("Flow: someone who may close the day runs End of Day, and can't open Reports", "[flow][close]")
+{
+    Session s;
+    CHECK(core::permissionsForRole("manager").contains(core::perm::CloseDay));
+    CHECK(core::permissionsForRole("admin").contains(core::perm::CloseDay));
+    CHECK_FALSE(core::permissionsForRole("cashier").contains(core::perm::CloseDay));
+    // "Manager screens" given to a person: the day too, as before, unless it's taken away.
+    core::Employee e;
+    e.role = "cashier";
+    e.allow = {core::perm::Manager};
+    CHECK(e.can(core::perm::CloseDay));
+    e.deny = {core::perm::CloseDay};
+    CHECK_FALSE(e.can(core::perm::CloseDay));
+
+    REQUIRE(s.pos.loginWithPin(u"1111"_s));   // a server
+    const std::int64_t day = s.pos.shared()->day.id;
+    CHECK_FALSE(s.c.jumpTo(u"end-of-day"_s));
+    CHECK_FALSE(s.pos.endOfDay());
+    CHECK(s.pos.shared()->day.id == day);
+    s.pos.logout();
+
+    REQUIRE(s.pos.loginWithPin(u"1111"_s));
+    const std::string id = s.pos.user()->id;
+    for (core::Employee &x : s.pos.shared()->employees)
+        if (x.id == id)
+            x.allow.insert(core::perm::CloseDay);
+    REQUIRE(s.c.jumpTo(u"end-of-day"_s));
+    CHECK(s.c.pageId() == u"end-of-day"_s);
+    CHECK_FALSE(s.c.jumpTo(u"reports"_s));
+    CHECK_FALSE(s.c.jumpTo(u"eod-archive"_s));
+    CHECK_FALSE(s.c.jumpTo(u"manager"_s));
+    CHECK(s.pos.endOfDay());
+    CHECK(s.pos.shared()->day.id != day);
+}
+
 TEST_CASE("Flow: quick order from the floor, open checks list", "[flow]")
 {
     Session s;

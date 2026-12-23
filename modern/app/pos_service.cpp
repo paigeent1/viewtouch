@@ -525,7 +525,7 @@ bool PosService::require(const char *permission, const QString &action, Check *n
     // Voids, discounts and manager actions can be approved on the spot.
     const std::string p = permission;
     if (running_ && !selfOrder_
-        && (p == perm::Void || p == perm::Discount || p == perm::Manager || p == perm::Settle || p == perm::OthersChecks || p == perm::PriceBook)) {
+        && (p == perm::Void || p == perm::Discount || p == perm::Manager || p == perm::CloseDay || p == perm::Settle || p == perm::OthersChecks || p == perm::PriceBook)) {
         approval_ = {{u"needed"_s, true}, {u"action"_s, action}, {u"permission"_s, QString::fromLatin1(permission)},
                      {u"who"_s, qs(user()->name)}};
         approvalMethod_ = running_->method;

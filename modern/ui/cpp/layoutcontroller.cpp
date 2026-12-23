@@ -687,6 +687,9 @@ bool LayoutController::mayOpen(const QString &pageId)
         setStatus(tr("Log in first."));
         return false;
     }
+    // End of Day also opens for someone who may only close the day (the page asks for a manager).
+    if (pageId == u"end-of-day" && pos_->can(u"day.close"_s))
+        return true;
     if (!p->permission.isEmpty() && !pos_->can(p->permission)) {
         setStatus(tr("%1 cannot open %2.").arg(pos_->userName(), p->name));
         return false;

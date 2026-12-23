@@ -43,7 +43,7 @@ Item {
         anchors.fill: parent
         z: 60
         pos: w.pos
-        onCounted: keepGoing => { w.notYet = false; w.askCloseDay = !keepGoing && !w.bank && w.pos !== null && w.pos.can("manager") }
+        onCounted: keepGoing => { w.notYet = false; w.askCloseDay = !keepGoing && !w.bank && w.pos !== null && w.pos.can("day.close") }
     }
 
     component Line: RowLayout {
@@ -184,8 +184,8 @@ Item {
         Rectangle {
             objectName: "askCloseDay"
             // Right after the count, and afterwards for as long as every drawer is counted and the day isn't
-            // closed (a manager): coming back to this screen shows it again.
-            visible: (w.askCloseDay || (!w.notYet && (w.d.dayToClose ?? false) && !w.bank && w.pos !== null && w.pos.can("manager")))
+            // closed (someone who may close it): coming back to this screen shows it again.
+            visible: (w.askCloseDay || (!w.notYet && (w.d.dayToClose ?? false) && !w.bank && w.pos !== null && w.pos.can("day.close")))
                      && !(w.d.open ?? false)
             Layout.fillWidth: true
             Layout.preferredHeight: w.unit * 4.6
