@@ -1367,6 +1367,7 @@ QJsonObject toJson(const PosSettings &s)
                                      {u"billboardMaker"_s, qs(t.billboardMaker)},
                                      {u"billboardHoursOwn"_s, t.billboardHoursOwn}, {u"billboardVolumeOwn"_s, t.billboardVolumeOwn},
                                      {u"billboardMuteOwn"_s, t.billboardMuteOwn}, {u"billboardOwnSlides"_s, t.billboardOwnSlides},
+                                     {u"billboardTurn"_s, qs(t.billboardTurn)},
                                      {u"billboardPowerOwn"_s, t.billboardPowerOwn}, {u"billboardPowerOff"_s, t.billboardPowerOff},
                                      {u"billboardSlides"_s, [&t] {
                                           QJsonArray a;
@@ -1806,6 +1807,8 @@ PosSettings settingsFromJson(const QJsonObject &o)
         // Saved before the billboard defaults: hours or mute set on one were its own.
         c.billboardVolumeOwn = t.value(u"billboardVolumeOwn").toBool(false);
         c.billboardMuteOwn = t.value(u"billboardMuteOwn").toBool(c.billboardMute);
+        if (const QString turn = t.value(u"billboardTurn").toString(); turn == u"right" || turn == u"left")
+            c.billboardTurn = ss(turn);
         c.billboardOwnSlides = t.value(u"billboardOwnSlides").toBool(false);
         c.billboardPowerOwn = t.value(u"billboardPowerOwn").toBool(false);
         c.billboardPowerOff = t.value(u"billboardPowerOff").toBool(false);

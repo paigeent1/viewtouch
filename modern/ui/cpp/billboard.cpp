@@ -66,6 +66,7 @@ bool BillboardController::showing() const
 }
 
 bool BillboardController::mute() const { return info().value(u"mute"_s).toBool(); }
+QString BillboardController::turn() const { return info().value(u"turn"_s).toString(); }
 qreal BillboardController::volume() const
 {
     const QVariantMap i = info();

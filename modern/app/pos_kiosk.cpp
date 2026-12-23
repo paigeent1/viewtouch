@@ -291,10 +291,12 @@ QVariantMap PosService::billboard() const
     // outside them (or switched off now) it goes dark. Identify: its name across it for 10 seconds.
     bool enabled = true, mute = false, showing = true, identify = false;
     int volume = 100;
+    QString turn;
     for (const TerminalConfig &t : s_->settings.terminals)
         if (qs(t.name) == terminal_) {
             enabled = t.billboardOn;
             mute = billboardMuteOf(t, s_->settings);
+            turn = qs(t.billboardTurn);
             volume = billboardVolumeOf(t, s_->settings);
             showing = billboardShowingAt(t, s_->settings, s_->now());
             const auto id = s_->billboardIdentify.find(t.name);
@@ -303,7 +305,8 @@ QVariantMap PosService::billboard() const
     return {{u"slides"_s, slides}, {u"videos"_s, videos}, {u"logo"_s, qs(s_->settings.displayLogo)},
             {u"accent"_s, qs(s_->settings.displayAccent)}, {u"storeName"_s, qs(s_->settings.storeName)},
             {u"enabled"_s, enabled}, {u"mute"_s, mute}, {u"showing"_s, showing},
-            {u"volume"_s, volume}, {u"identify"_s, identify}, {u"name"_s, terminal_}};
+            {u"volume"_s, volume}, {u"identify"_s, identify}, {u"name"_s, terminal_},
+            {u"turn"_s, turn}};
 }
 
 namespace {

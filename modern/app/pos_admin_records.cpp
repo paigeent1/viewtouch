@@ -409,7 +409,7 @@ QVariantMap PosService::adminNewRecord(const QString &panel)
         for (const std::string &sl : s_->settings.displaySlides)
             slides << qs(sl);
         QVariantMap r{{u"_board"_s, true}, {u"name"_s, QString()}, {u"ip"_s, QString()}, {u"port"_s, QString()},
-                      {u"enabled"_s, true}, {u"now"_s, QString()}, {u"mute"_s, QVariant()}, {u"volume"_s, QVariant()},
+                      {u"enabled"_s, true}, {u"now"_s, QString()}, {u"turn"_s, QString()}, {u"mute"_s, QVariant()}, {u"volume"_s, QVariant()},
                       {u"pairPort"_s, QString()}, {u"pairCode"_s, QString()}, {u"ownContent"_s, true},
                       {u"slides"_s, slides.join(u'\n')}};
         for (int d = 0; d < 7; ++d) {

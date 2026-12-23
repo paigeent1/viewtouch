@@ -141,6 +141,9 @@ struct TerminalConfig {
     // displaySlides), or (off) the guest screen's list itself, following it as it changes.
     bool billboardOwnSlides = false;
     std::vector<std::string> billboardSlides;
+    // How the TV hangs: "" landscape; "right" / "left": stood on its side (portrait), turned
+    // clockwise / counter-clockwise. A Fire TV can't turn its own picture, so the billboard does.
+    std::string billboardTurn;
 
     bool operator==(const TerminalConfig &) const = default;
 };

@@ -456,6 +456,7 @@ QVariantList PosService::billboards() const
                       // A TV that isn't a Fire TV (Google TV...) pairs with a code: those fields then.
                       {u"_askPairing"_s, !t.billboardMaker.empty() && t.billboardMaker != "Amazon"},
                       {u"pairPort"_s, QString()}, {u"pairCode"_s, QString()},
+                      {u"turn"_s, qs(t.billboardTurn)},
                       {u"ownContent"_s, t.billboardOwnSlides},
                       {u"slides"_s, joinLines(billboardSlidesOf(t, st))},
                       // For Preview: the guest screen's list, the running promotions, the ribbon.
@@ -507,6 +508,11 @@ QVariantList PosService::billboardFields() const
                     tr("On the Fire TV: Settings > Network, highlight its network, press Play/Pause. Any address the "
                        "store's computer reaches, another store's over the VPN too."))),
         board(field(u"status"_s, tr("Now"), u"info"_s)),
+        board(with(field(u"turn"_s, tr("How the TV hangs"), u"enum"_s,
+                         tr("Stood on its side: the picture turns to fit (tall). Turned right: the TV's top edge "
+                            "is now on its right, as you face it.")),
+                   u"options"_s, options({{"", "Landscape (normal)"}, {"right", "Portrait: turned right (clockwise)"},
+                                          {"left", "Portrait: turned left (counter-clockwise)"}}))),
         board(field(u"enabled"_s, tr("On (shown at all)"), u"bool"_s, tr("Off: dark whatever its hours say."))),
         board(with(field(u"now"_s, tr("On or off now"), u"enum"_s,
                          tr("For now only: back to its hours at their next change.")),
@@ -647,6 +653,12 @@ bool PosService::saveBillboardRecord(int index, const QVariantMap &record)
     t.billboardHoursOwn = hoursOwn;
     t.billboardHours = hoursOwn ? hours : std::vector<std::string>{};
     t.billboardOn = record.value(u"enabled"_s, true).toBool();
+    if (record.contains(u"turn"_s)) {
+        const QString turn = record.value(u"turn"_s).toString();
+        if (!QStringList{QString(), u"right"_s, u"left"_s}.contains(turn))
+            return fail(tr("Choose how the TV hangs."));
+        t.billboardTurn = ss(turn);
+    }
     t.billboardMuteOwn = isSet(record, u"mute"_s);
     t.billboardMute = t.billboardMuteOwn && record.value(u"mute"_s).toBool();
     t.billboardPowerOwn = isSet(record, u"powerOff"_s);

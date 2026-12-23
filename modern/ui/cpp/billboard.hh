@@ -34,6 +34,8 @@ class BillboardController : public QObject {
     Q_PROPERTY(bool showing READ showing NOTIFY changed)
     // Every video silent here, whatever its own Sound switch says.
     Q_PROPERTY(bool mute READ mute NOTIFY changed)
+    // "" landscape, "right" / "left": the TV stood on its side (Store Settings > Billboards).
+    Q_PROPERTY(QString turn READ turn NOTIFY changed)
     // Its videos' volume, 0-1 (Store Settings > Billboards).
     Q_PROPERTY(qreal volume READ volume NOTIFY changed)
     // Identify (Store Settings > Billboards): its name across the screen while true (10 seconds).
@@ -56,6 +58,7 @@ public:
     QString accent() const;
     bool showing() const;
     bool mute() const;
+    QString turn() const;
     qreal volume() const;
     bool identify() const;
     QString name() const;

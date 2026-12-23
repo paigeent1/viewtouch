@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 14:46 ET — Bob (Claude) — Billboards: portrait (a TV stood on its side)
+- **What:** Store Settings > Billboards > How the TV hangs: Landscape (normal), Portrait: turned right (clockwise), Portrait: turned left. Kept per billboard (TerminalConfig.billboardTurn, terminals JSON billboardTurn), sent to the billboard with its settings (turn); Billboard.qml draws everything (slides, ribbon, PIN pad, identify, dark) in one item the TV's size the other way, turned a quarter so it reads upright. Fire TVs can't rotate their own screen. Remote arrows still move as seen.
+- **Why:** Owner wants another Fire TV used as a billboard mounted in portrait.
+- **Files:** `modern/app/pos_admin_records.cpp`, `modern/app/pos_billboards.cpp`, `modern/app/pos_json.cpp`, `modern/app/pos_kiosk.cpp`, `modern/core/settings.hh`, `modern/ui/cpp/billboard.cpp`, `modern/ui/cpp/billboard.hh`, `modern/ui/qml/Billboard.qml`
+- **Next person must know:** Tablet app: rebuilt (billboard screen). Server: Billboards page has the new setting.
+
 ### 2026-12-23 12:46 ET — Bob (Claude) — Retail register keys test: MISC FOOD/BEV at its new height
 - **What:** Server: no change. Tablet app: no change. test_receipt_barcode expects rtl-miscfood at y 208 (the rows moved up 156).
 - **Why:** The only new failure in the checks of the move; the rest of that test passed.
