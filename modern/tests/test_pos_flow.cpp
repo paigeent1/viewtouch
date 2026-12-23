@@ -6,6 +6,7 @@
 #include "net/stress.hh"
 #include "layout_fixture.hh"
 #include "layoutcontroller.hh"
+#include "layout/retail_rows.hh"
 #include "print/raster.hh"
 #include "print/printer_finder.hh"
 #include <QTcpServer>
@@ -8594,18 +8595,22 @@ TEST_CASE("UI: Reports -> Forecast: a coming day, chosen by its key", "[flow][ui
 }
 
 // Owner's video 2026-12-22: "× 2: scan or touch the item" was a message over the 0 and 00 keys.
-TEST_CASE("UI: × on the retail register: how many is in a box in the empty space, over no key", "[flow][ui][times]")
+TEST_CASE("UI: × on the retail register: the number display over the keypad, over no key", "[flow][ui][times]")
 {
     Screen s;
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"retail-entry"_s));
     QTest::qWait(60);
     const auto box = [&] { return Screen::findBy(s.window->contentItem(), "objectName", u"qtyBox"_s); };
-    CHECK_FALSE(box());
+    const auto shows = [&](const QString &text) { return box() && Screen::findBy(box(), "text", text); };
+    const auto yellow = [&] { return box() && box()->property("times").toBool(); };
+    REQUIRE(box());   // there before anything is typed, empty
+    CHECK_FALSE(box()->property("typing").toBool());
+    CHECK_FALSE(yellow());
+    s.shot("retail-display-empty");
     s.c.activate(u"rtl-key-2"_s);
     QTest::qWait(60);
-    REQUIRE(box());   // the number shows as it's typed
-    CHECK(Screen::findBy(box(), "text", u"2"_s));
+    CHECK(shows(u"2"_s));   // the number shows as it's typed
     s.shot("retail-typed-box");
     CHECK_FALSE(Screen::findBy(box(), "text", u"$0.02"_s));   // just the number
     for (const QString &k : {u"rtl-key-5"_s, u"rtl-key-0"_s})   // a price for a MISC key: in dollars too
@@ -8622,10 +8627,12 @@ TEST_CASE("UI: × on the retail register: how many is in a box in the empty spac
     s.shot("retail-times-box");
     CHECK(Screen::findBy(box(), "text", u"× 2"_s));
     const QRectF r(box()->x(), box()->y(), box()->width(), box()->height());
-    CHECK(r.width() > 300);
+    CHECK(yellow());
+    CHECK(qRound(r.left()) == 680);      // in line with 7 8 9,
+    CHECK(qRound(r.right()) == 1590);
     CHECK(r.height() > 100);
-    CHECK(r.left() > 656);       // right of the sale,
-    CHECK(r.bottom() < 260);     // above Log On/Off and Cashier Duty
+    CHECK(r.top() > 292);        // under MISC MDSE's row,
+    CHECK(r.bottom() < 468);     // right over the keypad
     for (QQuickItem *z : box()->parentItem()->childItems())
         if (z->isVisible() && QByteArray(z->metaObject()->className()).startsWith("ZoneItem")) {
             CAPTURE(z->property("zoneId").toString().toStdString());
@@ -8635,15 +8642,22 @@ TEST_CASE("UI: × on the retail register: how many is in a box in the empty spac
     REQUIRE(s.c.jumpTo(u"settle"_s));
     QTest::qWait(60);
     CHECK_FALSE(box());
+    // The Pay keypad's keys: white like the register's, for a retail sale (owner 2026-12-23).
+    const auto padKey = [&] { return Screen::findBy(s.window->contentItem(), "objectName", u"padKey-7"_s); };
+    REQUIRE(padKey());
+    CHECK(padKey()->property("color").value<QColor>() == QColor(u"#e2e8f0"_s));
+    CHECK(padKey()->property("textColor").value<QColor>() == QColor(u"#111827"_s));
+    s.shot("retail-pay-white-keys");
     REQUIRE(s.c.jumpTo(u"retail-entry"_s));
     QTest::qWait(80);
-    REQUIRE(box());
+    CHECK(yellow());
     // It stays (the message was gone after 3 seconds) until Clear, or the item.
     QTest::qWait(3000);
-    CHECK(box());
+    CHECK(yellow());
     s.c.activate(u"rtl-clear"_s);
     QTest::qWait(60);
-    CHECK_FALSE(box());
+    REQUIRE(box());
+    CHECK_FALSE(yellow());
     s.c.activate(u"rtl-key-7"_s);   // CLEAR takes back a number typed, too (it did nothing)
     CHECK(s.pos.entry() == u"7"_s);
     // Away and back with it typed: over no key still.
@@ -8653,15 +8667,54 @@ TEST_CASE("UI: × on the retail register: how many is in a box in the empty spac
     REQUIRE(s.c.jumpTo(u"retail-entry"_s));
     QTest::qWait(80);
     REQUIRE(box());
-    CHECK(box()->x() > 656);
-    CHECK(box()->y() + box()->height() < 260);
+    CHECK(shows(u"7"_s));
+    CHECK(qRound(box()->x()) == 680);
+    CHECK(box()->y() + box()->height() < 468);
     s.c.activate(u"rtl-clear"_s);
     CHECK(s.pos.entry().isEmpty());
     s.c.activate(u"rtl-key-3"_s);
     s.c.activate(u"rtl-times"_s);
     REQUIRE(s.pos.addItem(u"coffee"_s));
     QTest::qWait(60);
-    CHECK_FALSE(box());
+    CHECK_FALSE(yellow());
+}
+
+TEST_CASE("The retail register's two rows of keys move up once, only as they were given", "[flow][times]")
+{
+    const Layout seed = seedLayout();
+    const vt::layout::Page *page = seed.page(u"retail-entry"_s);
+    REQUIRE(page);
+    const vt::layout::Page given = *page;
+    vt::layout::Page now = given;
+    CHECK_FALSE(vt::layout::raiseRetailRows(now));   // the starter page: already up
+    CHECK(now == given);
+    // A store's page from before: both rows 156 lower, one key of its own size.
+    vt::layout::Page store = given;
+    for (auto &z : store.zones)
+        if (z.rect.x() >= 664 && (z.rect.top() == 104 || z.rect.top() == 208))
+            z.rect.translate(0, 156);
+    for (auto &z : store.zones)
+        if (z.id == u"rtl-misc")
+            z.rect.setWidth(150);
+    const vt::layout::Page before = store;
+    REQUIRE(vt::layout::raiseRetailRows(store));
+    int moved = 0;
+    for (qsizetype i = 0; i < store.zones.size(); ++i) {
+        CHECK(store.zones[i].rect.size() == before.zones[i].rect.size());
+        moved += store.zones[i].rect.top() == before.zones[i].rect.top() - 156;
+    }
+    CHECK(moved == 14);
+    CHECK_FALSE(vt::layout::raiseRetailRows(store));
+    // Something of the store's in the space above: left as it is.
+    vt::layout::Page busy = before;
+    vt::layout::Zone own = busy.zones.front();
+    own.id = u"mine"_s;
+    own.kind = u"button"_s;
+    own.rect = QRect(700, 120, 200, 100);
+    busy.zones.append(own);
+    const vt::layout::Page asWas = busy;
+    CHECK_FALSE(vt::layout::raiseRetailRows(busy));
+    CHECK(busy == asWas);
 }
 
 // Owner 2026-12-22: deliveries and separate deposits are logged from Cashier Duty when they happen.

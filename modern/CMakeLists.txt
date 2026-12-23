@@ -53,7 +53,7 @@ if(Qt6_FOUND)
     add_library(vtm_layout STATIC
         layout/style.hh layout/style.cpp
         layout/zone.hh layout/zone.cpp
-        layout/page.hh layout/page.cpp
+        layout/page.hh layout/page.cpp layout/retail_rows.hh
         layout/layout.hh layout/layout.cpp
         layout/json_path.hh layout/json_path.cpp
         layout/schema.hh layout/schema.cpp

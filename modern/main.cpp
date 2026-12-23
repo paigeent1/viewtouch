@@ -7,6 +7,7 @@
 #include "stationcontroller.hh"
 #include "language.hh"
 #include "layoutcontroller.hh"
+#include "layout/retail_rows.hh"
 #include "serialscanner.hh"
 #include "app/i18n.hh"
 #include "net/stripe_api.hh"
@@ -1342,6 +1343,16 @@ int runStore(const Args &cli, const Options &o)
                         zonesAdded = true;
                     }
                 }
+                state.seen << mark;
+            }
+            // Its two rows of keys up, for the number typed right over the keypad (owner 2026-12-23): once, while
+            // they're where they were given and nothing of the store's is in the way.
+            if (const QString mark = u"retail-entry#rows-up@2026-12-23"_s; !state.seen.contains(mark)) {
+                if (vt::layout::Page *mine = layout->page(u"retail-entry"_s))
+                    if (vt::layout::raiseRetailRows(*mine)) {
+                        zonesAdded = true;
+                        qInfo().noquote() << "Retail register: the two rows of keys moved up, for the number over the keypad";
+                    }
                 state.seen << mark;
             }
             if (zonesAdded && !store.save(*layout, &error))

@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 12:16 ET — Bob (Claude) — The register's number display over the keypad; white Pay keys for retail
+- **What:** Server: changed (a saved retail page is changed once). Tablet app: changed. (1) retail-entry: the two rows of keys (LOG ON/OFF…×, Lighter Refill…MISC FOOD) 156 higher, on the starter page and once on a store's own (layout/retail_rows.hh raiseRetailRows, mark rows-up@2026-12-23), only while they're at their given heights and nothing of the store's is in the space. (2) QtyBox is now the number display right over 7 8 9, always there: dark, the price at the right from $1.00 with the digits keyed at the left, under that the number; yellow after ×, until the item or CLEAR. (3) WidgetNumPad in amount mode: white keys with big dark digits when the screen is in Retail Mode (new controller.retailMode), unless the store gave the keys a color; keyTextColor now works there. Tests in test_pos_flow.
+- **Why:** Owner 2026-12-23: 'Move buttons over keypad up and put box with numbers above' (photo of the Pay screen), 'The times window can be on top of those other buttons. Clear closes it', and the register's white keys on the Pay screen too.
+- **Files:** `modern/CMakeLists.txt`, `modern/layout/retail_rows.hh`, `modern/main.cpp`, `modern/seed/pages/retail-entry.json`, `modern/tests/test_pos_flow.cpp`, `modern/ui/cpp/layoutcontroller.hh`, `modern/ui/qml/QtyBox.qml`, `modern/ui/qml/WidgetNumPad.qml`
+
 ### 2026-12-23 12:09 ET — Bob (Claude) — The number typed on the register: just the number, and dollars from $1.00
 - **What:** Server: no change. Tablet app: changed. QtyBox while typing: the number alone in a small white box; three digits or more also show as dollars (1299  $12.99), for the MISC / open department keys. The yellow × box is as it was. UI test.
 - **Why:** Owner 2026-12-23, video 12:06 PM: 'I don't like this' ('2 × for how many, or a price of $0.02'); 'if it was a misc txbl item or other open dept we need to see the numbers being keyed'. Also proven at BHDAN today: CLEAR and × on 857 (the video), and two-sided printing on the HP (12/22's End of Day).

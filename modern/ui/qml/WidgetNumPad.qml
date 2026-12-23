@@ -10,6 +10,9 @@ Item {
     readonly property PosService pos: zone ? zone.pos : null
     readonly property bool amount: (zone && zone.props && zone.props.mode === "amount")
     readonly property bool weight: (zone && zone.props && zone.props.mode === "weight")
+    // Paying a sale from the Retail register: white keys, as the register's own (owner 2026-12-23), unless the
+    // store gave these a color. The bar's Pay screen is as it was.
+    readonly property bool white: amount && zone && zone.controller && zone.controller.retailMode && zone.st.keyFill === undefined
     readonly property var weighing: pos ? pos.weighing : ({})
     function weightText(digits) {
         const n = digits === "" ? 0 : parseInt(digits, 10)
@@ -56,8 +59,10 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     text: modelData === "clear" ? qsTr("Clear") : modelData === "back" ? "⌫" : modelData
-                    fontScale: modelData === "clear" ? 0.3 : 0.42
-                    textColor: w.zone.st.textColor ?? "white"
+                    objectName: "padKey-" + modelData
+                    fontScale: modelData === "clear" ? 0.3 : w.white ? 0.62 : 0.42
+                    baseColor: w.white ? "#e2e8f0" : (w.zone.st.keyFill ?? "#343c49")
+                    textColor: w.white ? "#111827" : (w.zone.st.keyTextColor ?? w.zone.st.textColor ?? "white")
                     fontFamily: w.zone.st.font ?? "DejaVu Sans"
                     onClicked: w.pos.entryKey(modelData)
                 }
