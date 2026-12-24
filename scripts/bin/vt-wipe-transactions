@@ -214,6 +214,7 @@ def clean_settings(s):
     for key, label, empty in (("punchChanges", "managers' punch edits", []),
                               ("checklistTicks", "checklist ticks", []),
                               ("tableStates", "table states", []),
+                              ("leftTills", "last night's drawer count", []),
                               ("checklistDayId", "checklist day", 0)):
         if s.get(key) not in (None, empty):
             s[key] = list(empty) if isinstance(empty, list) else empty

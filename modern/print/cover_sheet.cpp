@@ -184,6 +184,12 @@ void drawCoverSheet(QPainter &p, const core::CoverSheet &c, bool guide)
             pn.line(rx, ry - pn.s(8), x1, ry - pn.s(8), 2, QColor(u"#cccccc"_s));
         }
         ry += pn.s(6);
+        if (!c.openingCount.empty()) {
+            pn.text(rx, ry, q(c.word("Opening count")), 36);
+            pn.text(x1, ry, q(c.openingCount), 34, true, true);
+            ry += pn.s(58);
+            pn.line(rx, ry - pn.s(8), x1, ry - pn.s(8), 2, QColor(u"#cccccc"_s));
+        }
         pn.text(rx, ry, q(c.word("Closed by")), 36);
         pn.text(x1, ry, q(c.closedBy), 38, true, true);
         ry += pn.s(70);

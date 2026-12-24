@@ -1398,7 +1398,8 @@ public:
     Money cardsRungBetween(std::int64_t from, std::int64_t to) const;
     // Open the store (PosSettings::bankBeforeSales): start this terminal's drawer with the till and
     // the change fund (typed like 100.00), or, a manager, go on without a bank until signing out.
-    bool startDay(const QVariantList &till, const QVariantList &change, qint64 otherCents = 0);   // how many of each bill and coin
+    bool startDay(const QVariantList &till, const QVariantList &change, qint64 otherCents = 0,   // how many of each bill and coin
+                  bool filledIn = false);   // filled in from the last count (openingInfo's "last") and checked
     bool skipOpening();
     // What Open the store shows here: {ask: "bank" | "wait" | "humidor" | "", till, change, humidors...}.
     QVariantMap openingInfo() const;

@@ -604,9 +604,10 @@ public:
                {drawerId, QVariant(counts), change, otherCents, keepGoing, cardCents, depositCents});
     }
     // Open the store: start this terminal's drawer, the till and change fund counted bill by bill.
-    Q_INVOKABLE void startDay(const QVariantList &till, const QVariantList &change, qint64 otherCents = 0)
+    Q_INVOKABLE void startDay(const QVariantList &till, const QVariantList &change, qint64 otherCents = 0,
+                              bool filledIn = false)
     {
-        invoke(QStringLiteral("startDay"), {QVariant(till), QVariant(change), otherCents});
+        invoke(QStringLiteral("startDay"), {QVariant(till), QVariant(change), otherCents, filledIn});
     }
     Q_INVOKABLE void skipOpening() { invoke(QStringLiteral("skipOpening")); }
     Q_INVOKABLE void endOfDay() { invoke(QStringLiteral("endOfDay")); }

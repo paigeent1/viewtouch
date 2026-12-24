@@ -769,6 +769,17 @@ struct PosSettings {
         bool operator==(const ChecklistTick &) const = default;
     };
     std::int64_t checklistDayId = 0;
+    // What the last count left in each register's drawer, bill by bill (the "Left for next shift" slip's
+    // numbers), until that drawer is opened again: the opening count is filled in with it (owner 2026-12-24).
+    struct LeftTill {
+        std::string terminal, by;
+        std::int64_t at = 0;
+        std::vector<std::pair<std::int64_t, int>> till;     // {cents, how many}
+        Money other;
+        std::vector<std::pair<std::int64_t, int>> change;   // the change fund under the drawer
+        bool operator==(const LeftTill &) const = default;
+    };
+    std::vector<LeftTill> leftTills;
     // Deposits made apart from the day's cash (owner 2026-12-21: the End of Day cover sheet's Separate deposits,
     // not in Cash (Bank)): house-account payments received, cigarette promotion payments. Today's only
     // (separateDepositDayId), with who took it and when.

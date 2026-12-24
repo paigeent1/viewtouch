@@ -26,6 +26,14 @@ Rectangle {
     // Opening: Done with the till (or the change fund) not counted goes to it instead of opening at $0
     // (owner 2026-12-18: on 12-17 Done with nothing typed opened the drawer at $0). Typing 0 counts.
     property string openingNeeded: ""
+    // Opening: filled in with what the last count left here (owner 2026-12-24): {by, when, till, change, otherCents}.
+    // Checked against the drawer and its slip; the first key typed on a line replaces what was filled in.
+    property var last: null
+    property var filled: []          // the counts as filled in; empty: counted new
+    property bool replaceNext: false
+    readonly property bool matchesLast: opening && filled.length > 0 && filled.length === counts.length
+                                        && filled.every((v, i) => (parseFloat(v || "0") || 0) === (parseFloat(counts[i] || "0") || 0))
+    onRowChanged: replaceNext = filled.length > 0
     readonly property bool hasChange: opening || changeFundCents > 0
     readonly property int n: denominations.length
     // Rows: the drawer's bills and coins, then Other (a check taken but not rung as its own payment,
@@ -60,6 +68,9 @@ Rectangle {
 
     function start(id, name, pieces, isBank, changeCents, cardTotal, depositCents) {
         opening = false
+        last = null
+        filled = []
+        replaceNext = false
         askCard = cardTotal ?? false
         depositExpectedCents = depositCents ?? -1
         depositAsked = false
@@ -72,8 +83,26 @@ Rectangle {
         row = 0
         visible = true
     }
-    function startOpening(name, pieces, tillCents, changeCents, manager) {
+    function countNew() {
+        filled = []
+        counts = rowsModel.map(() => "")
+        row = 0
+        replaceNext = false
+    }
+    function fillFromLast() {
+        if (!last || (last.till ?? []).length !== n || (last.change ?? []).length !== n) return
+        const some = v => v > 0 ? String(v) : ""
+        const c = last.till.map(some)
+        c.push(last.otherCents > 0 ? (last.otherCents / 100).toFixed(2) : "")
+        filled = c.concat(last.change.map(some))
+        counts = filled.slice()
+        replaceNext = true
+    }
+    function startOpening(name, pieces, tillCents, changeCents, manager, lastCount) {
         opening = true
+        last = lastCount ?? null
+        filled = []
+        replaceNext = false
         drawerId = 0
         title = name
         bank = false
@@ -84,6 +113,7 @@ Rectangle {
         openingNeeded = ""
         counts = rowsModel.map(() => "")
         row = 0
+        fillFromLast()
         visible = true
     }
     function start0(section) { return section === 0 ? 0 : changeStart }
@@ -116,6 +146,11 @@ Rectangle {
     function key(k) {
         if (k === "next") { row = (row + 1) % Math.max(1, rowCount); return }
         const c = counts.slice()
+        if (replaceNext) {
+            replaceNext = false
+            c[row] = ""
+            if (k === "⌫") { counts = c; return }
+        }
         if (k === "⌫") c[row] = c[row].slice(0, -1)
         else if (amountRow(row)) {   // an amount, like 45.50
             if (k === "." && c[row].includes(".")) return
@@ -138,7 +173,7 @@ Rectangle {
                 return
             }
             openingNeeded = ""
-            pos.startDay(sectionCounts(0), sectionCounts(1), otherCents())
+            pos.startDay(sectionCounts(0), sectionCounts(1), otherCents(), filled.length > 0)
             return   // the sheet goes away once the drawer is open
         }
         if (hasChange && !changeTouched()) {   // the change fund is counted too
@@ -198,7 +233,10 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
-                text: sheet.opening ? qsTr("Count the till, then the change fund under the drawer, bill by bill: touch a row, type how many, then Next. Sales ring after Start the day.")
+                text: sheet.opening && sheet.filled.length > 0
+                      ? qsTr("Filled in from the last count, by %1, %2. Open the drawer and check each line against it and the slip. If a line is off, touch it and type what's there.")
+                            .arg(sheet.last ? sheet.last.by : "").arg(sheet.last ? sheet.last.when : "")
+                      : sheet.opening ? qsTr("Count the till, then the change fund under the drawer, bill by bill: touch a row, type how many, then Next. Sales ring after Start the day.")
                       : sheet.hasChange ? qsTr("Touch a row, type how many, then Next. Then the change fund under the drawer, bill by bill, counted on its own.")
                       : qsTr("Touch a row, type how many, then Next.")
                 color: "#8a94a6"
@@ -269,7 +307,10 @@ Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 52
                                 radius: 8
-                                color: current ? "#2f6fd6" : "#14171c"
+                                // Filled in and since changed: amber.
+                                readonly property bool off: sheet.filled.length > index
+                                    && (parseFloat(sheet.filled[index] || "0") || 0) !== (parseFloat(sheet.counts[index] || "0") || 0)
+                                color: current ? "#2f6fd6" : off ? "#5c4310" : "#14171c"
                                 border.color: current ? "#9cc0ff" : "transparent"
                                 onCurrentChanged: if (current) list.contentY = Math.max(0, Math.min(entry.y + y - list.height / 2 + height / 2, list.contentHeight - list.height))
                                 RowLayout {
@@ -390,9 +431,20 @@ Rectangle {
                     onClicked: sheet.visible = false
                 }
                 WidgetKey {
+                    objectName: "openingCountNew"
+                    visible: sheet.opening && sheet.filled.length > 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: sheet.matchesLast ? 110 : -1   // room for the long green one
+                    Layout.preferredHeight: 60
+                    text: qsTr("Count new")
+                    fontScale: 0.3
+                    onClicked: sheet.countNew()
+                }
+                WidgetKey {
                     objectName: "openingSkip"
                     visible: sheet.opening && sheet.canSkip
                     Layout.fillWidth: true
+                    Layout.preferredWidth: sheet.matchesLast ? 110 : -1   // room for the long green one
                     Layout.preferredHeight: 60
                     text: qsTr("Not now")
                     fontScale: 0.3
@@ -403,6 +455,7 @@ Rectangle {
                     objectName: "countOpenDrawer"
                     visible: !sheet.bank
                     Layout.fillWidth: true
+                    Layout.preferredWidth: sheet.matchesLast ? 110 : -1   // room for the long green one
                     Layout.preferredHeight: 60
                     text: qsTr("Open Drawer")
                     fontScale: 0.3
@@ -412,6 +465,7 @@ Rectangle {
                     objectName: "openingSignOut"
                     visible: sheet.opening
                     Layout.fillWidth: true
+                    Layout.preferredWidth: sheet.matchesLast ? 110 : -1   // room for the long green one
                     Layout.preferredHeight: 60
                     text: qsTr("Sign out")
                     fontScale: 0.3
@@ -431,8 +485,9 @@ Rectangle {
                 WidgetKey {
                     objectName: "countDone"
                     Layout.fillWidth: true
+                    Layout.preferredWidth: sheet.matchesLast ? 330 : -1
                     Layout.preferredHeight: 60
-                    text: sheet.opening ? qsTr("Start the day") : sheet.bank ? qsTr("Check Out") : qsTr("Close drawer")
+                    text: sheet.matchesLast ? qsTr("I checked it. It matches.") : sheet.opening ? qsTr("Start the day") : sheet.bank ? qsTr("Check Out") : qsTr("Close drawer")
                     fontScale: 0.3
                     baseColor: "#1f6b40"
                     onClicked: sheet.done()

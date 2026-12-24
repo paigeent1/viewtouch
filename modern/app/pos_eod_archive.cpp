@@ -160,6 +160,16 @@ CoverSheet PosService::coverSheet() const
                 {"Coupons (mfr)", money(mfr)},        {"BH Coupons", money(bh)},
                 {"GCards Redeemed", money(gcRedeemed)}, {"GCards Sold", money(gcSold)},
                 {"Over/Short", (overShort.cents() > 0 ? "+" : "") + money(overShort)}};
+    // The day's first opening count here that had a last count to check against: taken as it was, or not.
+    for (const DrawerSession &d : s_->drawers) {
+        if (d.openHow.empty())
+            continue;
+        const Money off = d.startingCash + d.changeFund - d.leftTill - d.leftChange;
+        c.openingCount = initialsOf(d.openedBy) + "  "
+                         + (d.openHow == "accepted" ? tr("accepted") : d.openHow == "changed" ? tr("changed") : tr("counted new")).toStdString()
+                         + (off.cents() != 0 ? (off.cents() > 0 ? " +" : " ") + money(off) : std::string());
+        break;
+    }
     if (const Employee *u = user())
         c.closedBy = initialsOf(u->name) + "  " + clock(now());
 
@@ -264,7 +274,7 @@ CoverSheet PosService::coverSheet() const
     for (const char *w : {QT_TR_NOOP("Daily Sales Reconciliation"), QT_TR_NOOP("Weather"), QT_TR_NOOP("Deliveries"), QT_TR_NOOP("Vendor"), QT_TR_NOOP("Invoice #"), QT_TR_NOOP("Amount"), QT_TR_NOOP("Paid"),
                           QT_TR_NOOP("Tax-exempt sales"), QT_TR_NOOP("Customer"), QT_TR_NOOP("Check #"), QT_TR_NOOP("Sales on account"), QT_TR_NOOP("Account"), QT_TR_NOOP("None to report"),
                           QT_TR_NOOP("DAY TOTALS"), QT_TR_NOOP("Customers"), QT_TR_NOOP("Credit Cards"), QT_TR_NOOP("Cash Deposit"), QT_TR_NOOP("Coupons (mfr)"), QT_TR_NOOP("BH Coupons"),
-                          QT_TR_NOOP("GCards Redeemed"), QT_TR_NOOP("GCards Sold"), QT_TR_NOOP("Over/Short"), QT_TR_NOOP("Closed by"), QT_TR_NOOP("SEPARATE DEPOSITS"),
+                          QT_TR_NOOP("GCards Redeemed"), QT_TR_NOOP("GCards Sold"), QT_TR_NOOP("Over/Short"), QT_TR_NOOP("Closed by"), QT_TR_NOOP("Opening count"), QT_TR_NOOP("SEPARATE DEPOSITS"),
                           QT_TR_NOOP("(not in the Cash Deposit)"), QT_TR_NOOP("Total"), QT_TR_NOOP("EMPLOYEE SALES"), QT_TR_NOOP("Humidity / TDS (morning):"), QT_TR_NOOP("Not entered")})
         c.words[w] = tr(w).toStdString();
     return c;

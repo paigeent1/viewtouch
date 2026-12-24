@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-24 17:01 ET — Bob (Claude) — Opening count filled in from last night's, checked and accepted; larger type on the slip left for the next shift
+- **What:** Closing a register's drawer bill by bill keeps what's left (the till and the change fund) until that drawer is opened again. The opening count comes up filled in with it, naming who counted and when: 'I checked it. It matches.' opens the drawer; a line that's off is touched and typed over (the button is then Start the day); Count new empties it. The opening slip says the last count, who accepted or changed it, and how much it's short or over; the End of Day cover sheet has an Opening count line. Nothing to go by (the first day, a blind count, a total typed in): counted as before. The Left for next shift slip prints its bills, coins and totals in large type. vt-wipe-transactions clears the kept count. Spanish, French and Portuguese done. Server: changed. Tablet app: changed.
+- **Why:** Owner 2026-12-24: larger type on the slip; the next cashier verifies against it and accepts last night's count to open the drawer (chose: filled in, check, then accept).
+- **Files:** (none)
+- **Next person must know:** At the store: the first morning after the wipe is a full count; the second is filled in. Check the slip's type on the receipt printer.
+
 ### 2026-12-24 12:06 ET — Bob (Claude) — Contest: the phone is checked against the customers first; entries per person is a setting
 - **What:** The guest screen asks the phone (or email) before the name and looks it up among the store's customers (dashes and a leading 1 don't matter): on file, it says Welcome back with their first name and doesn't ask the name (nor the email when it's on file); not on file, it asks the name and saves a new customer. Someone out of entries is told at the phone. Contests has Entries per person: 1 = once (as before), more, or 0 = no limit; still one with each sale. The guest screen's small print says the number by itself. Spanish, French and Portuguese done. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-24: check the phone number against the customer list, phone first and skip the name if known; multiple entries should be an option in setup.

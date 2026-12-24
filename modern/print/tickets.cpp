@@ -560,6 +560,8 @@ Document reportTicket(const Report &report, const TicketContext &ctx)
         d.center(ctx.tr(report.subtitle));
     d.text(ctx.dateTime(ctx.now), Document::Align::Center);
     d.rule();
+    // The slip left in the drawer for the opener: its amounts in large type (owner 2026-12-24).
+    const bool large = report.id == "next-shift";
     for (const ReportRow &r : report.rows) {
         if (r.cells.empty())
             continue;
@@ -580,7 +582,15 @@ Document reportTicket(const Report &report, const TicketContext &ctx)
                 const std::size_t w = displayWidth(c);
                 right += (w < 9 ? std::string(9 - w, ' ') : " ") + c;
             }
-            d.columns(ctx.tr(r.cells.front()), right, r.kind == ReportRow::Kind::Total);
+            const std::string what = ctx.tr(r.cells.front());
+            const bool total = r.kind == ReportRow::Kind::Total;
+            if (large && (total || what.starts_with(' '))) {
+                if (total)
+                    d.blank();
+                d.columns(what.substr(what.find_first_not_of(' ')), right.substr(right.find_first_not_of(' ')), total, true);
+            } else {
+                d.columns(what, right, total);
+            }
             break;
         }
         }

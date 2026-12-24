@@ -10537,4 +10537,22 @@ TEST_CASE("UI: opening count: Start the day with nothing counted goes to the til
     const auto &d = s.pos.shared()->drawers.back();
     CHECK(d.startingCash.cents() == 10000);
     CHECK(d.changeFund.cents() == 20000);
+
+    // Closed that night; in the morning it's filled in: one line fixed, put back, then accepted (owner 2026-12-24).
+    REQUIRE(s.pos.countDrawerPieces(0, {0, 0, 5}, QVariantList{2}, 0, false, -1, 0));
+    REQUIRE(s.pos.endOfDay());
+    REQUIRE(QTest::qWaitFor([&] { return sheet->isVisible(); }, 3000));
+    QTest::qWait(100);
+    CHECK(sheet->property("matchesLast").toBool());
+    tap(u"countRow-2000"_s);
+    tap(u"countKey-4"_s);   // replaces the 5
+    CHECK_FALSE(sheet->property("matchesLast").toBool());
+    tap(u"countRow-2000"_s);
+    tap(u"countKey-⌫"_s);
+    tap(u"countKey-5"_s);
+    CHECK(sheet->property("matchesLast").toBool());
+    s.shot("opening-accept");
+    tap(u"countDone"_s);
+    REQUIRE(QTest::qWaitFor([&] { return s.pos.drawerInfo()[u"open"_s].toBool(); }, 2000));
+    CHECK(s.pos.shared()->drawers.back().openHow == "accepted");
 }

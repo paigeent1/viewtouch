@@ -19,7 +19,7 @@ Item {
     function begin() {
         if (ask === "bank")
             counter.startOpening(info.name ?? "", info.denominations ?? [], info.tillCents ?? 0,
-                                 info.changeCents ?? 0, info.manager ?? false)
+                                 info.changeCents ?? 0, info.manager ?? false, info.last ?? null)
         else
             counter.visible = false
     }

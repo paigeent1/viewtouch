@@ -447,7 +447,7 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
                                                  a.size() > 5 ? a.value(5).toLongLong() : -1,
                                                  a.size() > 6 ? a.value(6).toLongLong() : 0)); }},
         {u"startDay"_s, [](PosService &p, const QVariantList &a) {
-             return QVariant(p.startDay(a.value(0).toList(), a.value(1).toList(), a.value(2).toLongLong())); }},
+             return QVariant(p.startDay(a.value(0).toList(), a.value(1).toList(), a.value(2).toLongLong(), a.value(3).toBool())); }},
         {u"skipOpening"_s, [](PosService &p, const QVariantList &) { return QVariant(p.skipOpening()); }},
         {u"endOfDay"_s, [](PosService &p, const QVariantList &) { return QVariant(p.endOfDay()); }},
         {u"xReport"_s, [](PosService &p, const QVariantList &) { return QVariant(p.xReport()); }},

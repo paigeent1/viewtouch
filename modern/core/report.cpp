@@ -1608,6 +1608,15 @@ Report openingReport(const DrawerSession &d, const ReportContext &ctx)
     if (d.changeFund.cents() > 0 || !d.changePieces.empty() || ctx.settings.openingChangeCents > 0)
         part("Change fund (under the drawer)", d.changeFund, ctx.settings.openingChangeCents, d.changePieces);
     r.total({"Total bank", ctx.money(d.startingCash + d.changeFund)});
+    // Against the last count here: who took it as it was, or what's off (owner 2026-12-24).
+    if (!d.openHow.empty()) {
+        r.line({"Last count, by " + d.leftBy, ctx.money(d.leftTill + d.leftChange)});
+        const Money off = d.startingCash + d.changeFund - d.leftTill - d.leftChange;
+        if (off.cents() != 0)
+            r.total({off.cents() < 0 ? "Short of the last count" : "Over the last count", ctx.money(off)});
+        r.line({(d.openHow == "accepted" ? "Checked and accepted by " : d.openHow == "changed" ? "Last count changed by " : "Counted new by ")
+                    + d.openedBy, ""});
+    }
     r.line({"", ""});
     r.line({"Signed: ____________________", ""});
     return r;

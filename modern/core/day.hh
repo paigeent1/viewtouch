@@ -90,6 +90,13 @@ struct DrawerSession {
     Money cardDiffBefore;
     Money cardDiffShift() const { return cardTerminal - cardsRung - cardDiffBefore; }
     bool blind = false;
+    // The opening count against the last count here (owner 2026-12-24: accept last night's count in the morning):
+    // "accepted" (filled in from it, nothing changed), "changed" (filled in, a line fixed), "counted" (counted
+    // new); empty: there was no last count. Who left it, and how much.
+    std::string openHow;
+    std::string leftBy;
+    Money leftTill;
+    Money leftChange;
     std::vector<CashMovement> movements;
     std::int64_t nextMovementId = 1;
 

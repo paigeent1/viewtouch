@@ -4,6 +4,8 @@
 #include "qt_catch.hh"
 #include "core/report.hh"
 #include "app/pos_json.hh"
+#include "print/document.hh"
+#include "print/tickets.hh"
 #include "core/customer_sync.hh"
 
 #include <algorithm>
@@ -151,6 +153,100 @@ TEST_CASE("Closing count: the till left in the drawer plus the deposit taken out
             all += c + "|";
     CHECK(all.find("Till left in the drawer|$100.00|") != std::string::npos);
     CHECK(all.find("Total left|") != std::string::npos);
+}
+
+TEST_CASE("Opening count: filled in from last night's, accepted, changed or counted new", "[opening]")
+{
+    PosService pos(openingData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    CHECK_FALSE(pos.openingInfo().contains(u"last"_s));   // the first ever: nothing to go by
+    const auto night = [&](const QVariantList &till, const QVariantList &change) {
+        REQUIRE(pos.countDrawerPieces(0, till, change, 0, false, -1, 2500));
+        REQUIRE(pos.endOfDay());
+        return pos.openingInfo().value(u"last"_s).toMap();
+    };
+    const auto text = [&](const core::DrawerSession &d) {
+        const core::ReportContext ctx{pos.shared()->settings, "Today", [](std::int64_t) { return std::string("8:04 AM"); }};
+        std::string all;
+        for (const auto &row : core::openingReport(d, ctx).rows)
+            for (const auto &c : row.cells)
+                all += c + "|";
+        return all;
+    };
+    REQUIRE(pos.startDay(kTill, kChange));
+    CHECK(pos.shared()->openDrawerFor("Terminal")->openHow.empty());
+    CHECK(pos.coverSheet().openingCount.empty());
+
+    // Last night's: the till left (not the deposit) and the change fund, kept over End of Day and a restart.
+    QVariantMap last = night(kTill, kChange);
+    CHECK(last.value(u"till"_s).toList() == QVariantList{0, 0, 2, 4, 4, 0, 0, 0, 0, 0});
+    CHECK(last.value(u"change"_s).toList() == QVariantList{0, 0, 0, 0, 0, 100, 200, 500, 0, 0});
+    CHECK_FALSE(last.value(u"by"_s).toString().isEmpty());
+    CHECK(app::settingsFromJson(app::toJson(pos.shared()->settings)).leftTills == pos.shared()->settings.leftTills);
+
+    // Checked and accepted as it was.
+    REQUIRE(pos.startDay(kTill, kChange, 0, true));
+    {
+        const core::DrawerSession d = *pos.shared()->openDrawerFor("Terminal");
+        CHECK(d.openHow == "accepted");
+        CHECK(d.leftTill.cents() == 10000);
+        CHECK(d.leftChange.cents() == 20000);
+        CHECK(text(d).find("Checked and accepted by") != std::string::npos);
+        CHECK(text(d).find("last count|") == std::string::npos);
+        CHECK(app::drawerFromJson(app::toJson(d)) == d);
+        CHECK(pos.coverSheet().openingCount.ends_with("accepted"));
+        CHECK(pos.shared()->settings.leftTills.empty());   // used
+    }
+
+    // The next morning a $5 is missing: that line fixed.
+    last = night(kTill, kChange);
+    REQUIRE(pos.startDay({0, 0, 2, 4, 3}, kChange, 0, true));
+    {
+        const core::DrawerSession &d = *pos.shared()->openDrawerFor("Terminal");
+        CHECK(d.openHow == "changed");
+        CHECK(d.startingCash.cents() == 9500);
+        CHECK(text(d).find("Short of the last count|") != std::string::npos);
+        CHECK(pos.coverSheet().openingCount.find("changed") != std::string::npos);
+        CHECK(pos.coverSheet().openingCount.find("5.00") != std::string::npos);
+    }
+
+    // Counted new, all by hand: still compared.
+    last = night(kTill, kChange);
+    REQUIRE(pos.startDay(kTill, kChange));
+    CHECK(pos.shared()->openDrawerFor("Terminal")->openHow == "counted");
+
+    // A shift count carries the drawer on: no opening count is waiting from it.
+    REQUIRE(pos.countDrawerPieces(0, kTill, kChange, 0, true));
+    CHECK(pos.shared()->settings.leftTills.empty());
+}
+
+TEST_CASE("Left for next shift: its amounts print in large type", "[opening][print]")
+{
+    core::PosSettings settings;
+    core::DrawerSession d;
+    d.name = "Register drawer";
+    d.closedBy = "Mill";
+    d.closedAt = 1;
+    d.counted = Money::fromCents(12500);
+    d.countedDeposit = Money::fromCents(2500);
+    d.countedPieces = {{2000, 2}, {1000, 4}, {500, 4}};
+    d.changeFund = d.changeCounted = Money::fromCents(20000);
+    d.changeCountedPieces = {{100, 100}, {25, 200}, {10, 500}};
+    const core::ReportContext ctx{settings, "Today", [](std::int64_t) { return std::string("7:04 PM"); }};
+    print::TicketContext t{settings};
+    t.dateTime = [](std::int64_t) { return std::string("Thu 7:04 PM"); };
+    const print::Document doc = print::reportTicket(core::nextShiftSlip(d, ctx), t);
+    int large = 0;
+    for (const auto &l : doc.lines)
+        large += l.kind == print::Document::Kind::Columns && l.big;
+    CHECK(large == 9);   // three totals, six lines of bills and coins
+    const std::string text = print::renderText(doc, 42);
+    CHECK(text.find("100 x $1.00") != std::string::npos);
+    CHECK(text.find("$300.00") != std::string::npos);
+    INFO(text);
+    // Another report's: as before.
+    for (const auto &l : print::reportTicket(core::openingReport(d, ctx), t).lines)
+        CHECK_FALSE((l.kind == print::Document::Kind::Columns && l.big));
 }
 
 TEST_CASE("Open the store: a tablet waits for the register's drawer")

@@ -841,6 +841,9 @@ DrawerSession &PosService::startTerminalDrawer(Money till, Money change, const s
     d.openedBy = user() ? user()->name : std::string();
     d.startingCash = till;
     d.changeFund = change;
+    // Open: what the last count left here has been used.
+    if (std::erase_if(s_->settings.leftTills, [&](const PosSettings::LeftTill &t) { return t.terminal == d.terminal; }) > 0)
+        s_->saveSettings();
     s_->drawers.push_back(d);
     DrawerSession &added = s_->drawers.back();
     if (s_->sink)
@@ -913,6 +916,33 @@ QVariantMap PosService::openingBankInfo() const
         for (std::int64_t cents : s_->settings.cashDenominations)
             pieces.append(QVariantMap{{u"cents"_s, qint64(cents)}, {u"text"_s, format(Money::fromCents(cents))}});
         out[u"denominations"_s] = pieces;
+        // The last count here (last night's), to fill it in with: checked against the drawer, a line fixed if it's
+        // off (owner 2026-12-24). Left out when it can't be shown whole in today's bills and coins.
+        for (const PosSettings::LeftTill &t : s_->settings.leftTills) {
+            if (t.terminal != terminal_.toStdString())
+                continue;
+            const auto worth = [&](const Pieces &p, QVariantList &counts) {
+                std::int64_t sum = 0, all = 0;
+                for (std::int64_t cents : s_->settings.cashDenominations) {
+                    int n = 0;
+                    for (const auto &[c, k] : p)
+                        n += c == cents ? k : 0;
+                    counts.append(n);
+                    sum += cents * n;
+                }
+                for (const auto &[c, k] : p)
+                    all += c * k;
+                return sum == all;
+            };
+            QVariantList till, change;
+            if (!worth(t.till, till) || !worth(t.change, change))
+                break;
+            const QDateTime at = QDateTime::fromMSecsSinceEpoch(t.at);
+            out[u"last"_s] = QVariantMap{{u"by"_s, qs(t.by)}, {u"at"_s, qint64(t.at)},
+                                         {u"when"_s, i18n::locale().toString(at.date(), u"ddd M/d"_s) + u' ' + clockText(t.at)},
+                                         {u"till"_s, till}, {u"change"_s, change}, {u"otherCents"_s, qint64(t.other.cents())}};
+            break;
+        }
     } else {
         // A tablet or another screen without a drawer: it waits for a register (one with a drawer).
         bool registers = false;
@@ -931,7 +961,7 @@ QVariantMap PosService::openingBankInfo() const
     return out;
 }
 
-bool PosService::startDay(const QVariantList &till, const QVariantList &change, qint64 otherCents)
+bool PosService::startDay(const QVariantList &till, const QVariantList &change, qint64 otherCents, bool filledIn)
 {
     if (otherCents < 0 || otherCents > 10'000'000)
         return fail(tr("That count doesn't look right."));
@@ -948,7 +978,24 @@ bool PosService::startDay(const QVariantList &till, const QVariantList &change, 
     const auto c = piecesOf(change);
     if (!t || !c)
         return fail(tr("That count doesn't look right."));
+    std::optional<PosSettings::LeftTill> last;   // (opening the drawer lets go of it)
+    if (const auto it = std::ranges::find(s_->settings.leftTills, terminal_.toStdString(), &PosSettings::LeftTill::terminal);
+        it != s_->settings.leftTills.end())
+        last = *it;
     DrawerSession &d = startTerminalDrawer(Money::fromCents(t->second + otherCents), Money::fromCents(c->second));
+    if (last) {
+        const auto sum = [](const Pieces &p) {
+            std::int64_t cents = 0;
+            for (const auto &[worth, n] : p)
+                cents += worth * n;
+            return Money::fromCents(cents);
+        };
+        const bool same = t->first == last->till && c->first == last->change && otherCents == last->other.cents();
+        d.openHow = !filledIn ? "counted" : same ? "accepted" : "changed";
+        d.leftBy = last->by;
+        d.leftTill = sum(last->till) + last->other;
+        d.leftChange = sum(last->change);
+    }
     d.tillOther = Money::fromCents(otherCents);
     d.tillPieces = t->first;
     d.changePieces = c->first;
@@ -1196,6 +1243,18 @@ bool PosService::closeDrawer(DrawerSession &d)
     emit entryChanged();
     if (s_->sink)
         s_->sink->saveDrawer(d);
+    // What it leaves for the next opening count, when it was counted bill by bill (and a slip says so).
+    if (!d.terminal.empty() && d.employeeId.empty()) {
+        std::erase_if(s_->settings.leftTills, [&](const PosSettings::LeftTill &t) { return t.terminal == d.terminal; });
+        std::int64_t till = d.countedOther.cents(), change = 0;
+        for (const auto &[worth, n] : d.countedPieces)
+            till += worth * n;
+        for (const auto &[worth, n] : d.changeCountedPieces)
+            change += worth * n;
+        if (!d.blind && till > 0 && till == (d.counted - d.countedDeposit).cents() && change == d.changeCounted.cents())
+            s_->settings.leftTills.push_back({d.terminal, d.closedBy, d.closedAt, d.countedPieces, d.countedOther, d.changeCountedPieces});
+        s_->saveSettings();
+    }
     const Money diff = d.overShort();
     if (s_->printer) {
         s_->printer->printReport(s_->settings, drawerReport({d}, s_->closedToday, reportContext(tr("Drawer count"))),

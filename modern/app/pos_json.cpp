@@ -960,6 +960,8 @@ QJsonObject toJson(const DrawerSession &d)
             {u"countedDeposit"_s, qint64(d.countedDeposit.cents())},
             {u"cardTerminalEntered"_s, d.cardTerminalEntered}, {u"cardTerminal"_s, qint64(d.cardTerminal.cents())},
             {u"cardsRung"_s, qint64(d.cardsRung.cents())}, {u"cardDiffBefore"_s, qint64(d.cardDiffBefore.cents())},
+            {u"openHow"_s, qs(d.openHow)}, {u"leftBy"_s, qs(d.leftBy)},
+            {u"leftTill"_s, qint64(d.leftTill.cents())}, {u"leftChange"_s, qint64(d.leftChange.cents())},
             {u"blind"_s, d.blind}};
 }
 
@@ -999,6 +1001,10 @@ DrawerSession drawerFromJson(const QJsonObject &o)
     d.cardsRung = money(o.value(u"cardsRung"));
     d.cardDiffBefore = money(o.value(u"cardDiffBefore"));
     d.blind = o.value(u"blind").toBool();
+    d.openHow = ss(o.value(u"openHow").toString());
+    d.leftBy = ss(o.value(u"leftBy").toString());
+    d.leftTill = money(o.value(u"leftTill"));
+    d.leftChange = money(o.value(u"leftChange"));
     return d;
 }
 
@@ -1597,6 +1603,14 @@ QJsonObject toJson(const PosSettings &s)
                  o.insert(qs(id), sec);
              return o;
          }()},
+        {u"leftTills"_s, [&] {
+             QJsonArray a;
+             for (const PosSettings::LeftTill &t : s.leftTills)
+                 a.append(QJsonObject{{u"terminal"_s, qs(t.terminal)}, {u"by"_s, qs(t.by)}, {u"at"_s, qint64(t.at)},
+                                      {u"till"_s, piecesJson(t.till)}, {u"other"_s, qint64(t.other.cents())},
+                                      {u"change"_s, piecesJson(t.change)}});
+             return a;
+         }()},
         {u"checklistTicks"_s, [&] {
              QJsonArray a;
              for (const PosSettings::ChecklistTick &t : s.checklistTicks)
@@ -2050,6 +2064,17 @@ PosSettings settingsFromJson(const QJsonObject &o)
     const QJsonObject prep = o.value(u"prepSeconds").toObject();
     for (auto it = prep.begin(); it != prep.end(); ++it)
         s.prepSeconds[ss(it.key())] = it.value().toInt();
+    for (const QJsonValue &v : o.value(u"leftTills").toArray()) {
+        const QJsonObject x = v.toObject();
+        PosSettings::LeftTill t;
+        t.terminal = ss(x.value(u"terminal").toString());
+        t.by = ss(x.value(u"by").toString());
+        t.at = i64(x.value(u"at"));
+        t.till = piecesFrom(x.value(u"till"));
+        t.other = money(x.value(u"other"));
+        t.change = piecesFrom(x.value(u"change"));
+        s.leftTills.push_back(std::move(t));
+    }
     for (const QJsonValue &v : o.value(u"checklistTicks").toArray()) {
         const QJsonObject x = v.toObject();
         s.checklistTicks.push_back({ss(x.value(u"list").toString()), ss(x.value(u"task").toString()),

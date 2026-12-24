@@ -21,6 +21,7 @@ struct CoverSheet {
     // GCards Sold, Over/Short.
     std::vector<std::pair<std::string, std::string>> totals;
     std::string closedBy;   // KP  5:07 PM
+    std::string openingCount;   // MR  accepted; MR  changed -$5.00 (empty: no last count to check against)
 
     struct Row {
         std::vector<std::string> cells;
