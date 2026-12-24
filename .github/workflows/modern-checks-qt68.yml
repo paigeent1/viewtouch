@@ -1,0 +1,59 @@
+# The same build and tests on Debian's own Qt 6.8: what a Pi goes back to with
+# `vt-qt612 off`, and the oldest Qt ViewTouch builds on. Run by hand only (Actions
+# -> Run workflow); the stores run Qt 6.12, which modern-checks.yml tests.
+name: Modern checks (Debian's Qt 6.8)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: modern-checks-qt68-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test (Debian 13, Qt 6.8)
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 60
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            ca-certificates git python3 g++ cmake ninja-build \
+            qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libgl-dev libssl-dev \
+            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
+            qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtquick-dialogs \
+            qml6-module-qtquick-window qml6-module-qtqml-workerscript qml6-module-qttest \
+            libqt6sql6-sqlite qt6-qpa-plugins fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji poppler-utils
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # every commit: the build number and version history come from them
+
+      - name: Build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          cmake -S modern -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: timeout 2400 ./build/tests/vtm_tests
+
+      - name: Label utility (no window)
+        if: ${{ !cancelled() }}   # also when Tests has its known failures (modern/tools/ci/main.fails)
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends python3-pil python3-reportlab fontconfig
+          python3 modern/tools/test_vt_label_utility_quick.py
+
+      - name: Translations
+        run: |
+          for lang in es fr pt zh; do
+            python3 modern/tools/i18n.py check "$lang"
+          done

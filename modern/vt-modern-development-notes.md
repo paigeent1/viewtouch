@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 20:06 ET — Bob (Claude) — GitHub checks run on Qt 6.12, as the stores do
+- **What:** modern-checks.yml (pull requests, main, by hand) builds and tests on the official Qt in tools/qt-version (6.12), with the label utility and translation checks. modern-checks-qt612.yml is gone; modern-checks-qt68.yml is the same on Debian's Qt 6.8, by hand only. Server: no change. Tablet app: no change.
+- **Why:** Kevin: the stores are on Qt 6.12, and the checks still tested 6.8. Run on both for the billboard fix: the same 28 known failures, so main.fails holds for either.
+- **Files:** `.github/workflows/modern-checks-qt612.yml`, `.github/workflows/modern-checks-qt68.yml`, `.github/workflows/modern-checks.yml`, `modern/docs/QT612_MOVE.md`
+- **Next person must know:** Before anyone uses vt-qt612 off, run modern-checks-qt68.yml.
+
 ### 2026-12-23 19:42 ET — Bob (Claude) — Billboard fit test: the reserved strip set after layout
 - **What:** test_billboard.cpp only: the content is moved 80 px down right before measuring. Server: no change. Tablet app: no change.
 - **Why:** The window laid itself out again and put the content back at 0, so the test wasn't testing the strip.

@@ -4,8 +4,8 @@ Owner decision 2026-11-13: the fork moves to the official Qt 6.12 (as official V
 2026-11-02, commit 4f08fd8) **before BHDAN goes live**, so it can keep taking official fixes.
 
 Phase 1 (done on branch `helper/qt612`): the fork builds and passes its tests on Qt 6.12 on GitHub
-(`modern-checks-qt612.yml`), and the tablet APKs (arm64-v8a, armeabi-v7a) build on Qt 6.12
-(`modern-android.yml`). The code still builds on Qt 6.8 (`modern-checks.yml`), so the Pis keep working
+(`modern-checks.yml`), and the tablet APKs (arm64-v8a, armeabi-v7a) build on Qt 6.12
+(`modern-android.yml`). The code still builds on Qt 6.8 (`modern-checks-qt68.yml`, run by hand since 2026-12-23), so the Pis keep working
 until each one is moved.
 
 This page is the plan for the Pi step. **Nothing here has been done on a Pi yet.** The scripts for it are

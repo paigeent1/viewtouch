@@ -1,6 +1,8 @@
-# Builds the modern ViewTouch and runs all its tests on every pull request
-# and every push to main, on Debian 13: the Qt (6.8) the Raspberry Pi store
-# computers run. No secrets: it works for pull requests from forks.
+# Builds the modern ViewTouch and runs all its tests on every pull request and
+# every push to main, on Debian 13 with the Qt the store's Pis and tablets run:
+# the official Qt in modern/tools/qt-version (6.12), from download.qt.io via
+# tools/get-qt.sh. No secrets: it works for pull requests from forks.
+# Debian's own Qt 6.8 (vt-qt612 off, a Pi's way back): modern-checks-qt68.yml, by hand.
 name: Modern checks
 
 on:
@@ -18,31 +20,47 @@ permissions:
 
 jobs:
   test:
-    name: Build and test (Debian 13, Qt 6.8)
+    name: Build and test (Debian 13, official Qt)
     runs-on: ubuntu-24.04
     container: debian:trixie
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
-      - name: Install build tools
+      - name: Git
         run: |
           apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            ca-certificates git python3 g++ cmake ninja-build \
-            qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools libgl-dev libssl-dev \
-            qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-templates \
-            qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtquick-dialogs \
-            qml6-module-qtquick-window qml6-module-qtqml-workerscript qml6-module-qttest \
-            libqt6sql6-sqlite qt6-qpa-plugins fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji poppler-utils
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates git
 
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # every commit: the build number and version history come from them
+          fetch-depth: 0
+
+      - name: Build tools and libraries
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            g++ cmake ninja-build file curl ca-certificates python3 7zip libgl-dev libegl-dev \
+            libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1 libfreetype6 libdbus-1-3 libglib2.0-0t64 libwayland-client0 \
+            libwayland-cursor0 libwayland-egl1 libx11-xcb1 libxcb-cursor0 libxcb-glx0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 libxcb-xkb1 \
+            libdrm2 libgbm1 libgssapi-krb5-2 libbrotli1 libzstd1 libopengl0 libsm6 libice6 libssl-dev libpulse0 \
+            fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji poppler-utils
+
+      - name: Qt (cached)
+        uses: actions/cache@v4
+        with:
+          path: /opt/qt
+          key: qt-${{ hashFiles('modern/tools/qt-version', 'modern/tools/get-qt.sh') }}-debian13-x64
+
+      - name: Qt
+        run: sh modern/tools/get-qt.sh
 
       - name: Build
+        shell: bash
         run: |
+          set -o pipefail   # a failed build fails this step (tee alone hid it)
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          cmake -S modern -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build
+          cmake -S modern -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="/opt/qt/$(cat modern/tools/qt-version)"
+          cmake --build build 2>&1 | tee build.log
+          grep -E "warning:.*deprecated" build.log | sort | uniq -c | sort -rn | head -40 || true
 
       - name: Tests
         env:
