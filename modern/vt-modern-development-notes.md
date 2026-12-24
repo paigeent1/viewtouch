@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-24 08:12 ET — Bob (Claude) — Spanish reviewed by a second reader: 144 wordings corrected
+- **What:** i18n/es.json: 81 of the new phrases and 63 older ones corrected by a separate Spanish review (one word per thing: recibo, escaner; button and menu names in sentences match the buttons; usted throughout; 'No vender' on the ID check). fr/pt: the ID check's refuse button, and a customer needs a first OR last name. Delivery board: 'off duty' is its own phrase, so a billboard or customer display that's off no longer says off duty in es/fr/pt/zh. Server: changed (texts). Tablet app: changed (texts).
+- **Why:** Kevin doesn't speak Spanish and asked for a Spanish helper to check the translations.
+- **Files:** `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/ui/qml/WidgetDeliveryBoard.qml`
+- **Next person must know:** Still for a fluent person: ID check screens and the privacy notice; VOID vs ANULADO; local words for rolling papers, buydown, single.
+
 ### 2026-12-23 20:45 ET — Bob (Claude) — Spanish, French and Portuguese translations finished; GitHub checks them every run
 - **What:** i18n/es.json +1,119, fr.json and pt.json +1,497 phrases (ID checks, retail register, billboards, gift cards, Site Setup, ILSA history, system discounts...): i18n.py check finds nothing missing in the three. Checks workflows: the Translations step runs even when Tests has its known failures, and fails on a missing es/fr/pt phrase; Chinese is only counted. Server: changed (texts). Tablet app: changed (texts).
 - **Why:** Kevin asked for them; the step had been skipped on every run because Tests always ends with its 28 known failures.
