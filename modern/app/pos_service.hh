@@ -7,6 +7,7 @@
 #include "core/cover_sheet.hh"
 #include "core/check.hh"
 #include "core/id_card.hh"
+#include "core/contest.hh"
 #include "core/customer.hh"
 #include "core/day.hh"
 #include "core/employee.hh"
@@ -90,6 +91,9 @@ public:
     virtual void saveRetailDraft(const core::recv::Receipt &) {}
     virtual void deleteRetailDraft(std::int64_t id) { Q_UNUSED(id) }
     virtual void saveVendorItem(const core::recv::VendorItem &) {}
+    // Contests on the guest screen (pos_contest.cpp): an entry, and the entries of a contest removed.
+    virtual void saveContestEntry(const core::ContestEntry &) {}
+    virtual void deleteContestEntry(std::int64_t id) { Q_UNUSED(id) }
     // The store's pictures (logo, buttons, backgrounds): name -> file bytes.
     virtual void saveImage(const std::string &name, const QByteArray &data) { Q_UNUSED(name) Q_UNUSED(data) }
     virtual void deleteImage(const std::string &name) { Q_UNUSED(name) }
@@ -252,6 +256,8 @@ struct PosData {
     std::vector<core::xfer::Transfer> transfers;  // the last 400 days and every open one, oldest first
     std::int64_t lastTransferId = 0;
     std::map<std::string, double> retailStock;    // retail item id -> on hand (items counted or transferred)
+    std::vector<core::ContestEntry> contestEntries;    // entries of the contests in Store Settings, oldest first
+    std::int64_t lastContestEntryId = 0;
     std::vector<core::recv::Receipt> retailReceipts;   // retail invoices received, oldest first
     std::int64_t lastRetailReceiptId = 0;
     std::vector<core::recv::Receipt> retailDrafts;     // retail invoices not finished yet (nothing on hand)
@@ -426,6 +432,8 @@ public:
     // Retail receiving (pos_receiving.cpp): the invoices received (all of them: a duplicate invoice number is
     // refused), and each vendor's items by recv::keyOf (vendor, item or their item number); vendorItemsRevision
     // counts their changes (the lookups by item number are made again).
+    std::vector<core::ContestEntry> contestEntries;
+    std::int64_t lastContestEntryId = 0;
     std::vector<core::recv::Receipt> retailReceipts;
     std::int64_t lastRetailReceiptId = 0;
     // The invoices not finished yet (Unfinished: saved for later, or left as they were), and which terminal's
@@ -1283,6 +1291,12 @@ public:
     // The guest types their phone on the customer display: found or signed up.
     // privacyAccepted: the guest accepted the privacy notice on the customer display (kept on their record).
     bool customerJoin(const QString &phone, bool privacyAccepted = false);
+    // Contests on the guest screen (pos_contest.cpp). The guest screen's entry: `checkId` the sale it came with (0: the
+    // one the cashier offered with no sale); refused with why in customerPrompt().contestResult.
+    bool contestEnter(const QString &contestId, qint64 checkId, const QVariantMap &entry);
+    bool contestOffer();                        // the cashier: the running contest on this guest screen, no sale needed
+    bool contestPickWinner(const QString &contestId);   // a manager: the closest guess, or a name drawn; it ends
+    const core::PosSettings::Contest *runningContest() const;
     // The full privacy notice on this terminal's receipt printer (a customer asked).
     bool printPrivacyNotice();
     // The guest's email (typed on the customer display), kept with their rewards.
@@ -2831,6 +2845,17 @@ private:
     using Pieces = std::vector<std::pair<std::int64_t, int>>;
     // Counts in the order of the store's bills and coins -> {pieces, total cents}; nullopt: a bad count.
     std::optional<std::pair<Pieces, std::int64_t>> piecesOf(const QVariantList &counts) const;
+    // Contests (pos_contest.cpp).
+    bool contestRunning(const core::PosSettings::Contest &c) const;
+    bool contestQualifies(const core::PosSettings::Contest &c, const core::Check &check) const;
+    QVariantMap contestPrompt() const;
+    QVariantList contestFields() const;
+    QVariantMap contestRecord(const core::PosSettings::Contest &c) const;
+    bool saveContestRecord(int index, const QVariantMap &r);
+    void removeContestEntries(const std::string &contestId);
+    std::string contestOfferId_;       // offered with no sale (contestOffer), and when
+    std::int64_t contestOfferAt_ = 0;
+    QVariantMap contestResult_;        // the guest screen's last entry: {key, at, ok, text}
     std::string skippedOpening_;   // who went on without a bank here (until they sign out)
     bool startAsked_ = false;      // Start Drawer touched: the opening count, also after a count at close
     QString text_;

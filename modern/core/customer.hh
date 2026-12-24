@@ -44,6 +44,7 @@ struct CustomerRecord {
     std::vector<OrderLine> lastOrder;
     std::int64_t lastOrderAt = 0;
     std::int64_t privacyAcceptedAt = 0;   // accepted the privacy notice on the customer display (latest)
+    std::int64_t offersAt = 0;            // said yes to offers (a contest entry on the guest screen; latest); 0: never asked, or no
     Money spent;               // their totals, before tips
     std::int64_t lastVisit = 0;
 

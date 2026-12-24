@@ -1043,6 +1043,10 @@ public:
     Q_INVOKABLE void applyCoupon(const QString &code) { invoke(QStringLiteral("applyCoupon"), {code}); }
     Q_INVOKABLE void removeCoupon(const QString &id) { invoke(QStringLiteral("removeCoupon"), {id}); }
     Q_INVOKABLE void customerJoin(const QString &phone, bool privacyAccepted = false) { invoke(QStringLiteral("customerJoin"), {phone, privacyAccepted}); }
+    // Contests on the guest screen (pos_contest.cpp): entry {name, phone, email, guess, offers}.
+    Q_INVOKABLE void contestEnter(const QString &contestId, qint64 checkId, const QVariantMap &entry) { invoke(QStringLiteral("contestEnter"), {contestId, checkId, entry}); }
+    Q_INVOKABLE void contestOffer() { invoke(QStringLiteral("contestOffer")); }
+    Q_INVOKABLE void contestPickWinner(const QString &contestId) { invoke(QStringLiteral("contestPickWinner"), {contestId}); }
     Q_INVOKABLE void printPrivacyNotice() { invoke(QStringLiteral("printPrivacyNotice")); }
     Q_INVOKABLE void verifyAgeScan(const QString &raw) { invoke(QStringLiteral("verifyAgeScan"), {raw}); }
     Q_INVOKABLE void verifyAgeHand(const QString &mmddyyyy) { invoke(QStringLiteral("verifyAgeHand"), {mmddyyyy}); }

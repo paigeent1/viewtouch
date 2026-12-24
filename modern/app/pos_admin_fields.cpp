@@ -886,6 +886,8 @@ QVariantList PosService::adminFields(const QString &panel)
                  u"required"_s, true),
         };
     }
+    if (panel == u"contests")   // Store Settings > Contests (pos_contest.cpp)
+        return contestFields();
     if (panel == u"billboards")   // Store Settings > Billboards (pos_billboards.cpp)
         return billboardFields();
     if (panel == u"terminals") {

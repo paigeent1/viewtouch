@@ -89,6 +89,7 @@ KEPT = {
     "problems": "Store Check's problem log",
     "retail_stock": "retail items' on hand counts (--clear-stock)",
     "vendor_items": "vendors' item numbers and last costs",
+    "contest_entries": "contest entries from the guest screen (remove the contest to clear its own)",
     "transfers": "transfers between stores",
     "eod_archive": "the End of Day archive (never wiped)",
 }
