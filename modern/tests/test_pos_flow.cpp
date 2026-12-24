@@ -767,14 +767,15 @@ TEST_CASE("UI: a guest enters the contest on the customer display while the sale
     tap(u"contestStart"_s);
     type(u"412"_s);
     tap(u"contestNext"_s);
-    type(u"mary"_s);
+    if (named(window->contentItem(), u"guestPrivacy"_s))
+        tap(u"guestPrivacyAccept"_s);
+    type(u"20355"_s);
     // Paid and closed meanwhile: what they're typing stays.
     REQUIRE(s.pos.tender(u"cash"_s));
     REQUIRE(s.pos.closeCheck());
+    type(u"50101"_s);
     tap(u"contestNext"_s);
-    if (named(window->contentItem(), u"guestPrivacy"_s))
-        tap(u"guestPrivacyAccept"_s);
-    type(u"2035550101"_s);
+    type(u"mary"_s);   // not on file: their name
     tap(u"contestNext"_s);
     CHECK(s.pos.shared()->contestEntries.empty());
     tap(u"contestNext"_s);   // offers left unticked

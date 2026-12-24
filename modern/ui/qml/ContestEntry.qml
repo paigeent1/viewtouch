@@ -3,14 +3,14 @@ import QtQuick.Layouts
 
 // The guest screen's contest (Store Settings > Contests; app/pos_contest.cpp): asked beside the order when
 // something on the sale brings it up, or when the cashier offers it. A guest enters step by step: the question,
-// their guess, name, phone or email, and whether they want offers. Once they start, it stays up while the sale
+// their guess, phone or email, name (not asked when that's a customer on file), and whether they want offers. Once they start, it stays up while the sale
 // is paid and closed; the next guest's sale, No Thanks or a minute untouched takes it away.
 Rectangle {
     id: c
     objectName: "contestCard"
     property PosService pos
     property var contest: ({})      // customerPrompt.contest: {} when there's none to ask
-    property var result: ({})       // customerPrompt.contestResult: {at, key, ok, text}
+    property var result: ({})       // customerPrompt.contestResult: {at, key, ok, text}, or a lookup: {at, lookup, ok, text, first, hasEmail}
     property var checkId: 0         // the sale on this screen now (0: none)
     property bool ready: true       // may be asked now (not over the tip choices, or a receipt not answered yet)
     property real unit: 20
@@ -28,18 +28,21 @@ Rectangle {
     property string phone: ""
     property string email: ""
     property bool offers: false
+    property string first: ""       // on file: their first name (the name isn't asked)
+    property bool hasEmail: false   // ...and their email is on file too
     property bool waiting: false
     property string problem: ""
     property var answeredAt: 0
+    property var answeredLookup: 0
     readonly property bool asking: card === null && (contest.key ?? "") !== "" && contest.key !== dismissed
     readonly property var shown: card ?? contest
     readonly property bool busy: card !== null
     readonly property var steps: {
         const s = []
         if (shown.kind !== "drawing") s.push("guess")
-        s.push("name")
         if (shown.contact !== "email") s.push("phone")
-        if (shown.contact === "email" || shown.contact === "both") s.push("email")
+        if (shown.contact === "email" || (shown.contact === "both" && !hasEmail)) s.push("email")
+        if (first === "") s.push("name")
         s.push("offers")
         return s
     }
@@ -49,7 +52,7 @@ Rectangle {
 
     function reset() {
         card = null; step = ""; guess = ""; name = ""; phone = ""; email = ""
-        offers = false; agreed = false; waiting = false; problem = ""
+        offers = false; first = ""; hasEmail = false; agreed = false; waiting = false; problem = ""
     }
     function dismiss() { dismissed = shown.key ?? ""; reset() }
     function start() { const k = contest; reset(); card = k; step = steps[0]; idle.restart() }
@@ -69,16 +72,35 @@ Rectangle {
         : step === "email" ? /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) : true
     function next() {
         if (!stepOk || waiting) return
+        if (step === "phone" || step === "email") {   // a customer on file?
+            waiting = true
+            problem = ""
+            answeredAt = result.at ?? 0
+            answeredLookup = result.lookup ?? 0
+            pos.contestLookup(card.id, card.checkId, phone, step === "email" ? email : "")
+            return
+        }
         if (step !== "offers") { go(1); return }
         waiting = true
         problem = ""
         answeredAt = result.at ?? 0
-        pos.contestEnter(card.id, card.checkId, { key: card.key, guess: guess, name: name.trim(), phone: phone, email: email,
+        pos.contestEnter(card.id, card.checkId, { key: card.key, guess: guess, name: first === "" ? name.trim() : "", phone: phone, email: email,
                                                   offers: offers, privacy: agreed })
         idle.restart()
     }
     onResultChanged: {
-        if (!waiting || !result.at || result.at === answeredAt) return
+        if (!waiting || !result.at) return
+        if (step === "phone" || step === "email") {
+            if (!result.lookup || result.lookup === answeredLookup) return
+            waiting = false
+            if (!result.ok) { problem = result.text ?? ""; return }
+            // (Email after a phone that wasn't theirs on file: found by it now, maybe.)
+            hasEmail = step === "phone" && (result.hasEmail ?? false)
+            first = result.first ?? ""
+            go(1)
+            return
+        }
+        if (result.lookup || result.at === answeredAt) return
         waiting = false
         if (result.ok) { step = "done"; finished.restart() }
         else problem = result.text ?? ""
@@ -200,7 +222,8 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             text: c.step === "guess" ? (c.shown.question || qsTr("Your guess")) : c.step === "name" ? qsTr("Your name")
-                : c.step === "phone" ? qsTr("Your phone number") : c.step === "email" ? qsTr("Your email address") : qsTr("Almost done!")
+                : c.step === "phone" ? qsTr("Your phone number") : c.step === "email" ? qsTr("Your email address")
+                : c.first !== "" ? qsTr("Welcome back, %1!").arg(c.first) : qsTr("Almost done!")
             color: "white"
             font.pixelSize: c.unit * 1.5
             font.bold: true

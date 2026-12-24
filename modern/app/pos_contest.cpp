@@ -64,6 +64,25 @@ std::string phoneDigits(const std::string &phone)
     return d;
 }
 
+// The customer with this phone, else this email; end(): not on file.
+std::vector<CustomerRecord>::iterator onFile(std::vector<CustomerRecord> &all, const std::string &digits, const std::string &email)
+{
+    auto who = all.end();
+    if (digits.size() >= 7)
+        who = std::ranges::find_if(all, [&](const CustomerRecord &r) { return phoneDigits(r.phone) == digits; });
+    if (who == all.end() && !email.empty())
+        who = std::ranges::find_if(all, [&](const CustomerRecord &r) { return same(r.email, email); });
+    return who;
+}
+
+// This phone or email has had all the entries the contest gives one person.
+bool usedUp(const PosSettings::Contest &c, const std::vector<ContestEntry> &all, const std::string &digits, const std::string &email)
+{
+    return c.perPerson > 0 && std::ranges::count_if(all, [&](const ContestEntry &x) {
+               return x.contestId == c.id && ((digits.size() >= 7 && phoneDigits(x.phone) == digits) || same(x.email, email));
+           }) >= c.perPerson;
+}
+
 QString whoText(const ContestEntry &e)
 {
     QStringList parts{qs(e.name)};
@@ -123,9 +142,15 @@ QVariantMap PosService::contestPrompt() const
     if (s_->settings.contests.empty())
         return {};
     const auto map = [&](const PosSettings::Contest &c, const QString &key, std::int64_t checkId) {
+        // The entries each may have, after the store's own small print: always as it's set.
+        QStringList rules;
+        if (!c.rules.empty())
+            rules << qs(c.rules);
+        if (c.perPerson > 0)
+            rules << (c.perPerson == 1 ? tr("One entry per person.") : tr("Up to %1 entries per person.").arg(c.perPerson));
         return QVariantMap{{u"id"_s, qs(c.id)}, {u"key"_s, key}, {u"checkId"_s, qint64(checkId)}, {u"name"_s, qs(c.name)},
                            {u"kind"_s, qs(c.kind)}, {u"question"_s, qs(c.question)}, {u"prize"_s, qs(c.prize)},
-                           {u"image"_s, qs(c.image)}, {u"rules"_s, qs(c.rules)}, {u"contact"_s, qs(c.contact)}};
+                           {u"image"_s, qs(c.image)}, {u"rules"_s, rules.join(u' ')}, {u"contact"_s, qs(c.contact)}};
     };
     if (!contestOfferId_.empty() && now() - contestOfferAt_ < kOfferFor)
         for (const PosSettings::Contest &c : s_->settings.contests)
@@ -163,6 +188,53 @@ bool PosService::contestOffer()
     return true;
 }
 
+// May this contest be entered now with this sale (0: the cashier's offer)? Else why not, for the guest.
+QString PosService::contestClosed(const std::string &contestId, qint64 checkId) const
+{
+    const auto it = std::ranges::find(s_->settings.contests, contestId, &PosSettings::Contest::id);
+    if (it == s_->settings.contests.end() || !contestRunning(*it))
+        return tr("This contest has ended.");
+    if (checkId <= 0)
+        return contestOfferId_ != it->id || now() - contestOfferAt_ >= kOfferFor ? tr("Please ask us to enter.") : QString();
+    const Check *check = currentCheck();
+    if (!check || check->id != checkId) {
+        check = nullptr;
+        for (const Check &x : s_->closedToday)
+            if (x.id == checkId)
+                check = &x;
+    }
+    return !check || !contestQualifies(*it, *check) ? tr("Please ask us to enter.") : QString();
+}
+
+QString PosService::contestUsedText(const PosSettings::Contest &c) const
+{
+    return c.perPerson == 1 ? tr("You're already entered. Good luck!") : tr("You've had all your entries. Good luck!");
+}
+
+// The phone (or email) just typed on the guest screen: on file, their first name comes back and the name isn't
+// asked (owner 2026-12-24); in the contest already, it says so. Never more of them than that.
+bool PosService::contestLookup(const QString &contestId, qint64 checkId, const QString &phone, const QString &email)
+{
+    const std::string digits = phoneDigits(ss(phone)), mail = ss(email.trimmed());
+    QString text = contestClosed(ss(contestId), checkId);
+    if (text.isEmpty()) {
+        const PosSettings::Contest &c = *std::ranges::find(s_->settings.contests, ss(contestId), &PosSettings::Contest::id);
+        if (usedUp(c, s_->contestEntries, digits, mail))
+            text = contestUsedText(c);
+    }
+    QString first;
+    bool hasEmail = false;
+    if (text.isEmpty())
+        if (const auto who = onFile(s_->customers, digits, mail); who != s_->customers.end()) {
+            first = qs(who->name).simplified().section(u' ', 0, 0);
+            hasEmail = !who->email.empty();
+        }
+    contestResult_ = {{u"at"_s, qint64(now())}, {u"lookup"_s, ++contestLookups_}, {u"ok"_s, text.isEmpty()}, {u"text"_s, text},
+                      {u"first"_s, first}, {u"hasEmail"_s, hasEmail}};
+    emit checkChanged();
+    return text.isEmpty();
+}
+
 bool PosService::contestEnter(const QString &contestId, qint64 checkId, const QVariantMap &entry)
 {
     // Said on the guest screen; the cashier isn't interrupted.
@@ -171,23 +243,9 @@ bool PosService::contestEnter(const QString &contestId, qint64 checkId, const QV
         emit checkChanged();
         return ok;
     };
-    const auto it = std::ranges::find(s_->settings.contests, ss(contestId), &PosSettings::Contest::id);
-    if (it == s_->settings.contests.end() || !contestRunning(*it))
-        return answer(false, tr("This contest has ended."));
-    const PosSettings::Contest &c = *it;
-    if (checkId > 0) {
-        const Check *check = currentCheck();
-        if (!check || check->id != checkId) {
-            check = nullptr;
-            for (const Check &x : s_->closedToday)
-                if (x.id == checkId)
-                    check = &x;
-        }
-        if (!check || !contestQualifies(c, *check))
-            return answer(false, tr("Please ask us to enter."));
-    } else if (contestOfferId_ != c.id || now() - contestOfferAt_ >= kOfferFor) {
-        return answer(false, tr("Please ask us to enter."));
-    }
+    if (const QString why = contestClosed(ss(contestId), checkId); !why.isEmpty())
+        return answer(false, why);
+    const PosSettings::Contest &c = *std::ranges::find(s_->settings.contests, ss(contestId), &PosSettings::Contest::id);
 
     ContestEntry e;
     e.contestId = c.id;
@@ -203,27 +261,28 @@ bool PosService::contestEnter(const QString &contestId, qint64 checkId, const QV
         if (!contestNumber(e.guess))
             return answer(false, tr("Enter your guess as a number."));
     }
+    // On file already: the name (and email) they weren't asked for.
+    const std::string digits = phoneDigits(e.phone);
+    auto who = onFile(s_->customers, digits, e.email);
+    if (who != s_->customers.end()) {
+        if (e.name.empty())
+            e.name = who->name;
+        if (e.email.empty() && c.contact == "both")
+            e.email = who->email;
+    }
     if (e.name.empty())
         return answer(false, tr("Enter your name."));
-    const std::string digits = phoneDigits(e.phone);
     if ((c.contact != "email" || !e.phone.empty()) && digits.size() < 7)
         return answer(false, tr("Enter a phone number."));
     static const QRegularExpression valid(u"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"_s);
     if ((c.contact != "phone" || !e.email.empty()) && !valid.match(qs(e.email)).hasMatch())
         return answer(false, tr("That email address doesn't look right."));
-    for (const ContestEntry &x : s_->contestEntries) {
-        if (x.contestId != c.id)
-            continue;
-        if ((checkId > 0 && x.checkId == checkId) || (!digits.empty() && phoneDigits(x.phone) == digits) || same(x.email, e.email))
-            return answer(false, tr("You're already entered. Good luck!"));
-    }
+    if (checkId > 0 && std::ranges::any_of(s_->contestEntries, [&](const ContestEntry &x) { return x.contestId == c.id && x.checkId == checkId; }))
+        return answer(false, tr("You're already entered. Good luck!"));   // one a sale
+    if (usedUp(c, s_->contestEntries, digits, e.email))
+        return answer(false, contestUsedText(c));
 
     // Kept as a customer: the one with this phone, else this email, else a new one. What's on file already stays.
-    auto who = s_->customers.end();
-    if (!digits.empty())
-        who = std::ranges::find_if(s_->customers, [&](const CustomerRecord &r) { return phoneDigits(r.phone) == digits; });
-    if (who == s_->customers.end() && !e.email.empty())
-        who = std::ranges::find_if(s_->customers, [&](const CustomerRecord &r) { return same(r.email, e.email); });
     if (who == s_->customers.end()) {
         CustomerRecord fresh;
         fresh.id = "c" + std::to_string(now()) + "-" + std::to_string(QRandomGenerator::global()->bounded(1000, 9999));
@@ -326,6 +385,8 @@ QVariantList PosService::contestFields() const
         field(u"minimum"_s, tr("Those items come to at least"), u"money"_s, tr("0 = any amount.")),
         with(field(u"contact"_s, tr("Ask for"), u"enum"_s), u"options"_s,
              options({{"phone", "Phone number"}, {"email", "Email address"}, {"both", "Phone and email"}})),
+        with(field(u"perPerson"_s, tr("Entries per person"), u"int"_s,
+                   tr("For one phone or email, one with each sale. 1 = once; 0 = no limit. The guest screen says which.")), u"min"_s, 0),
         field(u"fromDay"_s, tr("First day"), u"date"_s, tr("Clear: from now.")),
         field(u"untilDay"_s, tr("Last day"), u"date"_s, tr("Clear: no end.")),
         field(u"rules"_s, tr("Rules"), u"text"_s, tr("Small print under the question.")),
@@ -364,7 +425,7 @@ QVariantMap PosService::contestRecord(const PosSettings::Contest &c) const
     return {{u"id"_s, qs(c.id)}, {u"name"_s, qs(c.name)}, {u"active"_s, c.active}, {u"kind"_s, qs(c.kind)}, {u"question"_s, qs(c.question)},
             {u"prize"_s, qs(c.prize)}, {u"image"_s, qs(c.image)}, {u"answer"_s, qs(c.answer)}, {u"noOver"_s, c.noOver},
             {u"families"_s, joined(c.families)}, {u"brands"_s, joined(c.brands)}, {u"never"_s, joined(c.never)},
-            {u"minimum"_s, double(c.minimum.cents()) / 100.0}, {u"contact"_s, qs(c.contact)}, {u"fromDay"_s, qs(c.fromDay)},
+            {u"minimum"_s, double(c.minimum.cents()) / 100.0}, {u"contact"_s, qs(c.contact)}, {u"perPerson"_s, c.perPerson}, {u"fromDay"_s, qs(c.fromDay)},
             {u"untilDay"_s, qs(c.untilDay)}, {u"rules"_s, qs(c.rules)}, {u"winner"_s, c.winner.empty() ? tr("Not picked yet") : qs(c.winner)},
             {u"entries"_s, lines.isEmpty() ? tr("None yet") : lines.join(u'\n')}};
 }
@@ -406,6 +467,7 @@ bool PosService::saveContestRecord(int index, const QVariantMap &r)
     c.minimum = Money::fromCents(std::max<std::int64_t>(0, std::llround(r.value(u"minimum"_s).toDouble() * 100.0)));
     const std::string contact = text(u"contact"_s);
     c.contact = contact == "email" || contact == "both" ? contact : "phone";
+    c.perPerson = std::max(0, r.value(u"perPerson"_s, 1).toInt());
     for (const auto &[key, day] : {std::pair{u"fromDay"_s, &c.fromDay}, std::pair{u"untilDay"_s, &c.untilDay}}) {
         const std::string typed = text(key);
         const QDate d = QDate::fromString(qs(typed), Qt::ISODate);

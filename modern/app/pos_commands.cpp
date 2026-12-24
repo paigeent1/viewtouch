@@ -313,6 +313,7 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
         {u"removeCoupon"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.removeCoupon(a.value(0).toString())); }},
         {u"customerJoin"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.customerJoin(a.value(0).toString(), a.value(1).toBool())); }},
         {u"contestEnter"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.contestEnter(a.value(0).toString(), a.value(1).toLongLong(), a.value(2).toMap())); }},
+        {u"contestLookup"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.contestLookup(a.value(0).toString(), a.value(1).toLongLong(), a.value(2).toString(), a.value(3).toString())); }},
         {u"contestOffer"_s, [](PosService &p, const QVariantList &) { return QVariant(p.contestOffer()); }},
         {u"contestPickWinner"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.contestPickWinner(a.value(0).toString())); }},
         {u"verifyAgeScan"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.verifyAgeScan(a.value(0).toString())); }},

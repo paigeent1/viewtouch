@@ -420,7 +420,7 @@ QVariantMap PosService::adminNewRecord(const QString &panel)
             seen << f;
             c.never.push_back(m.family);
         }
-        c.rules = ss(tr("No purchase necessary: ask us to enter. You must be 21 or older. One entry per person. Void where prohibited."));
+        c.rules = ss(tr("No purchase necessary: ask us to enter. You must be 21 or older. Void where prohibited."));
         return contestRecord(c);
     }
     if (panel == u"billboards") {

@@ -1663,7 +1663,7 @@ QJsonObject toJson(const PosSettings &s)
                  a.append(QJsonObject{{u"id"_s, qs(c.id)}, {u"name"_s, qs(c.name)}, {u"active"_s, c.active}, {u"kind"_s, qs(c.kind)},
                                       {u"question"_s, qs(c.question)}, {u"prize"_s, qs(c.prize)}, {u"image"_s, qs(c.image)},
                                       {u"families"_s, list(c.families)}, {u"brands"_s, list(c.brands)}, {u"never"_s, list(c.never)},
-                                      {u"minimum"_s, qint64(c.minimum.cents())}, {u"contact"_s, qs(c.contact)},
+                                      {u"minimum"_s, qint64(c.minimum.cents())}, {u"contact"_s, qs(c.contact)}, {u"perPerson"_s, c.perPerson},
                                       {u"fromDay"_s, qs(c.fromDay)}, {u"untilDay"_s, qs(c.untilDay)}, {u"rules"_s, qs(c.rules)},
                                       {u"answer"_s, qs(c.answer)}, {u"noOver"_s, c.noOver}, {u"winner"_s, qs(c.winner)}});
              return a;
@@ -2121,6 +2121,7 @@ PosSettings settingsFromJson(const QJsonObject &o)
         c.never = list(u"never");
         c.minimum = Money::fromCents(std::max<qint64>(0, x.value(u"minimum").toInteger()));
         c.contact = text(u"contact") == "email" ? "email" : text(u"contact") == "both" ? "both" : "phone";
+        c.perPerson = std::max(0, x.value(u"perPerson").toInt(1));
         c.fromDay = text(u"fromDay");
         c.untilDay = text(u"untilDay");
         c.rules = text(u"rules");

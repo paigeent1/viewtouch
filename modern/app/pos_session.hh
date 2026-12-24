@@ -1045,6 +1045,7 @@ public:
     Q_INVOKABLE void customerJoin(const QString &phone, bool privacyAccepted = false) { invoke(QStringLiteral("customerJoin"), {phone, privacyAccepted}); }
     // Contests on the guest screen (pos_contest.cpp): entry {name, phone, email, guess, offers}.
     Q_INVOKABLE void contestEnter(const QString &contestId, qint64 checkId, const QVariantMap &entry) { invoke(QStringLiteral("contestEnter"), {contestId, checkId, entry}); }
+    Q_INVOKABLE void contestLookup(const QString &contestId, qint64 checkId, const QString &phone, const QString &email) { invoke(QStringLiteral("contestLookup"), {contestId, checkId, phone, email}); }
     Q_INVOKABLE void contestOffer() { invoke(QStringLiteral("contestOffer")); }
     Q_INVOKABLE void contestPickWinner(const QString &contestId) { invoke(QStringLiteral("contestPickWinner"), {contestId}); }
     Q_INVOKABLE void printPrivacyNotice() { invoke(QStringLiteral("printPrivacyNotice")); }

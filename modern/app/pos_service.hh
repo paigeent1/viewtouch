@@ -1294,6 +1294,7 @@ public:
     // Contests on the guest screen (pos_contest.cpp). The guest screen's entry: `checkId` the sale it came with (0: the
     // one the cashier offered with no sale); refused with why in customerPrompt().contestResult.
     bool contestEnter(const QString &contestId, qint64 checkId, const QVariantMap &entry);
+    bool contestLookup(const QString &contestId, qint64 checkId, const QString &phone, const QString &email);   // on file?
     bool contestOffer();                        // the cashier: the running contest on this guest screen, no sale needed
     bool contestPickWinner(const QString &contestId);   // a manager: the closest guess, or a name drawn; it ends
     const core::PosSettings::Contest *runningContest() const;
@@ -2849,6 +2850,9 @@ private:
     bool contestRunning(const core::PosSettings::Contest &c) const;
     bool contestQualifies(const core::PosSettings::Contest &c, const core::Check &check) const;
     QVariantMap contestPrompt() const;
+    QString contestClosed(const std::string &contestId, qint64 checkId) const;
+    QString contestUsedText(const core::PosSettings::Contest &c) const;
+    qint64 contestLookups_ = 0;
     QVariantList contestFields() const;
     QVariantMap contestRecord(const core::PosSettings::Contest &c) const;
     bool saveContestRecord(int index, const QVariantMap &r);

@@ -102,6 +102,7 @@ TEST_CASE("Contest: a category brings it up, one left out doesn't, and the guest
     REQUIRE(pos.startCheck(core::CheckType::Takeout));
     pos.addItem(u"cheeseburger"_s);
     const qint64 second = asked(pos)[u"checkId"_s].toLongLong();
+    CHECK_FALSE(pos.contestLookup(id, second, u"2035550101"_s, {}));   // in already: said at the phone
     CHECK_FALSE(pos.contestEnter(id, second, guest(u"Mary", u"1 (203) 555-0101", u"412")));
     REQUIRE(pos.tender(u"cash"_s));
     REQUIRE(pos.closeCheck());
@@ -109,6 +110,22 @@ TEST_CASE("Contest: a category brings it up, one left out doesn't, and the guest
     REQUIRE(pos.contestEnter(id, second, guest(u"Bob", u"2035550102", u"410")));
     CHECK(pos.shared()->customers.size() == 2);
     CHECK(pos.shared()->customers.back().offersAt == 0);
+
+    // A customer on file: greeted by first name, the name not asked, no second customer made.
+    REQUIRE(pos.saveCustomer({{u"name"_s, u"Dana Scully"_s}, {u"phone"_s, u"(203) 555-0199"_s}}));
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    pos.addItem(u"cheeseburger"_s);
+    const qint64 third = asked(pos)[u"checkId"_s].toLongLong();
+    REQUIRE(pos.contestLookup(id, third, u"2035550188"_s, {}));
+    CHECK(pos.customerPrompt()[u"contestResult"_s].toMap()[u"first"_s].toString().isEmpty());
+    CHECK_FALSE(pos.contestEnter(id, third, guest(u"", u"2035550188", u"90")));   // not on file: the name is needed
+    REQUIRE(pos.contestLookup(id, third, u"1-203-555-0199"_s, {}));
+    CHECK(pos.customerPrompt()[u"contestResult"_s].toMap()[u"first"_s] == u"Dana"_s);
+    REQUIRE(pos.contestEnter(id, third, guest(u"", u"12035550199", u"90")));
+    CHECK(pos.shared()->contestEntries.back().name == "Dana Scully");
+    CHECK(pos.shared()->customers.size() == 3);
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
 
     // With no sale: only when the cashier offers it.
     CHECK_FALSE(pos.contestEnter(id, 0, guest(u"Sue", u"2035550103", u"500")));
@@ -130,7 +147,7 @@ TEST_CASE("Contest: a category brings it up, one left out doesn't, and the guest
     // Removed: its entries go, the customers stay.
     REQUIRE(pos.adminDelete(u"contests"_s, 0));
     CHECK(pos.shared()->contestEntries.empty());
-    CHECK(pos.shared()->customers.size() == 3);
+    CHECK(pos.shared()->customers.size() == 4);
 }
 
 TEST_CASE("Contest: off to start, brands, the least spent, its days, and names typed wrong", "[contest]")
@@ -182,6 +199,38 @@ TEST_CASE("Contest: off to start, brands, the least spent, its days, and names t
     r[u"active"_s] = false;
     REQUIRE(pos.adminSave(u"contests"_s, 0, r));
     CHECK(asked(pos).isEmpty());
+}
+
+TEST_CASE("Contest: more than one entry a person, when the store says so", "[contest]")
+{
+    PosService pos(test::seedPosData(), nullptr);
+    openDrawer(pos);
+    const QString id = jar(pos, {{u"perPerson"_s, 2}});
+    CHECK(pos.shared()->settings.contests[0].perPerson == 2);
+    const auto offered = [&](const char16_t *guess) {
+        REQUIRE(pos.contestOffer());
+        return pos.contestEnter(id, 0, guest(u"Mary", u"2035550101", guess));
+    };
+    REQUIRE(pos.contestOffer());
+    CHECK(asked(pos)[u"rules"_s].toString().endsWith(u"2 entries per person."_s));
+    CHECK(offered(u"1"));
+    CHECK(offered(u"2"));
+    CHECK_FALSE(offered(u"3"));
+    CHECK(pos.shared()->contestEntries.size() == 2);
+    CHECK(pos.shared()->customers.size() == 1);
+    // No limit.
+    QVariantMap r = pos.adminRecords(u"contests"_s).first().toMap();
+    r[u"perPerson"_s] = 0;
+    REQUIRE(pos.adminSave(u"contests"_s, 0, r));
+    CHECK(offered(u"3"));
+    CHECK(offered(u"4"));
+    CHECK_FALSE(asked(pos)[u"rules"_s].toString().contains(u"per person"_s));
+    // Still one with each sale.
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    pos.addItem(u"cheeseburger"_s);
+    const qint64 check = asked(pos)[u"checkId"_s].toLongLong();
+    REQUIRE(pos.contestEnter(id, check, guest(u"Mary", u"2035550101", u"5")));
+    CHECK_FALSE(pos.contestEnter(id, check, guest(u"Mary", u"2035550101", u"6")));
 }
 
 TEST_CASE("Contest: entries are saved and come back", "[contest][store]")

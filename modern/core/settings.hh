@@ -631,6 +631,7 @@ struct PosSettings {
         std::vector<std::string> never;      // categories that never do (cigarettes)
         Money minimum;                       // the qualifying items come to at least this
         std::string contact = "phone";       // "phone", "email" or "both"
+        int perPerson = 1;                   // entries for one phone or email (one a sale); 0: no limit
         std::string fromDay;                 // "2026-12-26"; empty: now
         std::string untilDay;                // its last day; empty: until a winner is picked
         std::string rules;                   // small print on the guest screen
