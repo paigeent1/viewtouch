@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-24 08:41 ET — Bob (Claude) — Spanish reviewed by a second reader: 144 wordings corrected
+- **What:** i18n/es.json: 81 of the new phrases and 63 older ones corrected by a separate Spanish review (one word per thing: recibo, escaner; button and menu names in sentences match the buttons; usted throughout; 'No vender' on the ID check). fr/pt: the ID check's refuse button, and a customer needs a first OR last name. Delivery board: 'off duty' is its own phrase, so a billboard or customer display that's off no longer says off duty in es/fr/pt/zh. Server: changed (texts). Tablet app: changed (texts).
+- **Why:** Kevin doesn't speak Spanish and asked for a Spanish helper to check the translations.
+- **Files:** `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/ui/qml/WidgetDeliveryBoard.qml`
+- **Next person must know:** Still for a fluent person: ID check screens and the privacy notice; VOID vs ANULADO; local words for rolling papers, buydown, single.
+
 ### 2026-12-24 08:40 ET — Bob (Claude) — Start Drawer always counts the till and change fund
 - **What:** openDrawerSession: with 'Bank the drawer before the first sale' on, it brings up Open the store's bill count in place of starting the drawer at the typed amount (or $0.00), also after Not now or a count at close. Stores with that setting off: as before. Server: changed. Tablet app: no change.
 - **Why:** BHDAN 2026-12-23, 8:03 AM: a drawer started at $0.00; the $100 till counted at 8:12 was $100 over, and the cover sheet's Cash Deposit and Over/Short were $100 too high. Owner chose: always count.
@@ -155,7 +161,6 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 - **Why:** BHDAN: Wednesday 12/23/2026's cover sheet said Tue 12/22/2026, and SAG's invoice printed as INV/2026/1...
 - **Files:** `modern/app/pos_day.cpp`, `modern/app/pos_eod_archive.cpp`, `modern/app/pos_legacy.cpp`, `modern/app/pos_service.hh`, `modern/print/cover_sheet.cpp`, `modern/print/cover_sheet.hh`, `modern/tests/test_opening.cpp`, `modern/tests/test_print.cpp`
 - **Next person must know:** Kevin: tonight's cover sheet: the date, and a long invoice number. The 12/23 day stays archived as 12/22 (the archive is never edited).
-
 ### 2026-12-23 20:45 ET — Bob (Claude) — Spanish, French and Portuguese translations finished; GitHub checks them every run
 - **What:** i18n/es.json +1,119, fr.json and pt.json +1,497 phrases (ID checks, retail register, billboards, gift cards, Site Setup, ILSA history, system discounts...): i18n.py check finds nothing missing in the three. Checks workflows: the Translations step runs even when Tests has its known failures, and fails on a missing es/fr/pt phrase; Chinese is only counted. Server: changed (texts). Tablet app: changed (texts).
 - **Why:** Kevin asked for them; the step had been skipped on every run because Tests always ends with its 28 known failures.

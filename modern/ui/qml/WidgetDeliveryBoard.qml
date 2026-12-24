@@ -184,7 +184,7 @@ Item {
                         font.pixelSize: w.unit * 0.8
                         font.bold: true
                         text: modelData.name + (modelData.out > 0 ? "  ·  " + qsTr("%1 out").arg(modelData.out)
-                                                : !modelData.clockedIn ? "  ·  " + qsTr("off") : "")
+                                                : !modelData.clockedIn ? "  ·  " + qsTr("off duty") : "")
                         palette.button: w.driverId === modelData.id ? "#2f6fd6" : "#2d3440"
                         palette.buttonText: w.ink
                         opacity: modelData.clockedIn ? 1 : 0.6
