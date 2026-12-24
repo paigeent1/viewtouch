@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 19:12 ET — Bob (Claude) — Portrait billboard fit: works on Qt 6.8 too
+- **What:** Billboard.qml: the picture is placed from the window's own size (x, y less the content's offset) in place of the paddings, which Qt 6.8 (the Pi build) doesn't have. The test moves the window's content 80 px down. Server: no change. Tablet app: changed.
+- **Why:** The checks on Qt 6.8 couldn't load Billboard.qml with topPadding.
+- **Files:** `modern/tests/test_billboard.cpp`, `modern/ui/qml/Billboard.qml`
+- **Next person must know:** Kevin: check BHDAN Fire-8 (portrait) and HCA's billboard (landscape) after the update.
+
 ### 2026-12-23 18:49 ET — Bob (Claude) — Portrait billboard fills the whole TV; bigger ribbon and words when portrait
 - **What:** Billboard.qml: ApplicationWindow paddings set to 0 (they follow the device's safe area), so the turned picture is centred on the whole TV. BillboardShow.qml: on a tall screen the unit is 24 px on 1080p (was 15), so the ribbon, logo and messages are bigger; the logo is drawn smoothly when small (mipmap). Test with an 80 px reserved strip, landscape and both portrait ways. Server: no change. Tablet app: changed.
 - **Why:** BHDAN Fire-8 (AFTALMO, Android 9), portrait: a screenshot from the TV showed everything 40 px off, the logo cut off on one side and a black strip on the other: half of an 80 px strip reserved at the top. Reproduced with SafeArea.additionalMargins. The words were already clean in that screenshot.
