@@ -261,6 +261,32 @@
       ]
     },
     {
+      "id": "cd-contest",
+      "kind": "button",
+      "label": "CONTEST ENTRY\n(guest screen, no sale needed)",
+      "shape": "pill",
+      "behavior": "blink",
+      "rect": {
+        "x": 740,
+        "y": 900,
+        "w": 1020,
+        "h": 140
+      },
+      "style": {
+        "normal": {
+          "fill": "#a16207",
+          "text": "#ffffff",
+          "fontSize": 40
+        }
+      },
+      "actions": [
+        {
+          "type": "command",
+          "name": "contestOffer"
+        }
+      ]
+    },
+    {
       "id": "cd-back",
       "kind": "button",
       "label": "\u2039 Back",

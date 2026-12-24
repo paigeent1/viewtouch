@@ -615,6 +615,31 @@ struct PosSettings {
         bool operator==(const Promotion &) const = default;
     };
     std::vector<Promotion> promotions;
+    // Contests on the guest screen (owner 2026-12-24; Store Settings > Contests, app/pos_contest.cpp): how many
+    // cigar bands are in the jar, or a drawing. One with something on their sale that qualifies is asked to enter.
+    // Entries are apart (ContestEntry, core/contest.hh).
+    struct Contest {
+        std::string id;
+        std::string name;                    // "Cigar bands in the jar"
+        bool active = true;
+        std::string kind = "number";         // "number": the closest guess; "drawing": a name drawn
+        std::string question;                // "How many cigar bands are in the jar?"
+        std::string prize;                   // "a travel humidor"
+        std::string image;                   // the store's picture (the jar)
+        std::vector<std::string> families;   // categories that qualify...
+        std::vector<std::string> brands;     // ...or brands (maker, product group); neither: any item
+        std::vector<std::string> never;      // categories that never do (cigarettes)
+        Money minimum;                       // the qualifying items come to at least this
+        std::string contact = "phone";       // "phone", "email" or "both"
+        std::string fromDay;                 // "2026-12-26"; empty: now
+        std::string untilDay;                // its last day; empty: until a winner is picked
+        std::string rules;                   // small print on the guest screen
+        std::string answer;                  // the right number (never sent to the guest screen)
+        bool noOver = false;                 // closest without going over
+        std::string winner;                  // once picked: who, how to reach them, their guess
+        bool operator==(const Contest &) const = default;
+    };
+    std::vector<Contest> contests;
     // Manufacturer buydowns and promotions (core/buydown.hh; Menu Builder > Mass Updates > Buydowns /
     // Promotions): definitions with dates, an amount per carton and their items by UPC.
     std::vector<Buydown> buydowns;

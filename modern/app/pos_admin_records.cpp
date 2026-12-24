@@ -288,6 +288,12 @@ QVariantList PosService::adminRecords(const QString &panel)
         store.insert(aboutValues());
         store.insert(scanDataValues());   // this computer's own (pos_scan_data.cpp)
         out.last() = store;
+    } else if (panel == u"contests") {   // pos_contest.cpp
+        for (const PosSettings::Contest &c : s_->settings.contests) {
+            const auto n = std::ranges::count(s_->contestEntries, c.id, &ContestEntry::contestId);
+            add(contestRecord(c), qs(c.name),
+                (n == 1 ? tr("1 entry") : tr("%1 entries").arg(n)) + (!c.winner.empty() ? u" · "_s + tr("winner picked") : contestRunning(c) ? u" · "_s + tr("running") : tr(" · off")));
+        }
     } else if (panel == u"promotions") {
         for (const PosSettings::Promotion &p : s_->settings.promotions)
             add(promotionRecord(p), qs(p.name),
@@ -401,6 +407,22 @@ QVariantMap PosService::adminNewRecord(const QString &panel)
     if (panel == u"tenders")
         return {{u"id"_s, QString()}, {u"name"_s, QString()}, {u"kind"_s, u"card"_s}, {u"percent"_s, 0.0},
                 {u"staffMeal"_s, false}};
+    if (panel == u"contests") {
+        // Cigarettes never qualify (owner 2026-12-24): their categories are filled in.
+        PosSettings::Contest c;
+        c.active = false;
+        QStringList seen;
+        for (const MenuItem &m : s_->menu) {
+            const QString f = qs(m.family);
+            if (seen.contains(f) || !f.contains(u"cigarette"_s, Qt::CaseInsensitive) || f.contains(u"electronic"_s, Qt::CaseInsensitive)
+                || f.contains(u"e-cig"_s, Qt::CaseInsensitive))
+                continue;
+            seen << f;
+            c.never.push_back(m.family);
+        }
+        c.rules = ss(tr("No purchase necessary: ask us to enter. You must be 21 or older. One entry per person. Void where prohibited."));
+        return contestRecord(c);
+    }
     if (panel == u"billboards") {
         // A new billboard: the defaults' hours, volume and mute (null: "default"), and a copy of the
         // guest screen's messages, pictures and videos to start from.

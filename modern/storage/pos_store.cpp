@@ -292,6 +292,9 @@ bool PosStore::open(QString *error)
         // ...and the invoices not finished yet (Save for later, autosaved as they're worked on; 2026-11-27).
         || !run(q, u"CREATE TABLE IF NOT EXISTS retail_drafts (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, json TEXT NOT NULL)"_s, error))
         return false;
+    // Contests on the guest screen (2026-12-24): their entries. A new table only, as above.
+    if (!run(q, u"CREATE TABLE IF NOT EXISTS contest_entries (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, json TEXT NOT NULL)"_s, error))
+        return false;
     // Indexes for what's looked up by time, so a store with years of data
     // doesn't read whole tables. An older ViewTouch opens the database the
     // same with them (a standby a version behind), so they aren't a version.
@@ -546,6 +549,12 @@ std::optional<app::PosData> PosStore::load(QStringList *errors) const
     }
     if (q.exec(u"SELECT COALESCE(MAX(id), 0) FROM retail_receipts"_s) && q.next())
         data.lastRetailReceiptId = q.value(0).toLongLong();
+    if (q.exec(u"SELECT json FROM contest_entries ORDER BY id"_s)) {
+        while (q.next())
+            data.contestEntries.push_back(app::contestEntryFromJson(parse(q.value(0))));
+    }
+    if (q.exec(u"SELECT COALESCE(MAX(id), 0) FROM contest_entries"_s) && q.next())
+        data.lastContestEntryId = q.value(0).toLongLong();
     if (q.exec(u"SELECT json FROM retail_drafts ORDER BY id"_s)) {
         while (q.next())
             data.retailDrafts.push_back(app::retailReceiptFromJson(parse(q.value(0))));
@@ -759,6 +768,17 @@ void SqlPosSink::saveRetailStock(const std::string &itemId, double onHand)
 {
     writer_.upsert(u"retail_stock"_s, QString::fromStdString(itemId),
                    {{u"item_id"_s, QString::fromStdString(itemId)}, {u"on_hand"_s, onHand}});
+}
+
+void SqlPosSink::saveContestEntry(const core::ContestEntry &e)
+{
+    writer_.upsert(u"contest_entries"_s, QString::number(e.id),
+                   {{u"id"_s, qint64(e.id)}, {u"at"_s, qint64(e.at)}, {u"json"_s, compact(app::toJson(e))}});
+}
+
+void SqlPosSink::deleteContestEntry(std::int64_t id)
+{
+    writer_.remove(u"contest_entries"_s, u"id"_s, QString::number(id));
 }
 
 void SqlPosSink::saveRetailReceipt(const core::recv::Receipt &r)

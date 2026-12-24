@@ -62,7 +62,7 @@ Rectangle {
     readonly property bool askingTip: prompt.askingTip ?? false
     onAskingTipChanged: if (askingTip) { emailPad.close(); privacyPad.close() }
     // For the page's widgets: a keypad or keyboard is up (touches are its own).
-    readonly property bool overlayOpen: keypad.visible || emailPad.visible || privacyPad.visible
+    readonly property bool overlayOpen: contestCard.visible || keypad.visible || emailPad.visible || privacyPad.visible
 
     // --- the Customer Display page, when the store has one ---
     Loader {
@@ -581,6 +581,26 @@ Rectangle {
                 }
             }
         }
+    }
+
+    // --- a contest: beside the order during a sale, else the whole screen ---
+    ContestEntry {
+        id: contestCard
+        readonly property bool beside: d.hasCheck && d.width > d.height
+        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+        width: beside ? parent.width * 2 / 3 : parent.width
+        pos: d.pos
+        contest: d.prompt.contest ?? ({})
+        result: d.prompt.contestResult ?? ({})
+        checkId: d.prompt.checkId ?? 0
+        // The tip and the receipt questions come first; asked only during a sale, its thank-you, or when the cashier offers it.
+        ready: !d.askingTip && (busy || d.hasCheck || (contestCard.contest.checkId ?? 0) === 0
+                                || (d.thanking && (d.receiptDone || !(d.prompt.askReceipt ?? true))))
+        unit: d.unit
+        accent: d.accent
+        picture: d.img
+        privacyFirst: next => privacyPad.first(next)
+        privacyAccepted: d.privacyAccepted
     }
 
     // --- a keypad for the guest: a phone number, or an amount ---

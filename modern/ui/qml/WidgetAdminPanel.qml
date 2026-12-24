@@ -943,6 +943,14 @@ Item {
                         text: w.dirty ? qsTr("Save, then Test Print") : qsTr("Test Print")
                         onClicked: w.pos.testPrinter(w.draft.id, false)
                     }
+                    // Contests: the closest guess, or a name drawn (then it's over).
+                    Button {
+                        objectName: "contestPick"
+                        visible: w.panel === "contests" && w.index >= 0
+                        enabled: !w.dirty
+                        text: w.dirty ? qsTr("Save, then pick the winner") : qsTr("Pick the winner")
+                        onClicked: w.pos.contestPickWinner(w.draft.id)
+                    }
                     // Billboards: the TV itself (on the store's computer, in the background).
                     Button {
                         objectName: "billboardDeploy"

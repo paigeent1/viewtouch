@@ -1597,6 +1597,7 @@ QVariantMap PosService::customerPrompt() const
         {u"panel"_s, qs(s_->settings.displayPanel)}, {u"video"_s, qs(s_->settings.displayVideo)},
         {u"canText"_s, bool(s_->sendText) && !s_->settings.textWebhook.empty()},
         {u"askReceipt"_s, s_->settings.displayAskReceipt},
+        {u"contest"_s, contestPrompt()}, {u"contestResult"_s, contestResult_},
         {u"label"_s, c ? qs(c->label) : QString()}, {u"checkId"_s, c ? qint64(c->id) : 0},
     };
 }
