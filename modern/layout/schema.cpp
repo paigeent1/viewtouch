@@ -192,7 +192,7 @@ QJsonArray widgetSettings(const QString &kind)
                                  {"taxes", "Taxes"}, {"printers", "Printers"}, {"terminals", "Terminals"},
                                  {"store", "Store settings"}, {"mealPeriods", "Meal periods"},
                                  {"modifierGroups", "Modifier groups"}, {"inventory", "Inventory"},
-                                 {"promotions", "Promotions"}, {"vendors", "Vendors"}})));
+                                 {"promotions", "Promotions"}, {"contests", "Contests"}, {"vendors", "Vendors"}})));
     }
     return out;
 }
@@ -598,6 +598,7 @@ QJsonArray actionTypes()
                             {"chooseFloorPlan", "Choose tonight's floor plan (manager)"},
                             {"quickLabel", "Quick Label (type & print)"},
                             {"logDelivery", "Log a delivery (End of Day cover sheet)"}, {"separateDeposit", "Separate deposits (End of Day cover sheet)"},
+                            {"contestOffer", "Contest entry on the guest screen (no sale needed)"},
                             {"directv", "TV / DIRECTV remote"},
                             {"directvKeypad", "TV: channel number pad"},
                             {"addTip", "Add tip (args.percent)"}, {"gratuity", "Gratuity (args.percent)"},

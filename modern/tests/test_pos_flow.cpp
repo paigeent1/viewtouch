@@ -715,6 +715,74 @@ TEST_CASE("UI: the customer display shows the order, asks for a tip, says thank 
     CHECK_FALSE(find(window->contentItem(), u"Print receipt"_s));
 }
 
+TEST_CASE("UI: a guest enters the contest on the customer display while the sale is paid", "[flow][ui][display][contest]")
+{
+    Session s;
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    s.pos.entryKey(u"10000"_s);
+    REQUIRE(s.pos.openDrawerSession());
+    QVariantMap r = s.pos.adminNewRecord(u"contests"_s);
+    r.insert({{u"name"_s, u"Bands in the jar"_s}, {u"active"_s, true}, {u"question"_s, u"How many bands are in the jar?"_s},
+              {u"answer"_s, u"412"_s}, {u"families"_s, u"burgers"_s}, {u"prize"_s, u"a travel humidor"_s}});
+    REQUIRE(s.pos.adminSave(u"contests"_s, -1, r));
+    QQmlApplicationEngine engine;
+    engine.setInitialProperties({{u"pos"_s, QVariant::fromValue(static_cast<app::PosSession *>(&s.pos))}});
+    loadViewTouchQml(engine, "CustomerDisplayWindow");
+    REQUIRE_FALSE(engine.rootObjects().isEmpty());
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    REQUIRE(window);
+    window->resize(1280, 720);
+    REQUIRE(QTest::qWaitForWindowExposed(window));
+    std::function<QQuickItem *(QQuickItem *, const QString &)> named = [&](QQuickItem *root, const QString &name) -> QQuickItem * {
+        for (QQuickItem *i : root->childItems()) {
+            if (!i->isVisible())
+                continue;
+            if (i->objectName() == name)
+                return i;
+            if (QQuickItem *hit = named(i, name))
+                return hit;
+        }
+        return nullptr;
+    };
+    const auto tap = [&](const QString &name) {
+        QTest::qWait(60);
+        QQuickItem *item = named(window->contentItem(), name);
+        INFO(name.toStdString());
+        REQUIRE(item);
+        QTest::mouseClick(window, Qt::LeftButton, {}, item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint());
+        QTest::qWait(30);
+    };
+    const auto type = [&](const QString &text) {
+        for (const QChar c : text)
+            tap(u"contestKey-"_s + c);
+    };
+    REQUIRE(s.pos.startCheck(core::CheckType::Takeout));
+    s.pos.addItem(u"water"_s);
+    QTest::qWait(60);
+    CHECK_FALSE(named(window->contentItem(), u"contestCard"_s));
+    s.pos.addItem(u"cheeseburger"_s);
+    tap(u"contestStart"_s);
+    type(u"412"_s);
+    tap(u"contestNext"_s);
+    type(u"mary"_s);
+    // Paid and closed meanwhile: what they're typing stays.
+    REQUIRE(s.pos.tender(u"cash"_s));
+    REQUIRE(s.pos.closeCheck());
+    tap(u"contestNext"_s);
+    if (named(window->contentItem(), u"guestPrivacy"_s))
+        tap(u"guestPrivacyAccept"_s);
+    type(u"2035550101"_s);
+    tap(u"contestNext"_s);
+    CHECK(s.pos.shared()->contestEntries.empty());
+    tap(u"contestNext"_s);   // offers left unticked
+    QTest::qWait(60);
+    CHECK(named(window->contentItem(), u"contestIn"_s));
+    REQUIRE(s.pos.shared()->contestEntries.size() == 1);
+    CHECK(s.pos.shared()->contestEntries[0].name == "Mary");
+    CHECK(s.pos.shared()->contestEntries[0].guess == "412");
+    CHECK_FALSE(s.pos.shared()->contestEntries[0].offers);
+}
+
 TEST_CASE("UI: the kitchen display with a rush ticket and the all-day counts", "[flow][ui][kitchen]")
 {
     Screen s;
@@ -5263,6 +5331,7 @@ TEST_CASE("Manual: a screenshot of every screen", "[.manual]")
     admin("admin-meal-periods", "m39-meal-periods", true);
     admin("admin-inventory", "m40-inventory", true);
     admin("admin-promotions", "m41-promotions", true);
+    admin("admin-contests", "m41b-contests", false);
     go("admin-schedule", "m42-schedule");
     go("network", "m42b-network");
     go("sold-out", "m43-sold-out");

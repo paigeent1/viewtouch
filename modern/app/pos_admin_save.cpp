@@ -101,6 +101,8 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
         ok = saveMealPeriodRecord(index, record);
     } else if (panel == u"modifierGroups") {
         ok = saveModifierGroupRecord(index, record);
+    } else if (panel == u"contests") {
+        ok = saveContestRecord(index, record);   // pos_contest.cpp
     } else if (panel == u"promotions") {
         ok = savePromotionRecord(index, record);
     } else if (panel == u"punches") {
@@ -1400,6 +1402,10 @@ bool PosService::deleteAdminRecord(const QString &panel, int index)
         settingsChanged();
     } else if (panel == u"vendors" && index >= 0 && index < int(s_->settings.vendors.size())) {
         s_->settings.vendors.erase(s_->settings.vendors.begin() + index);
+        settingsChanged();
+    } else if (panel == u"contests" && index >= 0 && index < int(s_->settings.contests.size())) {
+        removeContestEntries(s_->settings.contests[index].id);   // the customers saved from them stay
+        s_->settings.contests.erase(s_->settings.contests.begin() + index);
         settingsChanged();
     } else if (panel == u"promotions" && index >= 0 && index < int(s_->settings.promotions.size())) {
         s_->settings.promotions.erase(s_->settings.promotions.begin() + index);

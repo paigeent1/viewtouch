@@ -1113,6 +1113,7 @@ int runStore(const Args &cli, const Options &o)
                 {u"hardware-config", u"screen-check"},   // Screen check (which monitor is the register)
                 {u"hardware-config", u"billboards"},     // Billboards (TVs with the guest-screen slides)
                 {u"admin-store", u"billboards"},         // Store Settings > Billboards…
+                {u"admin-store", u"contests"},           // Store Settings > Contests… (guest screen, owner 2026-12-24)
                 {u"reports", u"ilsa-history"},           // ILSA History (the imported ILSA sales history)
                 {u"reports", u"eod-archive"},            // End of Day archive (the day's PDFs, write-once)
                 {u"reports", u"exceptions-search"},      // Exceptions search (from the database)
@@ -1127,6 +1128,7 @@ int runStore(const Args &cli, const Options &o)
                 {u"cashier-duty", u"cd-quicklabel"},     // QUICK LABEL (type & print), owner 2026-11-20
                 {u"cashier-duty", u"cd-delivery"},       // LOG DELIVERY, owner 2026-12-22
                 {u"cashier-duty", u"cd-deposit"},        // SEPARATE DEPOSITS, owner 2026-12-22
+                {u"cashier-duty", u"cd-contest"},        // CONTEST ENTRY (no sale needed), owner 2026-12-24
                 {u"retail-entry", u"rtl-times"},         // × (times: how many of the next item), owner 2026-11-30
                 // CH # (number pad) on the DIRECTV Tune pages, under BOX off (owner at HCA 2026-11-21).
                 {u"directv-tune-all", u"rk-chpad"},
