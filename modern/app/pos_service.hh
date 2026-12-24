@@ -2832,6 +2832,7 @@ private:
     // Counts in the order of the store's bills and coins -> {pieces, total cents}; nullopt: a bad count.
     std::optional<std::pair<Pieces, std::int64_t>> piecesOf(const QVariantList &counts) const;
     std::string skippedOpening_;   // who went on without a bank here (until they sign out)
+    bool startAsked_ = false;      // Start Drawer touched: the opening count, also after a count at close
     QString text_;
     QString pendingTable_;
 };

@@ -815,6 +815,15 @@ bool PosService::openDrawerSession()
     const std::string terminal = terminal_.toStdString();
     if (const DrawerSession *open = s_->openDrawerFor(terminal))
         return fail(tr("%1 is already open.").arg(qs(open->name)));
+    // A store that banks its drawer counts it, bill by bill, however it's started (owner 2026-12-24: on 12-23
+    // Start Drawer opened BHDAN's at $0.00, and the $100 till then counted as $100 over and into the deposit).
+    if (s_->settings.bankBeforeSales && !trainingOn_ && !selfOrder_) {
+        clearEntry();
+        skippedOpening_.clear();
+        startAsked_ = true;
+        emit s_->drawerChanged();   // Open the store's count comes up
+        return true;
+    }
     const DrawerSession &d = startTerminalDrawer(Money::fromCents(entry_.toLongLong()), {});
     entry_.clear();
     emit entryChanged();
@@ -880,7 +889,7 @@ QVariantMap PosService::openingBankInfo() const
         // Counted at close today (drawers are kept for the day): the day is closing, not opening (owner
         // 2026-12-02: after Close drawer it asked to open the store again). Close Day starts a new day
         // with no drawers, so the next morning asks as usual; Start Drawer on the drawer page still works.
-        if (const DrawerSession *last = s_->latestDrawerFor(terminal_.toStdString()); last && !last->open())
+        if (const DrawerSession *last = s_->latestDrawerFor(terminal_.toStdString()); last && !last->open() && !startAsked_)
             return out;
         // Filled in from Store Settings; with none set, the last till this terminal started with.
         std::int64_t till = s_->settings.openingTillCents;
@@ -960,6 +969,7 @@ bool PosService::startDay(const QVariantList &till, const QVariantList &change, 
     if (s_->printer)
         s_->printer->printReport(s_->settings, openingReport(d, reportContext(tr("Drawer opened"))), receiptPrinter());
     skippedOpening_.clear();
+    startAsked_ = false;
     emit notice(c->second ? tr("%1 opened: till %2, change fund %3").arg(qs(d.name), format(d.startingCash), format(d.changeFund))
                           : tr("%1 opened with %2").arg(qs(d.name), format(d.startingCash)));
     return true;
@@ -970,6 +980,7 @@ bool PosService::skipOpening()
     if (!require(perm::Manager, tr("Opening without a bank")))
         return false;
     skippedOpening_ = user()->id;
+    startAsked_ = false;
     const std::string what = terminalHasDrawer() ? ss(tr("Opened without a bank by %1").arg(userName()))
                                                  : ss(tr("Rang sales before the register was banked: %1").arg(userName()));
     qInfo().noquote() << "Open the store:" << terminal_ << qs(what);

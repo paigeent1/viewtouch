@@ -240,7 +240,7 @@ TEST_CASE("A drawer that started without its change fund is counted for the stor
 {
     PosService pos(openingData(), nullptr);
     REQUIRE(pos.loginWithPin(u"1234"_s));
-    REQUIRE(pos.skipOpening());
+    pos.shared()->settings.bankBeforeSales = false;   // (on, Start Drawer counts the change fund too)
     pos.entryKey(u"10000"_s);
     REQUIRE(pos.openDrawerSession());   // Start Drawer with a typed amount: no change fund on it
     const QVariantMap info = pos.drawerInfo();
@@ -261,8 +261,32 @@ TEST_CASE("Open the store: the business day starts when the store opens, not at 
     CHECK(pos.shared()->day.openedAt == clock);
 }
 
-// BHDAN 2026-12-23: something was on the day from the evening before, so its start stayed there, and Wednesday's
-// cover sheet said Tue 12/22/2026.
+TEST_CASE("Start Drawer brings up the opening count: no drawer starts uncounted", "[opening]")
+{
+    // Owner 2026-12-24: on 12-23 Not now, then Start Drawer, opened BHDAN's drawer at $0.00.
+    PosService pos(openingData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.skipOpening());
+    CHECK(ask(pos).isEmpty());
+    REQUIRE(pos.openDrawerSession());
+    CHECK(pos.shared()->drawers.empty());
+    CHECK(ask(pos) == u"bank"_s);
+    REQUIRE(pos.startDay(kTill, kChange));
+    CHECK(ask(pos).isEmpty());
+    REQUIRE(pos.countDrawerPieces(0, kTill, kChange, 0));
+    CHECK(ask(pos).isEmpty());                    // counted at close: not asked by itself
+    REQUIRE(pos.openDrawerSession());             // Start Drawer again that day: counted too
+    CHECK(ask(pos) == u"bank"_s);
+    REQUIRE(pos.skipOpening());                   // a manager changes their mind
+    CHECK(ask(pos).isEmpty());
+    REQUIRE(pos.openDrawerSession());
+    pos.logout();                                 // or signs out
+    REQUIRE(pos.loginWithPin(u"2222"_s));
+    CHECK(ask(pos).isEmpty());
+}
+
+// BHDAN 2026-12-23: the drawer wasn't started with Open the store, so the day's start stayed at Tuesday's End of
+// Day, and Wednesday's cover sheet said Tue 12/22/2026. The same with something on it from the evening before.
 TEST_CASE("The day is dated when the store opened, also with something on it from the evening before",
           "[opening][cover][eod]")
 {

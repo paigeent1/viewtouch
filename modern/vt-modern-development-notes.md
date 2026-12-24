@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-24 08:40 ET — Bob (Claude) — Start Drawer always counts the till and change fund
+- **What:** openDrawerSession: with 'Bank the drawer before the first sale' on, it brings up Open the store's bill count in place of starting the drawer at the typed amount (or $0.00), also after Not now or a count at close. Stores with that setting off: as before. Server: changed. Tablet app: no change.
+- **Why:** BHDAN 2026-12-23, 8:03 AM: a drawer started at $0.00; the $100 till counted at 8:12 was $100 over, and the cover sheet's Cash Deposit and Over/Short were $100 too high. Owner chose: always count.
+- **Files:** `modern/app/pos_day.cpp`, `modern/app/pos_service.cpp`, `modern/app/pos_service.hh`, `modern/tests/test_opening.cpp`
+- **Next person must know:** Kevin: Not now, then Start Drawer: the count comes up.
+
 ### 2026-12-24 08:35 ET — Bob (Claude) — End of Day dated when the store opened; whole invoice numbers on the cover sheet
 - **What:** dayBegan(): the first drawer opened (or that date's first clock-in) dates the cover sheet, the End of Day PDF and its archive record, the closed day in the lists. The day's own start stays when something is on it from the evening before, so nothing is dropped. Opening the store: an order kept from an earlier day no longer stops the day's start from moving to the morning. Cover sheet deliveries: also invoices received after last night's End of Day; vendor and invoice number are printed whole (smaller type, then a second line). Server: changed. Tablet app: no change.
 - **Why:** BHDAN: Wednesday 12/23/2026's cover sheet said Tue 12/22/2026, and SAG's invoice printed as INV/2026/1...

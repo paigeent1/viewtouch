@@ -1058,6 +1058,7 @@ void PosService::logout()
     jobChoice_.clear();
     trainingOn_ = false;
     skippedOpening_.clear();   // Open the store comes back for the next one (owner 2026-11-28)
+    startAsked_ = false;
     approval_.clear();
     approved_.reset();
     clearEntry();
