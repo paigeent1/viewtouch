@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 19:42 ET — Bob (Claude) — Billboard fit test: the reserved strip set after layout
+- **What:** test_billboard.cpp only: the content is moved 80 px down right before measuring. Server: no change. Tablet app: no change.
+- **Why:** The window laid itself out again and put the content back at 0, so the test wasn't testing the strip.
+- **Files:** `modern/tests/test_billboard.cpp`
+- **Next person must know:** The stores run Qt 6.12; modern-checks.yml still builds on Debian's 6.8. Run modern-checks-qt612.yml too for window or safe-area changes.
+
 ### 2026-12-23 19:12 ET — Bob (Claude) — Portrait billboard fit: works on Qt 6.8 too
 - **What:** Billboard.qml: the picture is placed from the window's own size (x, y less the content's offset) in place of the paddings, which Qt 6.8 (the Pi build) doesn't have. The test moves the window's content 80 px down. Server: no change. Tablet app: changed.
 - **Why:** The checks on Qt 6.8 couldn't load Billboard.qml with topPadding.

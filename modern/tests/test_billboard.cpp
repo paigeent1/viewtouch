@@ -897,10 +897,8 @@ TEST_CASE("Billboard: its picture fills the whole TV, whichever way it hangs", "
     QObject *root = engine.rootObjects().first();
     auto *window = qobject_cast<QQuickWindow *>(root);
     REQUIRE(window);
-    // The strip, as Qt 6.9 on leaves it clear: the window's content starts 80 px down.
     auto *content = root->property("contentItem").value<QQuickItem *>();
     REQUIRE(content);
-    content->setY(80);
     PosService manager(&s.shared, u"Office"_s);
     REQUIRE(manager.loginWithPin(u"1234"_s));
     auto *screen = root->findChild<QQuickItem *>(u"billboardScreen"_s);
@@ -913,7 +911,9 @@ TEST_CASE("Billboard: its picture fills the whole TV, whichever way it hangs", "
         REQUIRE(manager.adminSave(u"billboards"_s, boardIndex(manager, u"Front TV"_s), r));
         REQUIRE(waitFor([&] { return board.turn() == QString::fromLatin1(turn); }));
         QTest::qWait(50);
-        CHECK(content->y() == 80.0);
+        // The strip, as Qt 6.9 on leaves it clear: the window's content starts 80 px down (set here,
+        // after the window has laid itself out, which puts it back).
+        content->setY(80);
         const QRectF drawn = screen->mapRectToScene(QRectF(0, 0, screen->width(), screen->height()));
         CHECK(qAbs(drawn.x()) < 0.5);
         CHECK(qAbs(drawn.y()) < 0.5);
