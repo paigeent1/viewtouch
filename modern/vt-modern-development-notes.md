@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-23 20:45 ET — Bob (Claude) — Spanish, French and Portuguese translations finished; GitHub checks them every run
+- **What:** i18n/es.json +1,119, fr.json and pt.json +1,497 phrases (ID checks, retail register, billboards, gift cards, Site Setup, ILSA history, system discounts...): i18n.py check finds nothing missing in the three. Checks workflows: the Translations step runs even when Tests has its known failures, and fails on a missing es/fr/pt phrase; Chinese is only counted. Server: changed (texts). Tablet app: changed (texts).
+- **Why:** Kevin asked for them; the step had been skipped on every run because Tests always ends with its 28 known failures.
+- **Files:** `.github/workflows/modern-checks-qt68.yml`, `.github/workflows/modern-checks.yml`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`
+- **Next person must know:** Machine translations: a fluent speaker should look over ID checks, age wording, refunds and the privacy notice. Chinese still lacks 1,497. New qsTr/tr phrases need es, fr and pt before a push.
+
 ### 2026-12-23 20:06 ET — Bob (Claude) — GitHub checks run on Qt 6.12, as the stores do
 - **What:** modern-checks.yml (pull requests, main, by hand) builds and tests on the official Qt in tools/qt-version (6.12), with the label utility and translation checks. modern-checks-qt612.yml is gone; modern-checks-qt68.yml is the same on Debian's Qt 6.8, by hand only. Server: no change. Tablet app: no change.
 - **Why:** Kevin: the stores are on Qt 6.12, and the checks still tested 6.8. Run on both for the billboard fix: the same 28 known failures, so main.fails holds for either.
