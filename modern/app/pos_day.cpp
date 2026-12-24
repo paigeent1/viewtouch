@@ -861,6 +861,8 @@ QVariantMap PosService::openingInfo() const
     QVariantMap out = openingBankInfo();
     if (!out.value(u"ask"_s).toString().isEmpty() || !user() || trainingOn_ || selfOrder_)
         return out;
+    if (out.contains(u"notStarted"_s))   // the humidors' readings come with the count, not before office work
+        return out;
     const QStringList humidors = humidorsToRead();
     if (humidors.isEmpty())
         return out;
@@ -878,8 +880,9 @@ QVariantMap PosService::openingBankInfo() const
     QVariantMap out{{u"ask"_s, QString()}};
     if (!s_->settings.bankBeforeSales || !user() || trainingOn_ || selfOrder_ || serverBank())
         return out;
-    if (!skippedOpening_.empty() && skippedOpening_ == user()->id)
-        return out;
+    // Not now (a manager, for price book or office work before opening): not asked, but every page says the day
+    // isn't started until the drawer is counted (owner 2026-12-24).
+    const bool skipped = !skippedOpening_.empty() && skippedOpening_ == user()->id;
     const bool anyRegisterOpen = std::ranges::any_of(s_->drawers, [](const DrawerSession &d) {
         return d.open() && d.employeeId.empty();
     });
@@ -891,6 +894,10 @@ QVariantMap PosService::openingBankInfo() const
         // with no drawers, so the next morning asks as usual; Start Drawer on the drawer page still works.
         if (const DrawerSession *last = s_->latestDrawerFor(terminal_.toStdString()); last && !last->open() && !startAsked_)
             return out;
+        if (skipped) {
+            out[u"notStarted"_s] = u"bank"_s;
+            return out;
+        }
         // Filled in from Store Settings; with none set, the last till this terminal started with.
         std::int64_t till = s_->settings.openingTillCents;
         if (till == 0)
@@ -913,6 +920,10 @@ QVariantMap PosService::openingBankInfo() const
             registers = registers || s_->settings.hasDrawer(t.name);
         if (!registers || anyRegisterOpen)
             return out;
+        if (skipped) {
+            out[u"notStarted"_s] = u"wait"_s;
+            return out;
+        }
         out[u"ask"_s] = u"wait"_s;
     }
     out[u"manager"_s] = can(QString::fromLatin1(perm::Manager));
@@ -986,7 +997,7 @@ bool PosService::skipOpening()
     qInfo().noquote() << "Open the store:" << terminal_ << qs(what);
     s_->noteProblem("opening", terminal_.toStdString(), what);
     emit s_->drawerChanged();   // this screen's Open the store goes away
-    emit notice(tr("Not banked: Open the store comes back after you sign out."));
+    emit notice(tr("The day isn't started until the drawer is counted."));
     return true;
 }
 

@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-24 08:42 ET — Bob (Claude) — Not now at Open the store: office work goes on under a standing DAY NOT STARTED warning
+- **What:** openingInfo().notStarted (bank | wait) after a manager's Not now; Main.qml shows DAY NOT STARTED at the top of every page until the drawer is counted, and touching it brings up the count (a tablet only says so). The humidors' readings aren't asked until then. The notice after Not now says the day isn't started until the drawer is counted. Server: changed. Tablet app: changed.
+- **Why:** Owner 2026-12-24: he went in before opening to do price book housekeeping, and skipping the count is what left 12-23's day and drawer wrong.
+- **Files:** `modern/app/pos_day.cpp`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/i18n/zh.json`, `modern/tests/test_opening.cpp`, `modern/ui/qml/Main.qml`
+- **Next person must know:** Kevin: Not now, open the price book, the red bar stays; touch it, count, it goes.
+
 ### 2026-12-24 08:41 ET — Bob (Claude) — Spanish reviewed by a second reader: 144 wordings corrected
 - **What:** i18n/es.json: 81 of the new phrases and 63 older ones corrected by a separate Spanish review (one word per thing: recibo, escaner; button and menu names in sentences match the buttons; usted throughout; 'No vender' on the ID check). fr/pt: the ID check's refuse button, and a customer needs a first OR last name. Delivery board: 'off duty' is its own phrase, so a billboard or customer display that's off no longer says off duty in es/fr/pt/zh. Server: changed (texts). Tablet app: changed (texts).
 - **Why:** Kevin doesn't speak Spanish and asked for a Spanish helper to check the translations.

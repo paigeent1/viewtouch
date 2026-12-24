@@ -1136,6 +1136,41 @@ ApplicationWindow {
         }
     }
 
+    // Not now at Open the store: price book and office work go on, and every page says the day isn't started
+    // until the drawer is counted (owner 2026-12-24). Touch it to count; a screen without a drawer only says so.
+    Rectangle {
+        id: dayNotStarted
+        objectName: "dayNotStarted"
+        readonly property var pos: root.controller.pos as PosService
+        readonly property string what: pos && pos.drawer && pos.drawer.opening ? (pos.drawer.opening.notStarted ?? "") : ""
+        visible: what !== "" && !root.editing && !selfOrder.visible
+        anchors.top: printerAlerts.visible ? printerAlerts.bottom : parent.top
+        anchors.topMargin: printerAlerts.visible ? 6 : offline.visible ? offline.height + 20 : 4
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(notStartedText.implicitWidth + 40, root.width - 24)
+        height: notStartedText.implicitHeight + 18
+        radius: 12
+        color: "#f0b83232"
+        z: 11
+        Text {
+            id: notStartedText
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, root.width - 64)
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            text: dayNotStarted.what === "bank" ? qsTr("DAY NOT STARTED: touch here to count the drawer")
+                                                : qsTr("DAY NOT STARTED: the register's drawer isn't counted")
+            color: "white"
+            font.pixelSize: 17
+            font.bold: true
+        }
+        MouseArea {
+            anchors.fill: parent
+            enabled: dayNotStarted.what === "bank"
+            onClicked: dayNotStarted.pos.openDrawerSession()
+        }
+    }
+
     // Practice (training): everyone can see nothing here is real.
     Rectangle {
         visible: !root.editing && root.controller.pos !== null && (root.controller.pos as PosService).training

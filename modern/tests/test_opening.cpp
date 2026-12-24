@@ -266,13 +266,20 @@ TEST_CASE("Start Drawer brings up the opening count: no drawer starts uncounted"
     // Owner 2026-12-24: on 12-23 Not now, then Start Drawer, opened BHDAN's drawer at $0.00.
     PosService pos(openingData(), nullptr);
     REQUIRE(pos.loginWithPin(u"1234"_s));
+    CHECK_FALSE(pos.openingInfo().contains(u"notStarted"_s));
     REQUIRE(pos.skipOpening());
     CHECK(ask(pos).isEmpty());
+    CHECK(pos.openingInfo().value(u"notStarted"_s) == u"bank"_s);   // every page says so (owner 2026-12-24)
+    pos.shared()->settings.humidors = "Danbury";
+    CHECK(ask(pos).isEmpty());                    // the humidors don't stand in the way of office work
+    pos.shared()->settings.humidors.clear();
     REQUIRE(pos.openDrawerSession());
     CHECK(pos.shared()->drawers.empty());
+    CHECK_FALSE(pos.openingInfo().contains(u"notStarted"_s));
     CHECK(ask(pos) == u"bank"_s);
     REQUIRE(pos.startDay(kTill, kChange));
     CHECK(ask(pos).isEmpty());
+    CHECK_FALSE(pos.openingInfo().contains(u"notStarted"_s));
     REQUIRE(pos.countDrawerPieces(0, kTill, kChange, 0));
     CHECK(ask(pos).isEmpty());                    // counted at close: not asked by itself
     REQUIRE(pos.openDrawerSession());             // Start Drawer again that day: counted too
