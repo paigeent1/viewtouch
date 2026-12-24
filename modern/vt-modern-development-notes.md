@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-24 10:13 ET — Bob (Claude) — Label Utility: the index and the item list open at once, like the look-up
+- **What:** The utility on the store computer: Tree View puts a level into the tree when the one above it is opened, from an index of the price book made once; the item list holds only the rows on the screen, with big up/down buttons, a wider scroll bar and '1-14 of 30,000'; Quick Search finds a moment after the last key (Enter or a scan: at once), not at every letter; ticking a row redraws only the rows showing. Tree View also has a line to type a name or scan: the matches open on the items screen. Timed with a made-up 30,000-item price book: each letter and each row touched went from about 0.4 s to 0.01 s on a fast computer (several times that on a Pi). The manual says so. Server: no change. Tablet app: no change.
+- **Why:** Owner 2026-12-24: the terminal's label utility index is slow as hell; make it work like the tablet look-up.
+- **Files:** `modern/docs/label-utility/ViewTouch_Label_Utility_User_Manual.pdf`, `modern/docs/label-utility/build_manual.py`, `modern/tools/vt_label_utility.py`
+- **Next person must know:** Try it on BHDAN's register: Tree View, letters, typing, ticking rows, Select All.
+
 ### 2026-12-24 08:42 ET — Bob (Claude) — Not now at Open the store: office work goes on under a standing DAY NOT STARTED warning
 - **What:** openingInfo().notStarted (bank | wait) after a manager's Not now; Main.qml shows DAY NOT STARTED at the top of every page until the drawer is counted, and touching it brings up the count (a tablet only says so). The humidors' readings aren't asked until then. The notice after Not now says the day isn't started until the drawer is counted. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-24: he went in before opening to do price book housekeeping, and skipping the count is what left 12-23's day and drawer wrong.

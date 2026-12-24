@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-__version__ = "1.2"
+__version__ = "1.3"
 import re
 """
 ViewTouch Label Utility - label printing with full bitmap rendering.
@@ -434,6 +434,8 @@ def infer_brand(item_name, category):
 
 def _clean_code(code):
     c = str(code or "").strip()
+    if c.isdigit() and c != "0":
+        return c
     if not c or c.lower() in ("0", "none", "null"):
         return ""
     d = "".join(ch for ch in c if ch.isdigit())
@@ -1435,11 +1437,14 @@ def lookup_rank(query, it):
         want = q.lstrip("0")
         codes = [c for _, c in it.get("upc_choices", [])] + [str(it.get("upc", ""))]
         return 0 if any(want and want in str(c).lstrip("0") for c in codes) else None
-    name = it["name"].lower()
     words = q.split()
-    hay = " ".join([name, str(it.get("manufacturer", "")).lower(), str(it.get("category", "")).lower()])
-    if not all(w in hay for w in words):
-        return None
+    hay = it.get("_find")   # made once per item: a 30,000-item price book is gone through at each search
+    if hay is None:
+        hay = it["_find"] = " ".join([it["name"], str(it.get("manufacturer", "")), str(it.get("category", ""))]).lower()
+    for w in words:
+        if w not in hay:
+            return None
+    name = it["name"].lower()
     if name.startswith(words[0]):
         return 0
     starts = lambda w: any(t.startswith(w) for t in re.split(r"[^0-9a-z]+", name))
@@ -3867,6 +3872,16 @@ class VTLabelUtility(tk.Tk):
         right.pack(side="right", fill="both", expand=True, padx=8, pady=8)
         tk.Label(right, text="Department > Category > Manufacturer > Product group > Sub group   (Next >> prints the level chosen)",
                  bg="#1e242d", fg="#f2f4f7", font=("Sans", 13, "bold")).pack(anchor="w")
+        # Or just type or scan, as on ViewTouch's look-up: the items show on the next screen.
+        find = tk.Frame(right, bg="#1e242d")
+        find.pack(fill="x", pady=(6, 2))
+        tk.Label(find, text="Or type a name, or scan:", bg="#1e242d", fg="#f2f4f7", font=("Sans", 13)).pack(side="left", padx=(0, 6))
+        self.tree_find_var = tk.StringVar()
+        self.tree_find = tk.Entry(find, textvariable=self.tree_find_var, width=30, font=("Sans", 15))
+        self.tree_find.pack(side="left", fill="x", expand=True, ipady=4)
+        self.tree_find_var.trace_add("write", lambda *_: self._soon("tree_find", 600, self._find_from_tree))
+        self.tree_find.bind("<Return>", lambda _e: self._find_from_tree())
+        self.tree_find.after(150, self.tree_find.focus_set)
 
         tree_box = tk.Frame(right, bg="#1e242d")
         tree_box.pack(fill="both", expand=True, pady=4)
@@ -3878,6 +3893,7 @@ class VTLabelUtility(tk.Tk):
         self._populate_category_tree()
         self.cat_tree.bind("<Double-1>", lambda _e: self.go_next())
         self.cat_tree.bind("<ButtonRelease-1>", self._toggle_tree_row, add="+")
+        self.cat_tree.bind("<<TreeviewOpen>>", lambda _e: self._fill_tree_node(self.cat_tree.focus()))
         if not hasattr(self, "drill_path"):
             self.drill_path = []
         self._drill_refresh()
@@ -3889,25 +3905,61 @@ class VTLabelUtility(tk.Tk):
                     ("PGRP", "prod_grp", "Product groups", ""),
                     ("SGRP", "sub_grp", "Sub groups", "")]
 
-    def _drill_value(self, it, level):
-        _kind, field, _title, blank = self.DRILL_LEVELS[level]
-        return str(it.get(field) or blank)
+    def _drill_index(self):
+        """What's under each place in the tree: {path of names: {next level's name: its items}}. Gone through
+        the price book once, not at every touch (owner 2026-12-24: the index was slow)."""
+        if getattr(self, "_drill_index_of", None) is not self.all_items:
+            index = {}
+            fields = [(field, blank) for _kind, field, _title, blank in self.DRILL_LEVELS]
+            for it in self.all_items:
+                path = ()
+                for field, blank in fields:
+                    v = str(it.get(field) or blank)
+                    if not v:
+                        break
+                    here = index.setdefault(path, {})
+                    here[v] = here.get(v, 0) + 1
+                    path += (v,)
+            self._drill_index_is, self._drill_index_of = index, self.all_items
+        return self._drill_index_is
+
+    def _soon(self, name, ms, action):
+        """action once, ms after the last call with this name (typing: after the last key)."""
+        waiting = self.__dict__.setdefault("_waiting", {})
+        if waiting.get(name):
+            self.after_cancel(waiting[name])
+        def run():
+            waiting[name] = None
+            action()
+        waiting[name] = self.after(ms, run)
+
+    def _not_soon(self, name):
+        waiting = self.__dict__.setdefault("_waiting", {})
+        if waiting.get(name):
+            self.after_cancel(waiting[name])
+            waiting[name] = None
+
+    def _find_from_tree(self):
+        """Typed or scanned on the tree screen: every item it matches, on the items screen."""
+        self._not_soon("tree_find")
+        text = self.tree_find_var.get().strip() if self.current_step == 2 else ""
+        if not text:
+            return
+        self.filtered_items = list(self.all_items)
+        self.from_top_button = False   # Previous: back to the tree
+        self.search_next = text
+        self.show_step(3)
 
     def _drill_refresh(self):
         path = self.drill_path
         depth = len(path)
-        items = [it for it in self.all_items
-                 if all(self._drill_value(it, i) == v for i, (_k, v) in enumerate(path))]
+        names = tuple(v for _k, v in path)
+        index = self._drill_index()
+        counts = index.get(names, {}) if depth < len(self.DRILL_LEVELS) else {}
         self.nvs_list.delete(*self.nvs_list.get_children())
         self._drill_rows = {}
         if depth:
             self.nvs_list.insert("", "end", iid="__up__", text="‹ Back")
-        counts = {}
-        if depth < len(self.DRILL_LEVELS):
-            for it in items:
-                v = self._drill_value(it, depth)
-                if v:
-                    counts[v] = counts.get(v, 0) + 1
         for i, v in enumerate(sorted(counts)):
             iid = f"v{i}"
             self._drill_rows[iid] = v
@@ -3917,7 +3969,7 @@ class VTLabelUtility(tk.Tk):
             title = self.DRILL_LEVELS[depth][2]
             self.drill_title.config(text=(here + "\n" + title) if here else title)
         else:
-            self.drill_title.config(text=here + "\n" + f"{len(items)} items: Next >>")
+            self.drill_title.config(text=here + "\n" + f"{index.get(names[:-1], {}).get(names[-1], 0) if names else 0} items: Next >>")
         self.nvs_list.yview_moveto(0)
         # Only the letters something at this level starts with can be touched.
         present = {self._letter_of(v) for v in self._drill_rows.values()}
@@ -3966,6 +4018,7 @@ class VTLabelUtility(tk.Tk):
             node = self._tree_nodes.get(key)
             if not node:
                 break
+            self._fill_tree_node(node)
             self.cat_tree.item(node, open=True)
             self._tree_opened.append(node)
         if node and self.drill_path:
@@ -3986,49 +4039,40 @@ class VTLabelUtility(tk.Tk):
             return
         if "indicator" in str(self.cat_tree.identify_element(e.x, e.y)):
             return   # the ▷ itself: Tk already opened/closed it
+        self._fill_tree_node(row)
         self.cat_tree.item(row, open=not self.cat_tree.item(row, "open"))
 
-    def _populate_category_tree(self, filter_cat=None):
+    def _populate_category_tree(self):
         self.cat_tree.delete(*self.cat_tree.get_children())
-        self._tree_nodes = {}
+        self._tree_nodes = {}     # path [(kind, name), ...] -> its row
+        self._tree_unfilled = {}  # a row whose next level isn't in the tree yet -> its path
         ilsa = any(it.get("source") == "ilsa_temp" for it in self.all_items[:1])
         root_text = "ILSA INVENTORY HIERARCHY" if ilsa else "VIEWTOUCH CATALOG (viewtouch.db)"
         root_node = self.cat_tree.insert("", "end", text=root_text, open=True, values=("ALL", ""))
         # Department group > category > manufacturer > product group > sub group (the last two only
-        # when the items have them, as ILSA's price book does). Everything starts folded.
-        tree_map = {}
-        for it in self.all_items:
-            if filter_cat and it.get("category") != filter_cat:
-                continue
-            dg = it.get("dept_group") or "RETAIL"
-            cat = it.get("category") or "GENERAL"
-            mfg = it.get("manufacturer") or "GENERAL"
-            pg = it.get("prod_grp") or ""
-            sg = it.get("sub_grp") or ""
-            tree_map.setdefault(dg, {}).setdefault(cat, {}).setdefault(mfg, {}).setdefault(pg, set()).add(sg)
+        # when the items have them, as ILSA's price book does). Everything starts folded, and a level goes
+        # into the tree when the one above it is opened (all of a big price book at once was slow).
+        self._tree_unfilled[root_node] = ()
+        self._fill_tree_node(root_node)
 
-        for dg in sorted(tree_map.keys()):
-            dg_id = self.cat_tree.insert(root_node, "end", text=dg, open=False, values=("DG", dg))
-            k_dg = (("DG", dg),)
-            self._tree_nodes[k_dg] = dg_id
-            for cat in sorted(tree_map[dg].keys()):
-                cat_id = self.cat_tree.insert(dg_id, "end", text=cat, open=False, values=("CAT", cat))
-                k_cat = k_dg + (("CAT", cat),)
-                self._tree_nodes[k_cat] = cat_id
-                for mfg in sorted(tree_map[dg][cat].keys()):
-                    mfg_id = self.cat_tree.insert(cat_id, "end", text=f"M  {mfg}", open=False, values=("MFG", mfg, cat))
-                    k_mfg = k_cat + (("MFG", mfg),)
-                    self._tree_nodes[k_mfg] = mfg_id
-                    for pg in sorted(tree_map[dg][cat][mfg].keys()):
-                        if not pg:
-                            continue
-                        pg_id = self.cat_tree.insert(mfg_id, "end", text=f"P  {pg}", open=False, values=("PGRP", pg, mfg, cat))
-                        k_pg = k_mfg + (("PGRP", pg),)
-                        self._tree_nodes[k_pg] = pg_id
-                        for sg in sorted(tree_map[dg][cat][mfg][pg]):
-                            if sg:
-                                sg_id = self.cat_tree.insert(pg_id, "end", text=f"    ▪ {sg}", values=("SGRP", sg, pg, mfg, cat))
-                                self._tree_nodes[k_pg + (("SGRP", sg),)] = sg_id
+    def _fill_tree_node(self, node):
+        path = self._tree_unfilled.pop(node, None)
+        if path is None:
+            return
+        self.cat_tree.delete(*self.cat_tree.get_children(node))   # the stand-in that gave it its ▷
+        index = self._drill_index()
+        names = tuple(v for _k, v in path)
+        kind = self.DRILL_LEVELS[len(path)][0]
+        show = {"MFG": "M  {}", "PGRP": "P  {}", "SGRP": "    ▪ {}"}.get(kind, "{}")
+        # What Next looks for (go_next): this name, then the ones above it, up to the category.
+        above = tuple(reversed(names[1:]))
+        for v in sorted(index.get(names, {})):
+            row = self.cat_tree.insert(node, "end", text=show.format(v), open=False, values=(kind, v) + above)
+            key = path + ((kind, v),)
+            self._tree_nodes[key] = row
+            if index.get(names + (v,)):
+                self._tree_unfilled[row] = key
+                self.cat_tree.insert(row, "end", text="")
 
     def _build_step3(self):
         top = tk.Frame(self.content, bg="#1e242d")
@@ -4054,11 +4098,16 @@ class VTLabelUtility(tk.Tk):
                     command=lambda: self.sort_grid("upca", False)).pack(side="left", padx=3)
 
         tk.Label(top, text="Quick Search:", bg="#1e242d", font=("Sans", 11)).pack(side="left", padx=(16, 4))
-        self.filter_var = tk.StringVar()
-        self.filter_var.trace_add("write", lambda *_: self._populate_grid())
+        # Found a moment after the last key, as ViewTouch's look-up does (not at each letter); Enter: now.
+        self.filter_var = tk.StringVar(value=getattr(self, "search_next", ""))
+        self.search_next = ""
+        self.filter_var.trace_add("write", lambda *_: self._soon("grid_find", 200, self._find_now))
         # Ready to type or scan as soon as the list opens (no touching the box first), big enough to read.
         self.filter_entry = tk.Entry(top, textvariable=self.filter_var, width=30, font=("Sans", 14))
         self.filter_entry.pack(side="left", padx=4, ipady=4)
+        self.filter_entry.bind("<Return>", lambda _e: self._find_now())
+        self.filter_entry.icursor("end")
+        self.filter_entry.focus_set()
         self.filter_entry.after(150, self.filter_entry.focus_set)
 
         tk.Label(top, text="Print Qty for Selected:", bg="#1e242d", font=("Sans", 11)).pack(side="right", padx=4)
@@ -4096,23 +4145,63 @@ class VTLabelUtility(tk.Tk):
                 self.grid_tree.heading(c_id, command=lambda c=c_id: self.sort_grid(c))
             self.grid_tree.column(c_id, width=w, minwidth=w // 2, stretch=grow,
                                   anchor="center" if c_id in ("sel", "qty") else ("e" if c_id == "price" else "w"))
-        g_scroll = ttk.Scrollbar(grid_frame, orient="vertical", command=self.grid_tree.yview)
-        self.grid_tree.configure(yscrollcommand=g_scroll.set)
-        g_scroll.pack(side="right", fill="y")
+        # Only the rows that fit are in the list; the scroll bar, the wheel and the big ▲ ▼ move through the rest
+        # (all 30,000 in it, made again at every letter typed and every row touched, took seconds).
+        g_style.configure("TouchGrid.Vertical.TScrollbar", arrowsize=34, width=34)
+        self.grid_scroll = ttk.Scrollbar(grid_frame, orient="vertical", command=self._grid_scrolled, style="TouchGrid.Vertical.TScrollbar")
+        pages = tk.Frame(grid_frame, bg="#1e242d")
+        pages.pack(side="right", fill="y", padx=(6, 0))
+        for text, by in (("▲", -1), ("▼", 1)):
+            tk.Button(pages, text=text, font=("Sans", 26, "bold"), relief="flat", bd=0, highlightthickness=0, width=2,
+                      bg="#334155", fg="#f8fafc", activebackground="#0284c7", activeforeground="#ffffff",
+                      command=lambda b=by: self._grid_page(b)).pack(side="top", fill="both", expand=True, pady=2)
+        self.grid_where = tk.Label(pages, text="", bg="#1e242d", fg="#f2f4f7", font=("Sans", 10), width=11, justify="center")
+        self.grid_where.pack(side="bottom", pady=4)
+        self.grid_scroll.pack(side="right", fill="y")
         self.grid_tree.pack(side="left", fill="both", expand=True)
         self.grid_tree.bind("<ButtonRelease-1>", self.on_toggle_row)
+        self.grid_tree.bind("<Configure>", lambda _e: self._soon("grid_draw", 30, self._draw_grid))
+        for event, by in (("<Button-4>", -3), ("<Button-5>", 3)):
+            self.grid_tree.bind(event, lambda _e, b=by: self._grid_to(self.grid_top + b))
+        self.grid_tree.bind("<MouseWheel>", lambda e: self._grid_to(self.grid_top + (-3 if e.delta > 0 else 3)))
+        self.grid_tree.bind("<Prior>", lambda _e: self._grid_page(-1))
+        self.grid_tree.bind("<Next>", lambda _e: self._grid_page(1))
         self._populate_grid()
 
+    GRID_ROW = 58   # ItemGrid.Treeview's rowheight
+
+    def _find_now(self):
+        self._not_soon("grid_find")
+        if self.current_step == 3:
+            self._populate_grid()
+
     def _populate_grid(self):
-        top = self.grid_tree.yview()[0] if self.grid_tree.get_children() else 0.0   # touching a row keeps the list where it was
-        self.grid_tree.delete(*self.grid_tree.get_children())
-        q = getattr(self, "filter_var", tk.StringVar()).get().strip().lower()
+        """The items the list goes through: all of them, or the ones the Quick Search finds; from the top."""
+        q = self.filter_var.get().strip().lower()
         rows = list(enumerate(self.filtered_items))
         if q:   # like ViewTouch's look-up: every word anywhere, best matches first, then A-Z
             ranked = [(lookup_rank(q, it), idx, it) for idx, it in rows]
             rows = [(idx, it) for r, idx, it in sorted((x for x in ranked if x[0] is not None),
                                                          key=lambda x: (x[0], x[2]["name"]))]
-        for idx, it in rows:
+        self.grid_rows = rows   # [(its place in filtered_items, the item), ...]
+        self.grid_top = 0
+        shown = {self._letter_of(it["name"]) for _idx, it in rows}
+        for ch, btn in getattr(self, "grid_letter_buttons", {}).items():
+            btn.config(state="normal" if ch in shown else "disabled", bg="#334155" if ch in shown else "#1e293b")
+        self._draw_grid()
+
+    def _grid_fits(self):
+        return max(1, (self.grid_tree.winfo_height() - 30) // self.GRID_ROW)   # 30: the headings
+
+    def _draw_grid(self):
+        """The rows showing now, as they are now (ticked, how many, which UPC)."""
+        self._not_soon("grid_draw")
+        if self.current_step != 3 or not self.grid_tree.winfo_exists():
+            return
+        total, fits = len(self.grid_rows), self._grid_fits()
+        self.grid_top = max(0, min(self.grid_top, total - fits))
+        self.grid_tree.delete(*self.grid_tree.get_children())
+        for idx, it in self.grid_rows[self.grid_top:self.grid_top + fits]:
             chk = "☑" if it.get("selected") else "☐"
             lbl = it.get("upc_label", "Primary UPC")
             on_label = it["upc"] if lbl == "Primary UPC" else f"{it['upc']}  [{lbl}]"
@@ -4120,12 +4209,24 @@ class VTLabelUtility(tk.Tk):
             self.grid_tree.insert("", "end", iid=str(idx), values=(
                 chk, it["qty"], on_label, others, it["name"], f"${it['price']:.2f}"
             ))
-        if top:
-            self.grid_tree.update_idletasks()
-            self.grid_tree.yview_moveto(top)
-        shown = {self._letter_of(self.filtered_items[int(r)]["name"]) for r in self.grid_tree.get_children()}
-        for ch, btn in getattr(self, "grid_letter_buttons", {}).items():
-            btn.config(state="normal" if ch in shown else "disabled", bg="#334155" if ch in shown else "#1e293b")
+        self.grid_scroll.set(self.grid_top / total if total else 0.0, min(1.0, (self.grid_top + fits) / total) if total else 1.0)
+        self.grid_where.config(text=f"{self.grid_top + 1:,}–{min(total, self.grid_top + fits):,}\nof {total:,}" if total else "None")
+
+    def _grid_to(self, top):
+        self.grid_top = int(top)
+        self._draw_grid()
+        return "break"
+
+    def _grid_page(self, by):
+        return self._grid_to(self.grid_top + by * max(1, self._grid_fits() - 1))
+
+    def _grid_scrolled(self, what, amount, unit=None):
+        if what == "moveto":
+            self._grid_to(round(float(amount) * len(self.grid_rows)))
+        elif unit == "pages":
+            self._grid_page(int(float(amount)))
+        else:
+            self._grid_to(self.grid_top + int(float(amount)))
 
     def sort_grid(self, col, reverse=None):
         """Sort the items by description or by the UPC on the label (a heading touched again: reverse; the
@@ -4139,18 +4240,15 @@ class VTLabelUtility(tk.Tk):
         for c_id, h_txt in (("upca", "UPC on Label"), ("desc", "Description")):
             arrow = (" ▼" if reverse else " ▲") if c_id == col else ""
             self.grid_tree.heading(c_id, text=h_txt + arrow)
-        self.grid_tree.yview_moveto(0)
         self._populate_grid()
 
     def _jump_grid_letter(self, ch):
         """Scroll the item list to the first description starting with ch (A to Z order first)."""
         if getattr(self, "grid_sort", None) != ("desc", False):
             self.sort_grid("desc", False)
-        for row in self.grid_tree.get_children():
-            if self._letter_of(self.filtered_items[int(row)]["name"]) == ch:
-                self.grid_tree.yview_moveto(1.0)
-                self.grid_tree.update_idletasks()
-                self.grid_tree.see(row)
+        for place, (_idx, it) in enumerate(self.grid_rows):
+            if self._letter_of(it["name"]) == ch:
+                self._grid_to(place)
                 return
 
     def on_toggle_row(self, _event=None):
@@ -4164,7 +4262,7 @@ class VTLabelUtility(tk.Tk):
             it["qty"] = max(1, int(self.batch_qty_var.get()))
         except ValueError:
             it["qty"] = 1
-        self._populate_grid()
+        self._draw_grid()
 
     def apply_upc_mode(self, mode):
         """Print the chosen UPC (Primary / Alt UPC n / Carton UPC) on the checked items, or all listed items if none are checked.
@@ -4174,7 +4272,7 @@ class VTLabelUtility(tk.Tk):
             choices = it.get("upc_choices") or [("Primary UPC", it.get("primary_upc", it["upc"]))]
             pick = next(((l, c) for l, c in choices if l == mode), choices[0])
             set_item_upc(it, pick[1], pick[0])
-        self._populate_grid()
+        self._draw_grid()
 
     def cycle_highlighted_upc(self):
         """Step the highlighted row (or the checked rows) to its next UPC."""
@@ -4186,9 +4284,9 @@ class VTLabelUtility(tk.Tk):
             l, c = choices[(cur + 1) % len(choices)]
             set_item_upc(it, c, l)
         keep = sel_rows
-        self._populate_grid()
+        self._draw_grid()
         if keep:
-            self.grid_tree.selection_set(keep)
+            self.grid_tree.selection_set([r for r in keep if self.grid_tree.exists(r)])
 
     def update_selected_qty(self):
         try:
@@ -4198,17 +4296,17 @@ class VTLabelUtility(tk.Tk):
         for it in self.filtered_items:
             if it.get("selected"):
                 it["qty"] = q
-        self._populate_grid()
+        self._draw_grid()
 
     def select_all(self):
         for it in self.filtered_items:
             it["selected"] = True
-        self._populate_grid()
+        self._draw_grid()
 
     def deselect_all(self):
         for it in self.filtered_items:
             it["selected"] = False
-        self._populate_grid()
+        self._draw_grid()
 
     def _build_step4(self):
         selected_list = [it for it in self.filtered_items if it.get("selected")]

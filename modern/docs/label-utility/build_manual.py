@@ -314,6 +314,8 @@ story.append(P("Selecting items", h2))
 story.append(B("<b>Tap a row</b> to tick it (the empty box in Selected gets a tick). Tap again to untick. Ticking a row also sets its <b>Print Qty</b> to the "
                "number in <b>Print Qty for Selected</b>."))
 story.append(B("<b>Select All</b> / <b>Deselect All</b> tick or untick every item in the list."))
+story.append(B("The screen shows as many items as fit. The big up and down buttons on the right, the scroll bar and the letters move through the rest. "
+               "On screen 2 you can also type a name or scan a code: the matches open here."))
 story.append(B("<b>Quick Search</b> filters the list as you type. It matches description, brand, category and <i>any</i> of an "
                "item's UPCs — so you can scan or type an alternate UPC to find an item."))
 story.append(B("<b>Print Qty for Selected</b> (right) sets the quantity on every ticked item."))
