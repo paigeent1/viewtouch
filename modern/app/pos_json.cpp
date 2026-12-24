@@ -1652,6 +1652,22 @@ QJsonObject toJson(const PosSettings &s)
                                       {u"importMap"_s, qs(v.importMap)}});
              return a;
          }()},
+        {u"contests"_s, [&] {
+             QJsonArray a;
+             const auto list = [](const std::vector<std::string> &v) {
+                 QJsonArray out;
+                 for (const std::string &x : v) out.append(qs(x));
+                 return out;
+             };
+             for (const PosSettings::Contest &c : s.contests)
+                 a.append(QJsonObject{{u"id"_s, qs(c.id)}, {u"name"_s, qs(c.name)}, {u"active"_s, c.active}, {u"kind"_s, qs(c.kind)},
+                                      {u"question"_s, qs(c.question)}, {u"prize"_s, qs(c.prize)}, {u"image"_s, qs(c.image)},
+                                      {u"families"_s, list(c.families)}, {u"brands"_s, list(c.brands)}, {u"never"_s, list(c.never)},
+                                      {u"minimum"_s, qint64(c.minimum.cents())}, {u"contact"_s, qs(c.contact)},
+                                      {u"fromDay"_s, qs(c.fromDay)}, {u"untilDay"_s, qs(c.untilDay)}, {u"rules"_s, qs(c.rules)},
+                                      {u"answer"_s, qs(c.answer)}, {u"noOver"_s, c.noOver}, {u"winner"_s, qs(c.winner)}});
+             return a;
+         }()},
         {u"promotions"_s, [&] {
              QJsonArray a;
              for (const PosSettings::Promotion &p : s.promotions) {
@@ -2084,6 +2100,36 @@ PosSettings settingsFromJson(const QJsonObject &o)
                              ss(x.value(u"account").toString()), ss(x.value(u"note").toString()),
                              ss(x.value(u"group").toString()), ss(x.value(u"importMap").toString())});
     }
+    for (const QJsonValue &v : o.value(u"contests").toArray()) {
+        const QJsonObject x = v.toObject();
+        const auto text = [&](const char16_t *key) { return ss(x.value(QStringView(key)).toString()); };
+        const auto list = [&](const char16_t *key) {
+            std::vector<std::string> out;
+            for (const QJsonValue &e : x.value(QStringView(key)).toArray()) out.push_back(ss(e.toString()));
+            return out;
+        };
+        PosSettings::Contest c;
+        c.id = text(u"id");
+        c.name = text(u"name");
+        c.active = x.value(u"active").toBool(true);
+        c.kind = text(u"kind") == "drawing" ? "drawing" : "number";
+        c.question = text(u"question");
+        c.prize = text(u"prize");
+        c.image = text(u"image");
+        c.families = list(u"families");
+        c.brands = list(u"brands");
+        c.never = list(u"never");
+        c.minimum = Money::fromCents(std::max<qint64>(0, x.value(u"minimum").toInteger()));
+        c.contact = text(u"contact") == "email" ? "email" : text(u"contact") == "both" ? "both" : "phone";
+        c.fromDay = text(u"fromDay");
+        c.untilDay = text(u"untilDay");
+        c.rules = text(u"rules");
+        c.answer = text(u"answer");
+        c.noOver = x.value(u"noOver").toBool();
+        c.winner = text(u"winner");
+        if (!c.id.empty())
+            s.contests.push_back(c);
+    }
     for (const QJsonValue &v : o.value(u"promotions").toArray()) {
         const QJsonObject p = v.toObject();
         PosSettings::Promotion promo;
@@ -2269,6 +2315,30 @@ std::vector<LedgerEntry> ledgerFromJson(const QJsonArray &a)
 }
 } // namespace
 
+QJsonObject toJson(const ContestEntry &e)
+{
+    return {{u"id"_s, qint64(e.id)}, {u"contestId"_s, qs(e.contestId)}, {u"at"_s, qint64(e.at)}, {u"checkId"_s, qint64(e.checkId)},
+            {u"customerId"_s, qs(e.customerId)}, {u"name"_s, qs(e.name)}, {u"phone"_s, qs(e.phone)}, {u"email"_s, qs(e.email)},
+            {u"guess"_s, qs(e.guess)}, {u"offers"_s, e.offers}, {u"by"_s, qs(e.by)}};
+}
+
+ContestEntry contestEntryFromJson(const QJsonObject &o)
+{
+    ContestEntry e;
+    e.id = i64(o.value(u"id"));
+    e.contestId = ss(o.value(u"contestId").toString());
+    e.at = i64(o.value(u"at"));
+    e.checkId = i64(o.value(u"checkId"));
+    e.customerId = ss(o.value(u"customerId").toString());
+    e.name = ss(o.value(u"name").toString());
+    e.phone = ss(o.value(u"phone").toString());
+    e.email = ss(o.value(u"email").toString());
+    e.guess = ss(o.value(u"guess").toString());
+    e.offers = o.value(u"offers").toBool();
+    e.by = ss(o.value(u"by").toString());
+    return e;
+}
+
 QJsonObject toJson(const CustomerRecord &c)
 {
     return {
@@ -2285,7 +2355,7 @@ QJsonObject toJson(const CustomerRecord &c)
              return toJson(holder).value(u"lines"_s);
          }()},
         {u"lastOrderAt"_s, qint64(c.lastOrderAt)},
-        {u"privacyAcceptedAt"_s, qint64(c.privacyAcceptedAt)},
+        {u"privacyAcceptedAt"_s, qint64(c.privacyAcceptedAt)}, {u"offersAt"_s, qint64(c.offersAt)},
         {u"taxExempt"_s, qs(c.taxExempt)}, {u"taxExemptCert"_s, qs(c.taxExemptCert)},
         {u"taxExemptExpires"_s, qs(c.taxExemptExpires)},
     };
@@ -2318,6 +2388,7 @@ CustomerRecord customerFromJson(const QJsonObject &o)
             c.lastOrder = holder->lines;
     c.lastOrderAt = i64(o.value(u"lastOrderAt"));
     c.privacyAcceptedAt = i64(o.value(u"privacyAcceptedAt"));
+    c.offersAt = i64(o.value(u"offersAt"));
     c.taxExempt = ss(o.value(u"taxExempt").toString());
     c.taxExemptCert = ss(o.value(u"taxExemptCert").toString());
     c.taxExemptExpires = ss(o.value(u"taxExemptExpires").toString());

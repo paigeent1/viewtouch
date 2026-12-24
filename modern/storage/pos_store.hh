@@ -78,6 +78,8 @@ public:
     void saveRetailDraft(const core::recv::Receipt &draft) override;
     void deleteRetailDraft(std::int64_t id) override;
     void saveVendorItem(const core::recv::VendorItem &item) override;
+    void saveContestEntry(const core::ContestEntry &entry) override;
+    void deleteContestEntry(std::int64_t id) override;
     void saveImage(const std::string &name, const QByteArray &data) override;
     void deleteImage(const std::string &name) override;
     void deleteShift(std::int64_t id) override;

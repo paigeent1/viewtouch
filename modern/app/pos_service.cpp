@@ -77,6 +77,8 @@ PosShared::PosShared(PosData data, PosSink *sink, QObject *parent)
     transfers = std::move(data.transfers);
     lastTransferId = data.lastTransferId;
     retailStock = std::move(data.retailStock);
+    contestEntries = std::move(data.contestEntries);
+    lastContestEntryId = data.lastContestEntryId;
     retailReceipts = std::move(data.retailReceipts);
     lastRetailReceiptId = data.lastRetailReceiptId;
     retailDrafts = std::move(data.retailDrafts);
