@@ -64,6 +64,32 @@ struct Pen {
 
 } // namespace
 
+QStringList coverCell(const QString &text, int room, int &px, const std::function<int(const QString &, int)> &width)
+{
+    if (room <= 0 || width(text, px) <= room)
+        return {text};
+    const int smallest = std::max(8, px * 3 / 4);
+    while (px > smallest && width(text, px) > room)
+        --px;
+    QStringList lines;
+    QString rest = text;
+    while (!rest.isEmpty()) {
+        qsizetype n = rest.size();
+        while (n > 1 && width(rest.left(n), px) > room)
+            --n;
+        // Rather after a space, / or - in its second half than in the middle of a number.
+        if (n < rest.size())
+            for (qsizetype k = n; k > n / 2; --k)
+                if (QStringView(u" /-").contains(rest.at(k - 1))) {
+                    n = k;
+                    break;
+                }
+        lines << rest.left(n);
+        rest = rest.mid(n);
+    }
+    return lines;
+}
+
 void drawCoverSheet(QPainter &p, const core::CoverSheet &c, bool guide)
 {
     p.save();
@@ -108,24 +134,33 @@ void drawCoverSheet(QPainter &p, const core::CoverSheet &c, bool guide)
             std::vector<int> xs{lx};
             for (std::size_t i = 0; i + 1 < widths.size(); ++i)
                 xs.push_back(xs.back() + int(lw * widths[i]));
+            // Names and numbers whole (owner 2026-12-24: SAG's invoice number was cut to INV/2026/1...): smaller
+            // type first, then a second line. The lines it took.
             const auto cell = [&](std::size_t i, const QString &t, int px, bool bold, QColor color) {
-                const int w = int(lw * widths[i]) - 14;
-                if (right[i])
+                if (right[i]) {
                     pn.text(xs[i] + int(lw * widths[i]) - 10, ly, t, px, bold, true, color);
-                else
-                    pn.text(xs[i], ly, t, px, bold, false, color, w);
+                    return 1;
+                }
+                int size = px;
+                const QStringList lines = coverCell(t, int(lw * widths[i]) - 14, size, [&](const QString &s, int at) {
+                    return QFontMetrics(pn.font(at, bold), pn.p.device()).horizontalAdvance(s);
+                });
+                for (qsizetype n = 0; n < lines.size(); ++n)
+                    pn.text(xs[i], ly + int(n) * pn.s(38), lines[n], size, bold, false, color);
+                return int(lines.size());
             };
             for (std::size_t i = 0; i < cols.size(); ++i)
                 cell(i, q(c.word(cols[i])), 28, true, QColor(u"#333333"_s));
             ly += pn.s(40);
             for (const auto &r : rows) {
+                int lines = 1;
                 for (std::size_t i = 0; i < cols.size() && i < r.cells.size(); ++i)
-                    cell(i, q(r.cells[i]), 36, false, Qt::black);
-                ly += pn.s(50);
+                    lines = std::max(lines, cell(i, q(r.cells[i]), 36, false, Qt::black));
+                ly += pn.s(50) + (lines - 1) * pn.s(38);
             }
             ly += pn.s(22);
         };
-        sec("Deliveries", {"Vendor", "Invoice #", "Amount", "Paid"}, c.deliveries, {.36, .28, .24, .12},
+        sec("Deliveries", {"Vendor", "Invoice #", "Amount", "Paid"}, c.deliveries, {.29, .36, .23, .12},
             {false, false, true, true});
         sec("Tax-exempt sales", {"Customer", "Check #", "Amount"}, c.taxExempt, {.46, .26, .28}, {false, false, true});
         sec("Sales on account", {"Account", "Check #", "Amount"}, c.onAccount, {.46, .26, .28}, {false, false, true});

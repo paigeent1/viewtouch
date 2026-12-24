@@ -114,7 +114,7 @@ bool PosService::requestLegacyReport(const QString &kind, const QString &fromTex
                 d = &p.day;
         if (!d)
             return fail(tr("No such day."));
-        va = d->openedAt;
+        va = d == &s_->day ? dayBegan() : d->openedAt;
         vb = d->closedAt ? d->closedAt : now() + 1;
         from = QDateTime::fromMSecsSinceEpoch(va).date();
         to = QDateTime::fromMSecsSinceEpoch(vb - 1).date();

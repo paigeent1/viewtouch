@@ -98,7 +98,7 @@ CoverSheet PosService::coverSheet() const
     const TaxRates &rates = st.tax;
     CoverSheet c;
     c.store = st.coverName.empty() ? st.storeName : st.coverName;
-    const QDateTime opened = QDateTime::fromMSecsSinceEpoch(s_->day.openedAt ? s_->day.openedAt : now());
+    const QDateTime opened = QDateTime::fromMSecsSinceEpoch(s_->day.openedAt ? dayBegan() : now());
     c.date = i18n::locale().toString(opened.date(), u"ddd M/d/yyyy"_s).toStdString();
     c.customers = std::to_string(customerCount());
     const auto clock = [](std::int64_t ms) { return i18n::timeText(QDateTime::fromMSecsSinceEpoch(ms).time()).toStdString(); };
@@ -195,8 +195,17 @@ CoverSheet PosService::coverSheet() const
                 c.deliveries.push_back({{d.vendor, d.invoice, d.amount.cents() ? money(d.amount) : std::string(),
                                          d.paid == "cash" ? tr("Cash").toStdString() : d.paid == "check" ? tr("Check").toStdString()
                                                                                     : paidOut(d.vendor, d.invoice, d.amount.cents())}});
+    // Since the last End of Day: one received that evening, after closing, is on the next day's sheet (opening the
+    // store moves the day's start to the morning).
+    std::int64_t received = s_->day.openedAt;
+    for (const PastDay &p : s_->pastDays)   // newest first; today's own is there already when the sheet is archived
+        if (p.day.id != s_->day.id) {
+            if (p.day.closedAt > 0)
+                received = std::min(received, p.day.closedAt);
+            break;
+        }
     for (const recv::Receipt &r : s_->retailReceipts) {
-        if (r.historyOnly || r.at < s_->day.openedAt)
+        if (r.historyOnly || r.at < received)
             continue;
         const std::int64_t cents = r.typedTotal >= 0 ? r.typedTotal : r.totals().total;
         // Written down at the door and received after: one delivery (the same invoice number and amount or vendor).
@@ -266,7 +275,7 @@ void PosService::archiveEndOfDay()
     if (s_->archiveDir.isEmpty() || s_->archiveDb.isEmpty())
         return;
     QVariantMap news{{u"at"_s, qint64(now())}, {u"dayId"_s, qint64(s_->day.id)}};
-    const QDate date = QDateTime::fromMSecsSinceEpoch(s_->day.openedAt ? s_->day.openedAt : now()).date();
+    const QDate date = QDateTime::fromMSecsSinceEpoch(s_->day.openedAt ? dayBegan() : now()).date();
     std::vector<Report> summary;
     for (const QString &id : endOfDaySummaryIds(s_->settings.eodReports))
         summary.push_back(buildReport(id));
@@ -275,7 +284,7 @@ void PosService::archiveEndOfDay()
     if (!s_->settings.coverName.empty())
         cover = coverSheet();
     const QByteArray pdf = s_->printer ? s_->printer->endOfDayPdf(s_->settings, summary, exceptionTickets(), s_->day.id,
-                                                                  s_->day.openedAt, cover ? &*cover : nullptr)
+                                                                  dayBegan(), cover ? &*cover : nullptr)
                                        : QByteArray();
     if (cover && s_->printer && s_->settings.coverPrint) {
         const PrinterConfig *p = s_->settings.printer(s_->settings.coverPrinter);

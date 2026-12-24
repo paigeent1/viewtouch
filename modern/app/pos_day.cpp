@@ -82,6 +82,26 @@ QString PosService::dayLabel(const BusinessDay &day) const
     return i18n::locale().toString(opened.date(), QLocale::ShortFormat) + u"  "_s + clockText(day.openedAt);
 }
 
+// When the business began today, for its date (the cover sheet, the archive, the list of days): the first drawer
+// opened, or the first clock-in that same date. The day itself may have started the evening before (last night's
+// End of Day) and stay there when something was already on it (startDay below): BHDAN's Wednesday 12/23/2026
+// printed as Tuesday.
+std::int64_t PosService::dayBegan() const
+{
+    const std::int64_t since = s_->day.openedAt;
+    std::int64_t first = 0;
+    for (const DrawerSession &d : s_->drawers)
+        if (d.openedAt >= since && (first == 0 || d.openedAt < first))
+            first = d.openedAt;
+    const auto dateOf = [](std::int64_t ms) { return QDateTime::fromMSecsSinceEpoch(ms).date(); };
+    if (since <= 0 || first == 0 || dateOf(first) == dateOf(since))
+        return since;
+    for (const TimePunch &t : s_->punches)
+        if (t.clockIn >= since && t.clockIn < first && dateOf(t.clockIn) == dateOf(first))
+            first = t.clockIn;
+    return first;
+}
+
 ReportContext PosService::reportContext(const QString &period) const
 {
     // The pay week started on the last weekStartsOn day (0 Sunday) at midnight.
@@ -920,7 +940,9 @@ bool PosService::startDay(const QVariantList &till, const QVariantList &change, 
     // someone clocked in before.
     {
         const std::int64_t since = s_->day.openedAt;
-        const bool quiet = s_->closedToday.empty() && s_->open.empty()
+        // An order kept for another day, opened before, is nothing of today's.
+        const bool quiet = s_->closedToday.empty()
+                           && std::ranges::none_of(s_->open, [&](const auto &kv) { return kv.second.openedAt >= since; })
                            && std::ranges::none_of(s_->drawers, [&](const DrawerSession &o) {
                                   return o.id != d.id && o.openedAt >= since;
                               });
@@ -1624,7 +1646,7 @@ QVariantMap PosService::dayInfoNow() const
              names.removeDuplicates();
              return names;
          }()},
-        {u"id"_s, qint64(s_->day.id)}, {u"opened"_s, dayLabel(s_->day)},
+        {u"id"_s, qint64(s_->day.id)}, {u"opened"_s, dayLabel({s_->day.id, dayBegan(), s_->day.closedAt})},
         {u"openChecks"_s, int(s_->open.size())}, {u"closedChecks"_s, int(s_->closedToday.size())},
         {u"netSales"_s, format(net)}, {u"drawerOpen"_s, anyOpen},
         {u"blockers"_s, blockers}, {u"ready"_s, blockers.isEmpty()},
@@ -1727,10 +1749,13 @@ bool PosService::endOfDay()
     QJsonObject reports;
     for (const QString &id : kReportIds)
         reports.insert(id, toJson(buildReport(id)));
+    const std::int64_t began = dayBegan();
     s_->day.closedAt = now();
+    BusinessDay closed = s_->day;
+    closed.openedAt = began;   // the date it's listed under from now on
     if (s_->sink)
-        s_->sink->saveDay(s_->day, reports);
-    s_->pastDays.insert(s_->pastDays.begin(), PastDay{s_->day, reports});
+        s_->sink->saveDay(closed, reports);
+    s_->pastDays.insert(s_->pastDays.begin(), PastDay{closed, reports});
     if (s_->printer)
         s_->printer->printReport(s_->settings, buildXReport(true), receiptPrinter());   // the Z report
     // The day's summary PDF (the reports, then the exception tickets as pictures) into the End of Day
@@ -2494,7 +2519,7 @@ bool PosService::printReport(const QString &id, qint64 dayId, int sides)
             else
                 pages.push_back(r);
             pdf = s_->printer->endOfDayPdf(s_->settings, pages, {}, dayId ? dayId : s_->day.id,
-                                           s_->day.openedAt);
+                                           dayBegan());
         }
         if (pdf.isEmpty())
             return fail(tr("The report couldn't be made into pages."));

@@ -8,6 +8,7 @@
 #include "core/cover_sheet.hh"
 #include "print/document.hh"
 #include "print/spooler.hh"
+#include "print/cover_sheet.hh"
 #include "print/ticket_printer.hh"
 #include "print/tickets.hh"
 #include "app/pos_json.hh"
@@ -394,6 +395,26 @@ TEST_CASE("Exception tickets are pictures in the End of Day PDF, the store's cop
     CHECK(one.startsWith("%PDF"));
     CHECK(pages(one) == 1);
     CHECK(pages(withCover) == pages(pdf) + 1);
+}
+
+// Owner 2026-12-24: SAG's invoice number printed as INV/2026/1... on the cover sheet.
+TEST_CASE("Cover sheet: a long invoice number is printed whole, smaller or on two lines", "[print][cover]")
+{
+    const auto width = [](const QString &s, int px) { return int(s.size()) * px / 2; };
+    int px = 36;
+    CHECK(coverCell(u"12702247"_s, 320, px, width) == QStringList{u"12702247"_s});
+    CHECK(px == 36);
+    CHECK(coverCell(u"INV/2026/12/000123"_s, 320, px, width) == QStringList{u"INV/2026/12/000123"_s});   // smaller
+    CHECK(px < 36);
+    CHECK(px >= 27);
+    for (const QString &number : {u"INV/2026/12/22/BHDAN-0001234567"_s, u"123456789012345678901234567890"_s}) {
+        px = 36;
+        const QStringList lines = coverCell(number, 320, px, width);
+        CHECK(lines.size() == 2);
+        CHECK(lines.join(QString()) == number);   // nothing left out
+        for (const QString &l : lines)
+            CHECK(width(l, px) <= 320);
+    }
 }
 
 TEST_CASE("TicketPrinter sends labels in the label printer's language, or as slips", "[print][labels]")

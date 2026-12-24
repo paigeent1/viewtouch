@@ -261,6 +261,33 @@ TEST_CASE("Open the store: the business day starts when the store opens, not at 
     CHECK(pos.shared()->day.openedAt == clock);
 }
 
+// BHDAN 2026-12-23: something was on the day from the evening before, so its start stayed there, and Wednesday's
+// cover sheet said Tue 12/22/2026.
+TEST_CASE("The day is dated when the store opened, also with something on it from the evening before",
+          "[opening][cover][eod]")
+{
+    app::PosData data = openingData();
+    const auto at = [](int day, int hour) {
+        return std::int64_t(QDateTime(QDate(2026, 12, day), QTime(hour, 5)).toMSecsSinceEpoch());
+    };
+    std::int64_t clock = at(22, 19);
+    PosService pos(std::move(data), nullptr);
+    pos.setClock([&clock] { return clock; });
+    pos.shared()->day.openedAt = clock;
+    core::Check late;
+    late.id = 9001;
+    late.status = core::CheckStatus::Closed;
+    late.openedAt = late.closedAt = at(22, 20);
+    pos.shared()->closedToday.push_back(late);
+    clock = at(23, 8);
+    REQUIRE(pos.loginWithPin(u"2222"_s));
+    REQUIRE(pos.startDay(kTill, kChange));
+    CHECK(pos.shared()->day.openedAt == at(22, 19));   // its sales since last night still count
+    CHECK(pos.coverSheet().date == "Wed 12/23/2026");
+    clock = at(24, 1);                                  // closed after midnight: still Wednesday's
+    CHECK(pos.coverSheet().date == "Wed 12/23/2026");
+}
+
 TEST_CASE("The drawer screen keeps offering Close the Day once every drawer is counted")
 {
     // Owner 2026-12-17: Mill counted the drawer, went to settle a forgotten check, came back: no Close the Day.

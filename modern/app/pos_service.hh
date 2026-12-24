@@ -2735,6 +2735,7 @@ private:
     QVariantList sizesOf(const core::MenuItem &m) const;
     core::ReportContext reportContext(const QString &period) const;
     QString dayLabel(const core::BusinessDay &day) const;
+    std::int64_t dayBegan() const;   // when the store opened today (epoch ms), for the day's date
     bool saveMenuRecord(int index, const QVariantMap &record);
     bool saveBillboardRecord(int index, const QVariantMap &record);
     QVariantList billboardFields() const;

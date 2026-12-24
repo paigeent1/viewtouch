@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-24 08:35 ET — Bob (Claude) — End of Day dated when the store opened; whole invoice numbers on the cover sheet
+- **What:** dayBegan(): the first drawer opened (or that date's first clock-in) dates the cover sheet, the End of Day PDF and its archive record, the closed day in the lists. The day's own start stays when something is on it from the evening before, so nothing is dropped. Opening the store: an order kept from an earlier day no longer stops the day's start from moving to the morning. Cover sheet deliveries: also invoices received after last night's End of Day; vendor and invoice number are printed whole (smaller type, then a second line). Server: changed. Tablet app: no change.
+- **Why:** BHDAN: Wednesday 12/23/2026's cover sheet said Tue 12/22/2026, and SAG's invoice printed as INV/2026/1...
+- **Files:** `modern/app/pos_day.cpp`, `modern/app/pos_eod_archive.cpp`, `modern/app/pos_legacy.cpp`, `modern/app/pos_service.hh`, `modern/print/cover_sheet.cpp`, `modern/print/cover_sheet.hh`, `modern/tests/test_opening.cpp`, `modern/tests/test_print.cpp`
+- **Next person must know:** Kevin: tonight's cover sheet: the date, and a long invoice number. The 12/23 day stays archived as 12/22 (the archive is never edited).
+
 ### 2026-12-23 20:45 ET — Bob (Claude) — Spanish, French and Portuguese translations finished; GitHub checks them every run
 - **What:** i18n/es.json +1,119, fr.json and pt.json +1,497 phrases (ID checks, retail register, billboards, gift cards, Site Setup, ILSA history, system discounts...): i18n.py check finds nothing missing in the three. Checks workflows: the Translations step runs even when Tests has its known failures, and fails on a missing es/fr/pt phrase; Chinese is only counted. Server: changed (texts). Tablet app: changed (texts).
 - **Why:** Kevin asked for them; the step had been skipped on every run because Tests always ends with its 28 known failures.
