@@ -3206,6 +3206,19 @@ def ask_manager_pin(parent, what, on_ok):
     dlg.update_idletasks(); dlg.lift(); ent.focus_force()
 
 
+def let_touches_through():
+    """Restarts the desktop's window manager (openbox) before the window opens; every window stays.
+
+    It can get stuck keeping the touches meant for ordinary windows: the mouse works, ViewTouch works (it reads
+    the touchscreen itself), and nothing here answers a finger. A restart lets go of them (BHDAN 2026-12-24)."""
+    try:
+        if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "openbox"], stdout=subprocess.DEVNULL, timeout=5).returncode == 0:
+            done = subprocess.run(["openbox", "--restart"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+            _trace.info("window manager restarted (%s)", done.returncode)
+    except (OSError, subprocess.SubprocessError) as e:
+        _trace.info("window manager not restarted: %s", e)   # as before: a mouse works
+
+
 class VTLabelUtility(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -4850,5 +4863,6 @@ if __name__ == "__main__":
     if _args.preview_job:
         sys.exit(run_preview_job(_args.preview_job, _args.out or _args.preview_job + ".png"))
     START_UPC = _args.upc.strip()
+    let_touches_through()
     app = VTLabelUtility()
     app.mainloop()

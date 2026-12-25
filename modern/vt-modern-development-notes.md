@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-24 19:55 ET — Bob (Claude) — Label Utility: touch works even when the Pi's window manager is stuck
+- **What:** Opening the utility's window restarts the desktop's window manager first (openbox --restart: every window stays, ViewTouch keeps running); what it did is in /tmp/vt_label_utility.log. Jobs with no window (tablet labels, Quick Label) don't. A desktop without openbox: as before. Server: no change. Tablet app: no change.
+- **Why:** Owner 2026-12-24: the utility was frozen on BHDAN's register. The mouse worked and touches did not: openbox held the first touch on every ordinary window; its restart let go (tested on the register).
+- **Files:** (none)
+- **Next person must know:** Why openbox got stuck isn't known. By hand: DISPLAY=:0 openbox --restart. The log should say 'window manager restarted (0)' each time it opens.
+
 ### 2026-12-24 17:01 ET — Bob (Claude) — Opening count filled in from last night's, checked and accepted; larger type on the slip left for the next shift
 - **What:** Closing a register's drawer bill by bill keeps what's left (the till and the change fund) until that drawer is opened again. The opening count comes up filled in with it, naming who counted and when: 'I checked it. It matches.' opens the drawer; a line that's off is touched and typed over (the button is then Start the day); Count new empties it. The opening slip says the last count, who accepted or changed it, and how much it's short or over; the End of Day cover sheet has an Opening count line. Nothing to go by (the first day, a blind count, a total typed in): counted as before. The Left for next shift slip prints its bills, coins and totals in large type. vt-wipe-transactions clears the kept count. Spanish, French and Portuguese done. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-24: larger type on the slip; the next cashier verifies against it and accepts last night's count to open the drawer (chose: filled in, check, then accept).
