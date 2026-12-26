@@ -1930,6 +1930,11 @@ std::vector<PosPrinter::ExceptionTicket> PosService::exceptionTickets() const
         std::string title = "Check #" + std::to_string(c->id) + ": ";
         for (std::size_t i = 0; i < why.size(); ++i)
             title += (i ? ", " : "") + why[i];
+        for (const PaymentChange &p : paymentChanges(*c)) {
+            const CheckEvent &e = c->events[p.event];
+            title += ". Paid by " + p.from + " " + format(e.amount).toStdString() + ", changed to " + p.to
+                     + (e.who.empty() ? "" : " by " + e.who) + ", " + clockText(e.at).toStdString();
+        }
         out.push_back({"check-" + std::to_string(c->id), title, *c, std::nullopt, 0, {}});
     }
     // Each cancelled sale (Cancel #n), as it stood.

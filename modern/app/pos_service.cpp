@@ -2693,10 +2693,11 @@ bool PosService::removePayment()
     if (removed.reference.starts_with("promo:"))   // a coupon: off the check (a promotion by itself comes back)
         std::erase(c->coupons, removed.reference.substr(6));
     returnPayment(*c, removed);
-    if (removed.kind != TenderKind::Discount)
+    if (removed.kind != TenderKind::Discount) {
         noteEvent(*c, tr("Payment taken back: %1 %2").arg(qs(removed.tenderName), format(removed.amount)), "unpay",
                   removed.amount);
-    else
+        c->events.back().tender = removed.tenderName;   // the exceptions say what it was changed to
+    } else
         noteEvent(*c, tr("Discount taken off: %1").arg(qs(removed.tenderName)), "undiscount",
                   discountsBefore - c->totals(s_->settings.tax).discounts);
     selectedPayment_ = 0;

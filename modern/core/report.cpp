@@ -1309,6 +1309,19 @@ Report exceptionsReport(const std::vector<const Check *> &checks, const std::vec
             r.line({reason, count(t.times), ctx.money(t.amount)});
     }
 
+    // Each payment changed to another kind, spelled out: a card changed to cash is money expected in the drawer.
+    bool titled = false;
+    for (const Check *c : checks)
+        for (const PaymentChange &p : paymentChanges(*c)) {
+            const CheckEvent &e = c->events[p.event];
+            if (!titled)
+                r.section("Payments changed to another kind");
+            titled = any = true;
+            r.line({"#" + std::to_string(c->id) + " · " + p.from + " to " + p.to + (p.reopened ? " · reopened" : ""),
+                    (e.who.empty() ? std::string("(nobody logged in)") : e.who) + (ctx.clock ? " · " + ctx.clock(e.at) : ""),
+                    ctx.money(e.amount)});
+        }
+
     std::map<std::string, std::int64_t> noSales;
     for (const DrawerSession &d : drawers)
         for (const CashMovement &m : d.movements)
@@ -1351,6 +1364,31 @@ Report exceptionsReport(const std::vector<const Check *> &checks, const std::vec
     return r;
 }
 
+std::vector<PaymentChange> paymentChanges(const Check &check)
+{
+    std::vector<PaymentChange> out;
+    bool reopened = false;
+    for (std::size_t i = 0; i < check.events.size(); ++i) {
+        const CheckEvent &e = check.events[i];
+        reopened = reopened || e.kind == "reopen";
+        if (e.kind != "unpay" || e.tender.empty())
+            continue;
+        // How it was paid from then on, as the check stands; the same way again (a wrong amount): not a change.
+        std::string to;
+        bool other = false;
+        std::set<std::string> named;
+        for (const Payment &p : check.payments) {
+            if (p.kind == TenderKind::Discount || p.at < e.at || !named.insert(p.tenderName).second)
+                continue;
+            other = other || p.tenderName != e.tender;
+            to += (to.empty() ? "" : ", ") + p.tenderName;
+        }
+        if (other)
+            out.push_back({i, e.tender, to, reopened});
+    }
+    return out;
+}
+
 const std::vector<std::string> &exceptionTypes()
 {
     static const std::vector<std::string> types = {"void", "errorCorrect", "itemReturn", "discount", "takenBack", "reopen",
@@ -1388,6 +1426,7 @@ std::vector<ExceptionEntry> exceptionEntries(const std::vector<const Check *> &c
     const auto nobody = [](const std::string &who) { return who.empty() ? std::string("(nobody logged in)") : who; };
     std::vector<ExceptionEntry> out;
     for (const Check *c : checks) {
+        const std::vector<PaymentChange> changes = paymentChanges(*c);
         for (std::size_t i = 0; i < c->events.size(); ++i) {
             const CheckEvent &e = c->events[i];
             const auto t = typeOf.find(e.kind);
@@ -1402,6 +1441,9 @@ std::vector<ExceptionEntry> exceptionEntries(const std::vector<const Check *> &c
             x.what = e.what;
             x.amount = e.amount;
             x.reason = e.reason;
+            for (const PaymentChange &p : changes)
+                if (p.event == i)
+                    x.what += ", changed to " + p.to;
             // A manager's approval on the spot is noted just before what it allowed (within a minute).
             for (std::size_t j = i; j-- > 0;) {
                 const CheckEvent &a = c->events[j];

@@ -189,6 +189,14 @@ struct ExceptionEntry {
     std::string approvedBy;   // a manager's approval on the spot, just before it
     std::string drawer;       // No Sale: which drawer
 };
+// A payment taken back and paid another way (owner 2026-12-26: Credit changed to Cash after reopening).
+struct PaymentChange {
+    std::size_t event = 0;     // its unpay event, in check.events
+    std::string from, to;      // "Credit", "Cash" (paid with more than one: "Cash, Debit")
+    bool reopened = false;     // the check had been closed
+};
+std::vector<PaymentChange> paymentChanges(const Check &check);
+
 std::vector<ExceptionEntry> exceptionEntries(const std::vector<const Check *> &checks, const std::vector<DrawerSession> &drawers,
                                              const std::vector<Refund> &refunds);
 // The types in the order the screen lists them.

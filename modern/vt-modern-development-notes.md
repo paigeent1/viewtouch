@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-26 12:03 ET — Bob (Claude) — Exceptions say what a payment was changed to: Credit to Cash
+- **What:** The Exceptions report (on screen, and in the End of Day PDF) has a section, Payments changed to another kind: the check, Credit to Cash, reopened if it had been closed, who, when and the amount. The check's picture in the PDF says it above the ticket: Paid by Credit $25.00, changed to Cash by Mill, 12:02 PM. The entry on screen says it too. Paid the same way again isn't a change. Payments taken back before this build don't say (how they were paid wasn't saved on its own). Spanish, French and Portuguese done. Server: changed. Tablet app: changed.
+- **Why:** Owner 2026-12-26: does a reopened check changed from credit to cash show in the End of Day exceptions; it did, but the picture only said Cash.
+- **Files:** (none)
+- **Next person must know:** At the store: reopen a check paid by credit, change it to cash, look at Exceptions.
+
 ### 2026-12-26 09:07 ET — Bob (Claude) — Left for next shift slip prints when there's no deposit too
 - **What:** At a store that counts the drawer to open it, closing the register's drawer bill by bill prints the Left for next shift slip with a $0 deposit as well. Not at a shift count, and never after a blind count, as before. Other stores: with a deposit, as before. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-26: closed 12/25 with no sales and the slip didn't print; it only printed when a deposit was typed.
