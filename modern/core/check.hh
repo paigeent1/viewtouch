@@ -279,6 +279,7 @@ struct CheckEvent {
     // A discount's payment: its amount kept to what that discount takes off now (a percent off the sale grows
     // with items rung after it; owner 2026-11-30: the exceptions report showed only the first item's 10%).
     std::int64_t paymentId = 0;
+    std::string tender; // unpay: how the payment taken back was paid ("Credit"). Old events: empty (unknown)
 
     bool operator==(const CheckEvent &) const = default;
 };

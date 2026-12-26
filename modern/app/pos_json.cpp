@@ -237,6 +237,8 @@ QJsonObject toJson(const Check &c)
             eo.insert(u"amount"_s, qint64(e.amount.cents()));
         if (!e.reason.empty())
             eo.insert(u"reason"_s, qs(e.reason));
+        if (!e.tender.empty())
+            eo.insert(u"tender"_s, qs(e.tender));
         events.append(eo);
     }
     QJsonObject out{
@@ -489,7 +491,7 @@ std::optional<Check> checkFromJson(const QJsonObject &o)
         const QJsonObject e = v.toObject();
         c.events.push_back({i64(e.value(u"at")), ss(e.value(u"who").toString()), ss(e.value(u"what").toString()),
                             ss(e.value(u"kind").toString()), money(e.value(u"amount")),
-                            ss(e.value(u"reason").toString()), i64(e.value(u"paymentId"))});
+                            ss(e.value(u"reason").toString()), i64(e.value(u"paymentId")), ss(e.value(u"tender").toString())});
     }
     return c;
 }

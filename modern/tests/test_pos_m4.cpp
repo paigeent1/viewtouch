@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "app/pos_json.hh"
 #include "pos_fixture.hh"
 #include "qt_catch.hh"
 
@@ -723,6 +724,68 @@ TEST_CASE("Retail open departments: MISC MDSE and MISC FOOD/BEV ring the amount 
     REQUIRE(p.pos.ringOpenDepartment(u"Misc Food/Bev"_s, u"food"_s));
     REQUIRE(c.lines.size() == 5);
     CHECK(c.lines[4].taxClass == core::TaxClass::Merchandise);
+}
+
+TEST_CASE("Exceptions say what a payment was changed to", "[m4][exceptions][reopen]")
+{
+    Pos p;
+    p.login("1234");
+    p.openDrawer("10000");
+    const std::string morgan = "Morgan (Manager)";
+    const std::string section = "Payments changed to another kind";
+    const auto changed = [&] {
+        std::vector<std::vector<std::string>> out;
+        bool in = false;
+        for (const core::ReportRow &r : p.pos.buildReport(u"exceptions"_s).rows) {
+            if (r.kind == core::ReportRow::Kind::Section)
+                in = !r.cells.empty() && r.cells.front() == section;
+            else if (in && r.kind == core::ReportRow::Kind::Line)
+                out.push_back(r.cells);
+        }
+        return out;
+    };
+    const auto titleOf = [&](std::int64_t id) {
+        for (const auto &t : p.pos.exceptionTickets())
+            if (t.file == "check-" + std::to_string(id))
+                return t.title;
+        return std::string();
+    };
+    REQUIRE(p.pos.startCheck(core::CheckType::Quick));
+    REQUIRE(p.pos.addItem(u"cobb"_s));
+    p.pos.finishChoosing();
+    const std::int64_t id = p.pos.shared()->open.begin()->first;
+    REQUIRE(p.pos.tender(u"credit"_s));
+    REQUIRE(p.pos.closeCheck());
+    CHECK(changed().empty());
+
+    // Reopened, the credit taken back: not paid yet, nothing to name.
+    p.clock += 60'000;
+    REQUIRE(p.pos.reopenCheck(id));
+    REQUIRE(p.pos.removePayment());
+    CHECK(changed().empty());
+    // Credit again: the same way, not a change.
+    p.clock += 1000;
+    REQUIRE(p.pos.tender(u"credit"_s));
+    CHECK(changed().empty());
+    REQUIRE(p.pos.removePayment());
+    p.clock += 1000;
+    REQUIRE(p.pos.tender(u"cash"_s));
+    REQUIRE(p.pos.closeCheck());
+
+    const auto rows = changed();
+    REQUIRE(rows.size() == 2);   // both credits ended as cash
+    CHECK(rows[0][0] == "#" + std::to_string(id) + " · Credit Card to Cash · reopened");
+    CHECK(rows[0][1].starts_with(morgan));
+    CHECK(rows[0][2].starts_with("$"));
+    CHECK(titleOf(id).find("Paid by Credit Card $") != std::string::npos);
+    CHECK(titleOf(id).find("changed to Cash by " + morgan) != std::string::npos);
+    // On screen, and saved with the check.
+    std::vector<const core::Check *> checks;
+    for (const core::Check &c : p.pos.shared()->closedToday)
+        checks.push_back(&c);
+    CHECK(std::ranges::any_of(core::exceptionEntries(checks, {}, {}),
+                              [](const core::ExceptionEntry &e) { return e.what.ends_with(", changed to Cash"); }));
+    CHECK(app::checkFromJson(app::toJson(*checks.back())).events == checks.back()->events);
 }
 
 TEST_CASE("Retail VOID ITEM takes off only the touched line; RESTORE ITEM brings it back, no exception",
