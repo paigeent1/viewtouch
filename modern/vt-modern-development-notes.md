@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-26 09:07 ET — Bob (Claude) — Left for next shift slip prints when there's no deposit too
+- **What:** At a store that counts the drawer to open it, closing the register's drawer bill by bill prints the Left for next shift slip with a $0 deposit as well. Not at a shift count, and never after a blind count, as before. Other stores: with a deposit, as before. Server: changed. Tablet app: changed.
+- **Why:** Owner 2026-12-26: closed 12/25 with no sales and the slip didn't print; it only printed when a deposit was typed.
+- **Files:** (none)
+- **Next person must know:** At BHDAN: a close with no deposit prints the slip.
+
 ### 2026-12-24 19:55 ET — Bob (Claude) — Label Utility: touch works even when the Pi's window manager is stuck
 - **What:** Opening the utility's window restarts the desktop's window manager first (openbox --restart: every window stays, ViewTouch keeps running); what it did is in /tmp/vt_label_utility.log. Jobs with no window (tablet labels, Quick Label) don't. A desktop without openbox: as before. Server: no change. Tablet app: no change.
 - **Why:** Owner 2026-12-24: the utility was frozen on BHDAN's register. The mouse worked and touches did not: openbox held the first touch on every ordinary window; its restart let go (tested on the register).

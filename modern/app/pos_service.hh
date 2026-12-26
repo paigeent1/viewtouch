@@ -2842,6 +2842,7 @@ private:
     qint64 changeCount_ = -1;                                    // countDrawerPieces -> closeDrawer
     std::vector<std::pair<std::int64_t, int>> changeCountPieces_;
     qint64 countOther_ = 0;                                      // countDrawerPieces -> closeDrawer
+    bool countKeepsGoing_ = false;                               // ...a shift count: the drawer carries on
     qint64 countDeposit_ = 0;                                    // countDrawerPieces -> closeDrawer
     qint64 countCard_ = -1;                                      // countDrawerPieces -> closeDrawer
     using Pieces = std::vector<std::pair<std::int64_t, int>>;

@@ -220,6 +220,29 @@ TEST_CASE("Opening count: filled in from last night's, accepted, changed or coun
     CHECK(pos.shared()->settings.leftTills.empty());
 }
 
+TEST_CASE("Left for next shift: printed at a close with no sales too, not at a shift count", "[opening][print]")
+{
+    struct Printer final : app::PosPrinter {
+        int slips = 0;
+        void printKitchen(const core::PosSettings &, const core::Check &, const std::vector<core::OrderLine> &, bool) override {}
+        void printReceipt(const core::PosSettings &, const core::Check &, const std::string &) override {}
+        void printReport(const core::PosSettings &, const core::Report &r, const std::string &) override { slips += r.id == "next-shift"; }
+        void openDrawer(const core::PosSettings &, const std::string &) override {}
+    } printer;
+    PosService pos(openingData(), nullptr);
+    pos.setPrinter(&printer);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.startDay(kTill, kChange));
+    REQUIRE(pos.countDrawerPieces(0, kTill, kChange, 0, true));   // a shift count: the drawer carries on
+    CHECK(printer.slips == 0);
+    REQUIRE(pos.countDrawerPieces(0, kTill, kChange, 0, false, -1, 0));   // closed, nothing sold, no deposit
+    CHECK(printer.slips == 1);
+    REQUIRE(pos.endOfDay());
+    REQUIRE(pos.startDay(kTill, kChange, 0, true));
+    REQUIRE(pos.countDrawerPieces(0, kTill, kChange, 0, false, -1, 2500));   // a deposit: one slip, as before
+    CHECK(printer.slips == 2);
+}
+
 TEST_CASE("Left for next shift: its amounts print in large type", "[opening][print]")
 {
     core::PosSettings settings;

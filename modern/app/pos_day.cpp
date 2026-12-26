@@ -1155,7 +1155,9 @@ bool PosService::countDrawerPieces(qint64 drawerId, const QVariantList &counts, 
     countOther_ = otherCents;
     countDeposit_ = depositCents;
     countedPieces_ = pieces;
+    countKeepsGoing_ = keepGoing;
     const bool done = drawerId == 0 ? countDrawer() : countDrawerById(drawerId);
+    countKeepsGoing_ = false;
     changeCount_ = -1;
     changeCountPieces_.clear();
     countOther_ = 0;
@@ -1259,8 +1261,12 @@ bool PosService::closeDrawer(DrawerSession &d)
     if (s_->printer) {
         s_->printer->printReport(s_->settings, drawerReport({d}, s_->closedToday, reportContext(tr("Drawer count"))),
                                  receiptPrinter());
-        // Closed with a deposit (the till kept for tomorrow): a short slip of what's left, for the opener.
-        if (d.countedDeposit.cents() > 0 && !d.blind)
+        // Closed for the day: a short slip of what's left, for the opener. With a deposit taken out, or, at a store
+        // that counts the drawer to open it, with none too (a day with no sales: BHDAN 2026-12-25, no slip). Not at
+        // a shift count: the drawer carries on.
+        const bool opensByCount = s_->settings.bankBeforeSales && !d.terminal.empty() && d.employeeId.empty()
+                                  && !d.countedPieces.empty() && !countKeepsGoing_;
+        if ((d.countedDeposit.cents() > 0 || opensByCount) && !d.blind)
             s_->printer->printReport(s_->settings, nextShiftSlip(d, reportContext(tr("Left for next shift"))),
                                      receiptPrinter());
     }
