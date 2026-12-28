@@ -62,7 +62,7 @@ Rectangle {
     readonly property bool askingTip: prompt.askingTip ?? false
     onAskingTipChanged: if (askingTip) { emailPad.close(); privacyPad.close() }
     // For the page's widgets: a keypad or keyboard is up (touches are its own).
-    readonly property bool overlayOpen: contestCard.visible || keypad.visible || emailPad.visible || privacyPad.visible
+    readonly property bool overlayOpen: idCard.visible || contestCard.visible || keypad.visible || emailPad.visible || privacyPad.visible
 
     // --- the Customer Display page, when the store has one ---
     Loader {
@@ -852,6 +852,84 @@ Rectangle {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // --- the cashier's ID check is waiting (owner 2026-12-28): ask the guest for their ID ---
+    // Over everything else here, and gone once the ID is scanned, typed, refused or the check is cancelled.
+    // Why it ended is the cashier's to say. What the guest was typing is still under it.
+    Rectangle {
+        id: idCard
+        objectName: "guestIdCard"
+        readonly property int age: d.pos ? (d.pos.ageAsk.age ?? 0) : 0
+        anchors.fill: parent
+        z: 110   // over a price check too
+        visible: age > 0
+        color: "#f50f1318"
+        MouseArea { anchors.fill: parent }   // touches stop here
+        ColumnLayout {
+            anchors.centerIn: parent
+            width: parent.width * 0.86
+            spacing: d.unit * 1.2
+            // An ID card, drawn.
+            Rectangle {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: d.unit * 11
+                Layout.preferredHeight: d.unit * 7
+                radius: d.unit * 0.7
+                color: "#f0b429"
+                Rectangle {
+                    x: d.unit; y: d.unit * 1.2
+                    width: d.unit * 3.4; height: d.unit * 4.6
+                    radius: d.unit * 0.3
+                    color: "#0f1318"
+                    clip: true
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: d.unit * 0.7
+                        width: d.unit * 1.5; height: width; radius: width / 2
+                        color: "#f0b429"
+                    }
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: d.unit * 2.6
+                        width: d.unit * 2.6; height: d.unit * 3; radius: width / 2
+                        color: "#f0b429"
+                    }
+                }
+                Column {
+                    x: d.unit * 5.2; y: d.unit * 1.6
+                    spacing: d.unit * 0.8
+                    Repeater {
+                        model: [4.6, 3.6, 4.6]
+                        delegate: Rectangle {
+                            required property real modelData
+                            width: d.unit * modelData; height: d.unit * 0.6; radius: height / 2
+                            color: "#0f1318"
+                        }
+                    }
+                }
+            }
+            Text {
+                objectName: "guestIdText"
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: qsTr("Please Present a Valid Form of Identification")
+                color: "white"
+                font.pixelSize: d.unit * 2.8
+                font.bold: true
+            }
+            Text {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: qsTr("You must be %1 or older to buy this item.").arg(idCard.age)
+                color: "#d9dee7"
+                font.pixelSize: d.unit * 1.5
             }
         }
     }

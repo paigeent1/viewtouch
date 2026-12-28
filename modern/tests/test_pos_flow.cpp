@@ -715,6 +715,43 @@ TEST_CASE("UI: the customer display shows the order, asks for a tip, says thank 
     CHECK_FALSE(find(window->contentItem(), u"Print receipt"_s));
 }
 
+TEST_CASE("UI: the customer display asks for ID while the cashier's ID check waits", "[flow][ui][display][age]")
+{
+    // Owner 2026-12-28.
+    Session s;
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    s.pos.shared()->settings.idCheckAlcohol = true;
+    QQmlApplicationEngine engine;
+    engine.setInitialProperties({{u"pos"_s, QVariant::fromValue(static_cast<app::PosSession *>(&s.pos))}});
+    loadViewTouchQml(engine, "CustomerDisplayWindow");
+    REQUIRE_FALSE(engine.rootObjects().isEmpty());
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    REQUIRE(window);
+    window->resize(1280, 720);
+    REQUIRE(QTest::qWaitForWindowExposed(window));
+    auto *card = window->findChild<QQuickItem *>(u"guestIdCard"_s);
+    REQUIRE(card);
+    CHECK_FALSE(card->isVisible());
+
+    REQUIRE(s.pos.startCheck(core::CheckType::Quick));
+    s.pos.addItem(u"water"_s);
+    CHECK_FALSE(card->isVisible());   // nothing to check
+    s.pos.addItem(u"draft-beer"_s);
+    REQUIRE_FALSE(s.pos.ageAsk().isEmpty());
+    QTest::qWait(60);
+    CHECK(card->isVisible());
+    // Cancelled at the register: gone. Asked again, and the ID passes: gone.
+    s.pos.cancelAgeCheck();
+    QTest::qWait(60);
+    CHECK_FALSE(card->isVisible());
+    s.pos.addItem(u"draft-beer"_s);
+    QTest::qWait(60);
+    CHECK(card->isVisible());
+    REQUIRE(s.pos.verifyAgeHand(u"01011980"_s));
+    QTest::qWait(60);
+    CHECK_FALSE(card->isVisible());
+}
+
 TEST_CASE("UI: a guest enters the contest on the customer display while the sale is paid", "[flow][ui][display][contest]")
 {
     Session s;
