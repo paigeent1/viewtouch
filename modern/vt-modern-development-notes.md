@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-28 15:50 ET — Bob (Claude) — Guest screen asks for ID while the cashier's ID check waits
+- **What:** CustomerDisplay.qml: while an item is waiting for the buyer's ID, the guest screen shows an ID card, 'Please Present a Valid Form of Identification' and 'You must be 21 or older to buy this item.' (the item's own age), solid, over everything else on it (no amount shows until the ID passes; the item isn't on the check until then), with the built-in layout or a Customer Display page. It goes once the ID is scanned, typed by hand, refused or cancelled; it doesn't say which. Follows Site Setup > ID checks; no setting of its own. Spanish, French and Portuguese done. Server: changed. Tablet app: changed.
+- **Why:** Owner 2026-12-28: a 'Please Present a Valid Form Of Identification' popup on the guest screen, if it's active, when an ID item is scanned.
+- **Files:** (none)
+- **Next person must know:** At BHDAN's register: scan cigarettes, look at the guest screen, scan an ID: it goes.
+
 ### 2026-12-28 09:56 ET — Bob (Claude) — Humidor readings: Save closes the popup and stays signed in
 - **What:** Saving a reading (setChecklistTick) also tells every screen's Open the store sheet to look again, so the Humidor readings popup closes as soon as Save takes it; before, it waited for other drawer news, such as signing out and in. What's typed no longer empties when another screen changes the drawer. Messages at the bottom of the screen show over popups (a wrong TDS was explained behind this one). Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-28: need the humidity and tds reading to save and keep logged in, and Save to close the popup.
