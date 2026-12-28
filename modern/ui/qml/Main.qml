@@ -1802,6 +1802,7 @@ ApplicationWindow {
     Rectangle {
         id: toastBox
         objectName: "toast"
+        z: 99   // over every popup: "type the TDS (3 digits)" showed behind the one asking for it
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         // At the top while the keyboard is up (not over the field being typed in).

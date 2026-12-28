@@ -10489,6 +10489,47 @@ TEST_CASE("UI: Menu Builder Retail: a manager's price change asks for an admin's
     CHECK(b.s.pos.findItem(u"Robusto Box of 20"_s)->price.cents() == 17500);
 }
 
+TEST_CASE("UI: humidor readings: Save keeps them, closes the popup and stays signed in", "[flow][ui][opening][humidor]")
+{
+    // Owner 2026-12-28: after Save the popup stayed up; signing out was the only way past it.
+    Screen s(false, 1280, 800);
+    s.pos.shared()->settings.humidors = "Danbury\nWalk-in";
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    QQuickItem *root = s.window->contentItem();
+    QQuickItem *popup = nullptr;
+    REQUIRE(QTest::qWaitFor([&] {
+        popup = Screen::findBy(root, "objectName", u"openingHumidors"_s);
+        return popup && popup->isVisible();
+    }, 3000));
+    const auto in = [&](const char *name) {
+        QQuickItem *it = Screen::findBy(popup, "objectName", QString::fromLatin1(name));
+        INFO(name);
+        REQUIRE(it);
+        return it;
+    };
+    in("humidity-0")->setProperty("text", u"69"_s);
+    in("tds-0")->setProperty("text", u"245"_s);
+    in("humidity-1")->setProperty("text", u"70"_s);
+    // Not all typed: it stays, with what was typed. So does news from another screen.
+    s.tapItem(in("openingHumidorsSave"));
+    QTest::qWait(60);
+    CHECK(popup->isVisible());
+    QQuickItem *toast = Screen::findBy(root, "objectName", u"toast"_s);
+    QQuickItem *opening = Screen::findBy(root, "objectName", u"openingSheet"_s);
+    REQUIRE(toast);
+    REQUIRE(opening);
+    CHECK(toast->isVisible());   // what's missing, said over the popup
+    CHECK(toast->z() > opening->z());
+    emit s.pos.shared()->drawerChanged();
+    QTest::qWait(60);
+    CHECK(in("humidity-0")->property("text").toString() == u"69"_s);
+    in("tds-1")->setProperty("text", u"085"_s);
+    s.tapItem(in("openingHumidorsSave"));
+    REQUIRE(QTest::qWaitFor([&] { return !popup->isVisible(); }, 2000));
+    CHECK(s.pos.loggedIn());
+    CHECK(s.pos.humidorsToRead().isEmpty());
+}
+
 TEST_CASE("UI: opening count: Start the day with nothing counted goes to the till, not a $0 drawer",
           "[flow][ui][drawerCount][opening]")
 {

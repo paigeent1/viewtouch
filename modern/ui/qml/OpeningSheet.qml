@@ -104,6 +104,9 @@ Item {
         color: "#ee0f1318"
         MouseArea { anchors.fill: parent; hoverEnabled: true }   // touches stop here
         property var readings: ({})
+        // As text, so the rows are made again only when the humidors asked for change: any other drawer news
+        // (a sale on another screen) would empty what's typed.
+        readonly property string asked: sheet.ask === "humidor" ? (sheet.info.humidors ?? []).join("\n") : ""
         onVisibleChanged: if (visible) readings = ({})
         Rectangle {
             anchors.centerIn: parent
@@ -135,7 +138,7 @@ Item {
                     font.pixelSize: 16
                 }
                 Repeater {
-                    model: sheet.info.humidors ?? []
+                    model: humidorSheet.asked === "" ? [] : humidorSheet.asked.split("\n")
                     delegate: RowLayout {
                         id: hrow
                         required property string modelData

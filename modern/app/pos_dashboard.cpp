@@ -524,6 +524,9 @@ bool PosService::setChecklistTick(const QString &list, const std::string &task, 
         st.checklistTicks.push_back({ss(list), task, user()->name, now(), value.value_or(std::string())});
     s_->saveSettings();
     emit s_->dayChanged();
+    // Every screen's Open the store looks again: the humidors' popup stayed up after Save, until signing out
+    // (owner 2026-12-28).
+    emit s_->drawerChanged();
     return true;
 }
 

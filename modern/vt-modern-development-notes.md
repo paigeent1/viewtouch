@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-28 09:56 ET — Bob (Claude) — Humidor readings: Save closes the popup and stays signed in
+- **What:** Saving a reading (setChecklistTick) also tells every screen's Open the store sheet to look again, so the Humidor readings popup closes as soon as Save takes it; before, it waited for other drawer news, such as signing out and in. What's typed no longer empties when another screen changes the drawer. Messages at the bottom of the screen show over popups (a wrong TDS was explained behind this one). Server: changed. Tablet app: changed.
+- **Why:** Owner 2026-12-28: need the humidity and tds reading to save and keep logged in, and Save to close the popup.
+- **Files:** (none)
+- **Next person must know:** At the store: tomorrow's opening, type a reading, Save: the popup goes and the person is still signed in.
+
 ### 2026-12-26 12:03 ET — Bob (Claude) — Exceptions say what a payment was changed to: Credit to Cash
 - **What:** The Exceptions report (on screen, and in the End of Day PDF) has a section, Payments changed to another kind: the check, Credit to Cash, reopened if it had been closed, who, when and the amount. The check's picture in the PDF says it above the ticket: Paid by Credit $25.00, changed to Cash by Mill, 12:02 PM. The entry on screen says it too. Paid the same way again isn't a change. Payments taken back before this build don't say (how they were paid wasn't saved on its own). Spanish, French and Portuguese done. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-26: does a reopened check changed from credit to cash show in the End of Day exceptions; it did, but the picture only said Cash.

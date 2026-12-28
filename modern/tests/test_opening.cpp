@@ -471,8 +471,13 @@ TEST_CASE("Opening tasks: today's weather and each humidor's Humidity and TDS, r
     CHECK(ask[u"humidors"_s].toStringList() == QStringList{u"Danbury"_s});
     CHECK_FALSE(pos.tickChecklist(u"opening"_s, 1));   // a value task: typed in, not just touched
     CHECK_FALSE(pos.saveHumidorReadings({QVariantMap{{u"humidor"_s, u"Danbury"_s}, {u"humidity"_s, u"69"_s}}}));   // no TDS
+    // Saved: the screen hears of it, and nobody is signed out (owner 2026-12-28).
+    int heard = 0;
+    QObject::connect(&pos, &PosService::drawerChanged, [&] { ++heard; });
     REQUIRE(pos.saveHumidorReadings(
         {QVariantMap{{u"humidor"_s, u"Danbury"_s}, {u"humidity"_s, u"69%"_s}, {u"tds"_s, u"245"_s}}}));
+    CHECK(heard > 0);
+    CHECK(pos.loggedIn());
     CHECK(pos.openingInfo()[u"ask"_s].toString().isEmpty());
     opening = pos.checklists()[u"opening"_s].toList();
     CHECK(opening[1].toMap()[u"done"_s].toBool());
