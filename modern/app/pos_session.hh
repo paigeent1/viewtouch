@@ -1048,7 +1048,8 @@ public:
     Q_INVOKABLE void contestEnter(const QString &contestId, qint64 checkId, const QVariantMap &entry) { invoke(QStringLiteral("contestEnter"), {contestId, checkId, entry}); }
     Q_INVOKABLE void contestLookup(const QString &contestId, qint64 checkId, const QString &phone, const QString &email) { invoke(QStringLiteral("contestLookup"), {contestId, checkId, phone, email}); }
     Q_INVOKABLE void contestOffer() { invoke(QStringLiteral("contestOffer")); }
-    Q_INVOKABLE void contestPickWinner(const QString &contestId) { invoke(QStringLiteral("contestPickWinner"), {contestId}); }
+    Q_INVOKABLE void contestPickWinner(const QString &contestId, bool again = false) { invoke(QStringLiteral("contestPickWinner"), {contestId, again}); }
+    Q_INVOKABLE void contestClaimed(const QString &contestId) { invoke(QStringLiteral("contestClaimed"), {contestId}); }
     Q_INVOKABLE void printPrivacyNotice() { invoke(QStringLiteral("printPrivacyNotice")); }
     Q_INVOKABLE void verifyAgeScan(const QString &raw) { invoke(QStringLiteral("verifyAgeScan"), {raw}); }
     Q_INVOKABLE void verifyAgeHand(const QString &mmddyyyy) { invoke(QStringLiteral("verifyAgeHand"), {mmddyyyy}); }

@@ -428,6 +428,49 @@ Document privacyNoticeTicket(const TicketContext &ctx)
     return d;
 }
 
+Document drawingTicket(const DrawingTicket &t, const TicketContext &ctx)
+{
+    Document d;
+    if (ctx.logo)
+        d.image(ctx.logo);
+    d.center(ctx.settings.storeName, true);
+    d.center(t.drawing, true, true);
+    if (!t.prize.empty())
+        d.center(ctx.tr("Win %1", {t.prize}), true);
+    d.rule();
+    d.center(t.sign ? ctx.tr("WINNING NUMBER") : t.numbers.size() == 1 ? ctx.tr("YOUR NUMBER") : ctx.tr("YOUR NUMBERS"), true);
+    d.blank();
+    // Two to a line once there are more than three.
+    const std::size_t across = t.numbers.size() > 3 ? 2 : 1;
+    for (std::size_t i = 0; i < t.numbers.size(); i += across)
+        d.center(t.numbers[i] + (across == 2 && i + 1 < t.numbers.size() ? "  " + t.numbers[i + 1] : ""), true, true);
+    d.blank();
+    d.rule();
+    if (t.sign) {
+        d.center(ctx.tr("Is it yours? Bring us your ticket."), true);
+    } else {
+        if (!t.name.empty())
+            d.center(t.name);
+        if (!t.drawDay.empty())
+            d.center(ctx.tr("Drawing after %1", {t.drawDay}), true);
+        d.center(ctx.tr("KEEP THIS TICKET"), true);
+        d.center(ctx.tr("Come back to see if your number won."));
+    }
+    if (!t.claimDay.empty())
+        d.center(ctx.tr("Claim the prize by %1", {t.claimDay}), true);
+    if (!t.sign && !t.code.empty()) {
+        d.blank();
+        d.barcode(t.code);
+    }
+    if (!t.rules.empty()) {
+        d.blank();
+        d.small(t.rules);
+    }
+    d.blank();
+    d.center(ctx.dateTime(ctx.now) + (t.checkId > 0 ? "  #" + std::to_string(t.checkId) : ""));
+    return d;
+}
+
 Document orderSlip(const Check &check, bool sent, const TicketContext &ctx)
 {
     const Totals t = check.totals(ctx.settings.tax);

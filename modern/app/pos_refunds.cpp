@@ -56,6 +56,17 @@ void PosShared::recordRefund(Refund r, const Check &found, const QString &what)
     if (today)
         *today = updated;
     refundsToday.push_back(r);
+    // All of it given back: its drawing tickets can't win (pos_contest.cpp).
+    Money back;
+    for (const Refund &x : updated.refunds)
+        back += x.amount;
+    if (back >= updated.totals(settings.tax).total)
+        for (ContestEntry &e : contestEntries)
+            if (e.checkId == updated.id && !e.numbers.empty() && !e.cancelled) {
+                e.cancelled = true;
+                if (sink)
+                    sink->saveContestEntry(e);
+            }
     if (sink) {
         sink->saveCheck(updated);
         sink->saveRefund(r);

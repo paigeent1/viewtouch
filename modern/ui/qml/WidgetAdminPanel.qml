@@ -951,6 +951,21 @@ Item {
                         text: w.dirty ? qsTr("Save, then pick the winner") : qsTr("Pick the winner")
                         onClicked: w.pos.contestPickWinner(w.draft.id)
                     }
+                    // A drawing with tickets: the number drawn was claimed, or never was.
+                    Button {
+                        objectName: "contestAgain"
+                        visible: w.panel === "contests" && w.index >= 0 && (w.draft.winnerNumber ?? "") !== "" && !(w.draft.claimed ?? false)
+                        enabled: !w.dirty
+                        text: qsTr("Not claimed: draw again")
+                        onClicked: w.pos.contestPickWinner(w.draft.id, true)
+                    }
+                    Button {
+                        objectName: "contestClaimed"
+                        visible: w.panel === "contests" && w.index >= 0 && (w.draft.winnerNumber ?? "") !== "" && !(w.draft.claimed ?? false)
+                        enabled: !w.dirty
+                        text: qsTr("Prize claimed")
+                        onClicked: w.pos.contestClaimed(w.draft.id)
+                    }
                     // Billboards: the TV itself (on the store's computer, in the background).
                     Button {
                         objectName: "billboardDeploy"

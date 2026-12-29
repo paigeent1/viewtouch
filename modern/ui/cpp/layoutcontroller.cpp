@@ -2121,6 +2121,12 @@ void LayoutController::scanned(const QString &code)
     }
     if (nowMs - lastIdScanAt_ < 3000)
         return;
+    // A drawing's ticket ("DT482913"): did it win? Never an item.
+    static const QRegularExpression ticket(u"^DT[0-9]{6}$"_s, QRegularExpression::CaseInsensitiveOption);
+    if (ticket.match(c).hasMatch()) {
+        call(u"contestCheckTicket"_s, {c}, [](const QVariant &) {});
+        return;
+    }
     // ITEM RETURN's window open: a receipt's barcode is the old sale (Find a Check, below); anything
     // else is the item coming back (its price shown, to change if it sold for another amount).
     const bool receiptCode = vt::core::parseReceiptReference(c.toStdString()).has_value();

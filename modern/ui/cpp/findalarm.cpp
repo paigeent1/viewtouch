@@ -11,6 +11,7 @@
 #include <QDataStream>
 #include <QDir>
 #include <QFile>
+#include <QGuiApplication>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTimer>
@@ -66,6 +67,39 @@ QString beepFile()
 }
 #endif
 
+#ifndef Q_OS_ANDROID
+// Two soft notes, half a second, as a WAV file: the guest screen has a question.
+QString chimeFile()
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    const QString path = QDir(dir.isEmpty() ? QDir::tempPath() : dir).filePath(u"viewtouch-guest-chime.wav"_s);
+    if (QFile::exists(path))
+        return path;
+    constexpr int rate = 22050, samples = rate / 2;
+    QByteArray pcm;
+    QDataStream out(&pcm, QIODevice::WriteOnly);
+    out.setByteOrder(QDataStream::LittleEndian);
+    for (int i = 0; i < samples; ++i) {
+        const double t = double(i) / rate, in = std::fmod(t, 0.25);
+        const double v = 0.7 * std::sin(2 * std::numbers::pi * (t < 0.25 ? 880.0 : 1175.0) * t) * std::exp(-9.0 * in) * std::min(1.0, in * 200);
+        out << qint16(v * 32767);
+    }
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly))
+        return {};
+    QDataStream h(&f);
+    h.setByteOrder(QDataStream::LittleEndian);
+    h.writeRawData("RIFF", 4);
+    h << quint32(36 + pcm.size());
+    h.writeRawData("WAVEfmt ", 8);
+    h << quint32(16) << quint16(1) << quint16(1) << quint32(rate) << quint32(rate * 2) << quint16(2) << quint16(16);
+    h.writeRawData("data", 4);
+    h << quint32(pcm.size());
+    h.writeRawData(pcm.constData(), int(pcm.size()));
+    return path;
+}
+#endif
+
 #if !defined(Q_OS_ANDROID) && !defined(VT_HAVE_VIDEO)
 void beepOnce()
 {
@@ -78,6 +112,28 @@ void beepOnce()
 #endif
 
 } // namespace
+
+void LayoutController::guestChime()
+{
+#ifndef Q_OS_ANDROID
+    if (QGuiApplication::platformName() == u"offscreen")   // tests: no sound here
+        return;
+    const QString file = chimeFile();
+    if (file.isEmpty())
+        return;
+#ifdef VT_HAVE_VIDEO
+    if (!chime_) {
+        auto *sound = new QSoundEffect(this);
+        sound->setSource(QUrl::fromLocalFile(file));
+        chime_ = sound;
+    }
+    static_cast<QSoundEffect *>(chime_)->play();   // (still loading: played once it's ready)
+#else
+    if (!QProcess::startDetached(u"aplay"_s, {u"-q"_s, file}))
+        QProcess::startDetached(u"paplay"_s, {file});
+#endif
+#endif
+}
 
 void LayoutController::findMeAlarm(bool on, int seconds)
 {

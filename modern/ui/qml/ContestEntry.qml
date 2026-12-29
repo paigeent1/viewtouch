@@ -39,7 +39,7 @@ Rectangle {
     readonly property bool busy: card !== null
     readonly property var steps: {
         const s = []
-        if (shown.kind !== "drawing") s.push("guess")
+        if (shown.kind !== "drawing" && shown.kind !== "tickets") s.push("guess")
         if (shown.contact !== "email") s.push("phone")
         if (shown.contact === "email" || (shown.contact === "both" && !hasEmail)) s.push("email")
         if (first === "") s.push("name")
@@ -197,7 +197,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: c.unit * 0.6
             Big { objectName: "contestNoThanks"; label: qsTr("No Thanks"); onPicked: c.dismiss() }
-            Big { objectName: "contestStart"; label: qsTr("Enter the contest"); main: true; onPicked: c.start() }
+            Big { objectName: "contestStart"; label: c.shown.kind === "tickets" ? qsTr("Yes, enter me!") : qsTr("Enter the contest"); main: true; onPicked: c.start() }
         }
         Text {
             Layout.fillWidth: true
@@ -325,7 +325,7 @@ Rectangle {
             Big { objectName: "contestBack"; label: c.step === c.steps[0] ? qsTr("Cancel") : qsTr("Back"); onPicked: { idle.restart(); c.go(-1) } }
             Big {
                 objectName: "contestNext"
-                label: c.step === "offers" ? qsTr("Enter the contest") : qsTr("Next")
+                label: c.step !== "offers" ? qsTr("Next") : c.shown.kind === "tickets" ? qsTr("Get my ticket") : qsTr("Enter the contest")
                 main: true
                 on: c.stepOk && !c.waiting
                 onPicked: { idle.restart(); c.next() }

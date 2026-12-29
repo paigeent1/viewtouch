@@ -112,6 +112,8 @@ public:
     virtual void printReport(const core::PosSettings &settings, const core::Report &report,
                              const std::string &printerId) = 0;
     virtual void openDrawer(const core::PosSettings &settings, const std::string &printerId) = 0;
+    // A drawing's ticket, or its winning number (pos_contest.cpp), on the drawing's own printer.
+    virtual void printDrawingTicket(const core::PosSettings &, const core::DrawingTicket &, const std::string &) {}
     // No Sale: the drawer opened, with a slip saying so (no logo, like a kitchen ticket):
     // "****No Sale****", its number for the day, who, why, when. Kept as a ticket in the print log.
     virtual void printNoSale(const core::PosSettings &settings, const core::CashMovement &noSale, int number,
@@ -1296,7 +1298,11 @@ public:
     bool contestEnter(const QString &contestId, qint64 checkId, const QVariantMap &entry);
     bool contestLookup(const QString &contestId, qint64 checkId, const QString &phone, const QString &email);   // on file?
     bool contestOffer();                        // the cashier: the running contest on this guest screen, no sale needed
-    bool contestPickWinner(const QString &contestId);   // a manager: the closest guess, or a name drawn; it ends
+    // A manager: the closest guess, a name or a ticket's number drawn; it ends. `again` (tickets): the number
+    // drawn wasn't claimed; another one.
+    bool contestPickWinner(const QString &contestId, bool again = false);
+    bool contestClaimed(const QString &contestId);      // a manager: the winning ticket's prize was handed over
+    bool contestCheckTicket(const QString &code);       // a ticket's barcode at the register: did it win?
     const core::PosSettings::Contest *runningContest() const;
     // The full privacy notice on this terminal's receipt printer (a customer asked).
     bool printPrivacyNotice();
@@ -2851,6 +2857,15 @@ private:
     // Contests (pos_contest.cpp).
     bool contestRunning(const core::PosSettings::Contest &c) const;
     bool contestQualifies(const core::PosSettings::Contest &c, const core::Check &check) const;
+    // The sale's items that count: how many, and what they come to.
+    std::pair<int, Money> contestCounts(const core::PosSettings::Contest &c, const core::Check &check) const;
+    int ticketsDue(const core::PosSettings::Contest &c, const core::Check &check) const;
+    int ticketsLeftFor(const core::PosSettings::Contest &c, const std::string &customerId) const;   // of maxNumbers
+    // `count` new numbers on this entry (a new one is saved): printed.
+    void giveTickets(const core::PosSettings::Contest &c, core::ContestEntry entry, int count);
+    void ticketsForSale(const core::Check &closed);   // a sale closed: its registered customer's tickets
+    void holdTickets(std::int64_t checkId);           // reopened: until it closes again
+    QString drawingDay(const std::string &iso) const;
     QVariantMap contestPrompt() const;
     QString contestClosed(const std::string &contestId, qint64 checkId) const;
     QString contestUsedText(const core::PosSettings::Contest &c) const;

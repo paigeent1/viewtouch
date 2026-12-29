@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-29 09:22 ET — Bob (Claude) — Drawings with tickets: numbered tickets from their own printer
+- **What:** Contests get a third kind, 'Tickets print, a number is drawn' (pos_contest.cpp). A sale with something that counts gives a registered customer numbers when it closes: one for the sale, one for each item, or one for each amount spent (a setting), all on one ticket with a barcode, on the drawing's own printer. Not registered: the guest screen asks on the whole screen with a chime; yes takes their phone (and name), puts them on the sale, and the ticket prints once it's paid; unanswered for 30 seconds it moves beside the order. Contest Entry gives a free one with no sale, one a person a day. Reopened or fully refunded sales' numbers don't count. Pick the winner draws a number and prints it for the counter without a name; Not claimed: draw again; Prize claimed. A ticket's barcode at the register says whether it won. Cigarettes, smokeless and roll-your-own by scan data type never count, in any contest. The ID request on the guest screen chimes too. New drawings start off. Spanish, French and Portuguese done. Server: changed. Tablet app: changed.
+- **Why:** Owner 2026-12-29: a raffle ticket dispenser from a Rongta with colored paper; registered customers only; asked full screen with a beep like the ID request; build it turned off.
+- **Files:** (none)
+- **Next person must know:** Add the second Rongta in Manager > Printers; a test drawing with it before one is turned on for guests. An item brought back with ITEM RETURN isn't tied to its old sale, so its number still counts.
+
 ### 2026-12-29 08:25 ET — Bob (Claude) — Cover sheet: Credit Cards is what the card terminal ran
 - **What:** PosService::coverSheet(): Credit Cards is the card terminal's total typed at the day's last drawer count (askCardTerminalTotal), not the cards rung in ViewTouch. When the two differ, two lines follow Over/Short (which is still the cash alone): Cards Over/Short, and Cash + Cards, as the Z ends. No total typed, or cards rung after that count: what was rung, as before. The terminal's total includes tips. Spanish, French and Portuguese done. Server: changed. Tablet app: no change.
 - **Why:** Owner 2026-12-29: actual cards not on the End of Day cover sheet; BHDAN's 12/28 sheet had the total rung, not the terminal's.

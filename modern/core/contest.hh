@@ -23,7 +23,25 @@ struct ContestEntry {
     std::string guess;          // as typed ("412", "12.5"); empty: a drawing
     bool offers = false;        // said yes to offers
     std::string by;             // the cashier signed in then ("" none)
+    // A drawing with tickets: the numbers on the ones printed for this sale (or the free one). Cancelled: the
+    // sale was reopened (until it closes again) or refunded; its numbers can't win.
+    std::vector<std::string> numbers;
+    bool cancelled = false;
     bool operator==(const ContestEntry &) const = default;
+};
+
+// A ticket (or, `sign`, the winning number for the counter) as printed: print/tickets.cpp lays it out.
+struct DrawingTicket {
+    std::string drawing;        // the drawing's name
+    std::string prize;
+    std::string name;           // the guest's first name
+    std::vector<std::string> numbers;
+    std::int64_t checkId = 0;   // 0: a free one
+    std::string drawDay;        // "Jan 31, 2027"; empty: not said
+    std::string claimDay;
+    std::string rules;
+    std::string code;           // its barcode ("DT482913"): scanned at the register, it says whether it won
+    bool sign = false;
 };
 
 // "412" or "12.5"; nullopt: not a number of 0 or more.

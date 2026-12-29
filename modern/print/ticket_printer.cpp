@@ -204,6 +204,13 @@ void TicketPrinter::printPrivacyNotice(const PosSettings &settings, const std::s
     }
 }
 
+void TicketPrinter::printDrawingTicket(const PosSettings &settings, const DrawingTicket &ticket, const std::string &printerId)
+{
+    const i18n::Scope language(i18n::printLanguage(QString::fromStdString(settings.language)));
+    if (const PrinterConfig *p = receiptPrinter(settings, printerId))
+        send(settings, *p, drawingTicket(ticket, context(settings)), ticket.sign ? u"Winning number"_s : u"Drawing ticket"_s);
+}
+
 QString TicketPrinter::savePrivacyNotice(const PosSettings &settings)
 {
     // On the Pi's desktop (or in the home folder without one).

@@ -2772,6 +2772,7 @@ bool PosService::closeCheck()
     s_->closedToday.push_back(*c);
     lastClosedId_ = c->id;
     receiptAfterClosing(s_->closedToday.back());   // printed, or offered (this terminal's choice)
+    ticketsForSale(s_->closedToday.back());        // a drawing with tickets (pos_contest.cpp)
     const qint64 id = c->id;
     const bool table = c->type == CheckType::DineIn && !c->training;
     const std::string label = c->label;

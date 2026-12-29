@@ -131,6 +131,7 @@ bool PosService::reopenCheck(qint64 checkId)
     if (const QString blocked = reopenBlocked(*it); !blocked.isEmpty())
         return fail(blocked);
     undoCloseEffects(*it);   // gift cards sold on it, the customer's visit
+    holdTickets(checkId);    // its drawing tickets can't win until it closes again
     // Its cash leaves the drawer or bank it went into until it closes again.
     Check c = *it;
     s_->closedToday.erase(it);

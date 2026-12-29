@@ -837,6 +837,39 @@ TEST_CASE("UI: a guest enters the contest on the customer display while the sale
     CHECK_FALSE(s.pos.shared()->contestEntries[0].offers);
 }
 
+TEST_CASE("UI: a drawing with tickets asks on the whole customer display", "[flow][ui][display][contest]")
+{
+    // Owner 2026-12-29: full screen, like the ID request.
+    Session s;
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    s.pos.entryKey(u"10000"_s);
+    REQUIRE(s.pos.openDrawerSession());
+    QVariantMap r = s.pos.adminNewRecord(u"contests"_s);
+    r.insert({{u"name"_s, u"Cigar drawing"_s}, {u"kind"_s, u"tickets"_s}, {u"active"_s, true}});
+    REQUIRE(s.pos.adminSave(u"contests"_s, -1, r));
+    QQmlApplicationEngine engine;
+    engine.setInitialProperties({{u"pos"_s, QVariant::fromValue(static_cast<app::PosSession *>(&s.pos))}});
+    loadViewTouchQml(engine, "CustomerDisplayWindow");
+    REQUIRE_FALSE(engine.rootObjects().isEmpty());
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    REQUIRE(window);
+    window->resize(1280, 720);
+    REQUIRE(QTest::qWaitForWindowExposed(window));
+    auto *card = window->findChild<QQuickItem *>(u"contestCard"_s);
+    REQUIRE(card);
+    CHECK_FALSE(card->isVisible());
+    REQUIRE(s.pos.startCheck(core::CheckType::Takeout));
+    s.pos.addItem(u"water"_s);
+    QTest::qWait(60);
+    REQUIRE(card->isVisible());
+    CHECK(card->width() == window->width());
+    // No thanks: gone, and it stays gone for this sale.
+    QMetaObject::invokeMethod(card, "dismiss");
+    s.pos.addItem(u"water"_s);
+    QTest::qWait(60);
+    CHECK_FALSE(card->isVisible());
+}
+
 TEST_CASE("UI: the kitchen display with a rush ticket and the all-day counts", "[flow][ui][kitchen]")
 {
     Screen s;

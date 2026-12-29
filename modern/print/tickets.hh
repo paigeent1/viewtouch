@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/check.hh"
+#include "core/contest.hh"
 #include "core/day.hh"
 #include "core/report.hh"
 #include "core/settings.hh"
@@ -66,6 +67,9 @@ Document noSaleTicket(const core::CashMovement &noSale, int number, const std::s
 
 // The full privacy notice on the receipt printer, for a customer who asks.
 Document privacyNoticeTicket(const TicketContext &ctx);
+
+// A drawing's ticket: its numbers, big, and a barcode; or the winning number, for the counter.
+Document drawingTicket(const core::DrawingTicket &t, const TicketContext &ctx);
 // A gift receipt: what was bought (names and quantities), no prices or payments.
 Document giftReceipt(const core::Check &check, const TicketContext &ctx);
 // Store Settings > Receipts > Print a barcode on receipts: the check's reference ("R-42", "RHCA-42") as a

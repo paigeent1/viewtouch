@@ -622,7 +622,8 @@ struct PosSettings {
         std::string id;
         std::string name;                    // "Cigar bands in the jar"
         bool active = true;
-        std::string kind = "number";         // "number": the closest guess; "drawing": a name drawn
+        std::string kind = "number";         // "number": the closest guess; "drawing": a name drawn; "tickets":
+                                             // numbered tickets print, a number is drawn (owner 2026-12-29)
         std::string question;                // "How many cigar bands are in the jar?"
         std::string prize;                   // "a travel humidor"
         std::string image;                   // the store's picture (the jar)
@@ -638,6 +639,15 @@ struct PosSettings {
         std::string answer;                  // the right number (never sent to the guest screen)
         bool noOver = false;                 // closest without going over
         std::string winner;                  // once picked: who, how to reach them, their guess
+        // Tickets: how many numbers a sale gets, where they print, and the drawing.
+        std::string ticketsBy = "sale";      // "sale": one; "item": one for each qualifying item; "dollars": one for each ticketsEach
+        Money ticketsEach;                   // $25.00
+        int maxNumbers = 0;                  // one person's numbers in this drawing; 0: no limit
+        std::string printer;                 // the ticket printer (colored paper); empty: the register's receipt printer
+        std::string claimDay;                // the prize is claimed by; empty: no end
+        std::string winnerNumber;            // the number drawn
+        std::vector<std::string> passed;     // drawn before it and never claimed (Draw again): they can't win now
+        bool claimed = false;
         bool operator==(const Contest &) const = default;
     };
     std::vector<Contest> contests;

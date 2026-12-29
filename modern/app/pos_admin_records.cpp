@@ -408,13 +408,17 @@ QVariantMap PosService::adminNewRecord(const QString &panel)
         return {{u"id"_s, QString()}, {u"name"_s, QString()}, {u"kind"_s, u"card"_s}, {u"percent"_s, 0.0},
                 {u"staffMeal"_s, false}};
     if (panel == u"contests") {
-        // Cigarettes never qualify (owner 2026-12-24): their categories are filled in.
+        // Cigarettes never qualify (owner 2026-12-24), nor smokeless or roll-your-own tobacco (2026-12-29): their
+        // categories are filled in.
         PosSettings::Contest c;
         c.active = false;
         QStringList seen;
         for (const MenuItem &m : s_->menu) {
             const QString f = qs(m.family);
-            if (seen.contains(f) || !f.contains(u"cigarette"_s, Qt::CaseInsensitive) || f.contains(u"electronic"_s, Qt::CaseInsensitive)
+            const bool tobacco = f.contains(u"cigarette"_s, Qt::CaseInsensitive) || f.contains(u"smokeless"_s, Qt::CaseInsensitive)
+                                 || f.contains(u"snuff"_s, Qt::CaseInsensitive) || f.contains(u"chew"_s, Qt::CaseInsensitive)
+                                 || f.contains(u"roll your own"_s, Qt::CaseInsensitive);
+            if (seen.contains(f) || !tobacco || f.contains(u"electronic"_s, Qt::CaseInsensitive)
                 || f.contains(u"e-cig"_s, Qt::CaseInsensitive))
                 continue;
             seen << f;

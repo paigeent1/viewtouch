@@ -233,6 +233,209 @@ TEST_CASE("Contest: more than one entry a person, when the store says so", "[con
     CHECK_FALSE(pos.contestEnter(id, check, guest(u"Mary", u"2035550101", u"6")));
 }
 
+namespace {
+struct TicketRecorder : app::PosPrinter {
+    std::vector<core::DrawingTicket> tickets;
+    std::string lastPrinter;
+    void printKitchen(const core::PosSettings &, const core::Check &, const std::vector<core::OrderLine> &, bool) override {}
+    void printReceipt(const core::PosSettings &, const core::Check &, const std::string &) override {}
+    void printReport(const core::PosSettings &, const core::Report &, const std::string &) override {}
+    void openDrawer(const core::PosSettings &, const std::string &) override {}
+    void printDrawingTicket(const core::PosSettings &, const core::DrawingTicket &t, const std::string &printer) override
+    {
+        tickets.push_back(t);
+        lastPrinter = printer;
+    }
+};
+QString drawing(PosService &pos, const QVariantMap &more = {})
+{
+    QVariantMap r{{u"name"_s, u"Cigar drawing"_s}, {u"kind"_s, u"tickets"_s}, {u"question"_s, QString()}, {u"answer"_s, QString()},
+                  {u"prize"_s, u"a travel humidor"_s}, {u"printer"_s, u"bar"_s}, {u"families"_s, u"Drinks"_s}};
+    r.insert(more);
+    return jar(pos, r);
+}
+// Something that counts, paid by card and closed; its number.
+qint64 sale(PosService &pos, int sodas, const QString &customer = {})
+{
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    for (int i = 0; i < sodas; ++i)
+        pos.addItem(u"soda"_s);
+    if (!customer.isEmpty())
+        REQUIRE(pos.useCustomer(customer));
+    const qint64 id = pos.shared()->open.begin()->first;
+    REQUIRE(pos.tender(u"credit"_s));
+    REQUIRE(pos.closeCheck());
+    return id;
+}
+} // namespace
+
+TEST_CASE("Drawing tickets: a registered customer's print by themselves, anyone else is asked", "[contest][tickets]")
+{
+    // Owner 2026-12-29.
+    TicketRecorder printer;
+    PosService pos(test::seedPosData(), nullptr);
+    pos.setPrinter(&printer);
+    openDrawer(pos);
+    const QString id = drawing(pos, {{u"ticketsBy"_s, u"item"_s}});
+
+    // Not registered: asked, in the store's words; not entered, nothing prints.
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    pos.addItem(u"soda"_s);
+    pos.addItem(u"soda"_s);
+    REQUIRE(asked(pos)[u"id"_s] == id);
+    CHECK(asked(pos)[u"kind"_s] == u"tickets"_s);
+    CHECK_FALSE(asked(pos)[u"question"_s].toString().isEmpty());
+    const qint64 check = asked(pos)[u"checkId"_s].toLongLong();
+    // Yes: registered, and on the sale; the ticket waits until it's paid.
+    REQUIRE(pos.contestEnter(id, check, guest(u"Mary Ann", u"2035550101", u"")));
+    CHECK(printer.tickets.empty());
+    CHECK(asked(pos).isEmpty());
+    REQUIRE(pos.shared()->customers.size() == 1);
+    const std::string mary = pos.shared()->customers[0].id;
+    CHECK(pos.shared()->open.at(check).customerId == mary);
+    REQUIRE(pos.tender(u"credit"_s));
+    REQUIRE(pos.closeCheck());
+    REQUIRE(printer.tickets.size() == 1);   // one ticket, two numbers, on its own printer
+    CHECK(printer.lastPrinter == "bar");
+    const core::DrawingTicket first = printer.tickets[0];
+    REQUIRE(first.numbers.size() == 2);
+    CHECK(first.numbers[0] != first.numbers[1]);
+    CHECK(first.numbers[0].size() == 6);
+    CHECK(first.name == "Mary");
+    CHECK(first.code == "DT" + first.numbers[0]);
+    CHECK(first.checkId == check);
+    CHECK(app::contestEntryFromJson(app::toJson(pos.shared()->contestEntries[0])) == pos.shared()->contestEntries[0]);
+
+    // On the sale already: not asked.
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    pos.addItem(u"soda"_s);
+    REQUIRE(pos.useCustomer(QString::fromStdString(mary)));
+    CHECK(asked(pos).isEmpty());
+    REQUIRE(pos.tender(u"credit"_s));
+    REQUIRE(pos.closeCheck());
+    CHECK(printer.tickets.size() == 2);
+
+    // Said yes after paying: it prints then. A sale of nothing that counts: no question, no ticket.
+    const qint64 paid = sale(pos, 1);
+    CHECK(printer.tickets.size() == 2);
+    REQUIRE(asked(pos)[u"checkId"_s].toLongLong() == paid);
+    REQUIRE(pos.contestEnter(id, paid, guest(u"Bob", u"2035550102", u"")));
+    CHECK(printer.tickets.size() == 3);
+    CHECK_FALSE(pos.contestEnter(id, paid, guest(u"Bob", u"2035550102", u"")));
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    pos.addItem(u"cobb"_s);
+    CHECK(asked(pos).isEmpty());
+    REQUIRE(pos.useCustomer(QString::fromStdString(mary)));
+    REQUIRE(pos.tender(u"credit"_s));
+    REQUIRE(pos.closeCheck());
+    CHECK(printer.tickets.size() == 3);
+
+    // No sale: a free one, one a person a day.
+    REQUIRE(pos.contestOffer());
+    REQUIRE(pos.contestEnter(id, 0, guest(u"Carl", u"2035550103", u"")));
+    CHECK(printer.tickets.back().checkId == 0);
+    REQUIRE(pos.contestOffer());
+    CHECK_FALSE(pos.contestEnter(id, 0, guest(u"Carl", u"2035550103", u"")));
+    CHECK(printer.tickets.size() == 4);
+}
+
+TEST_CASE("Drawing tickets: reopened, drawn, claimed", "[contest][tickets]")
+{
+    TicketRecorder printer;
+    PosService pos(test::seedPosData(), nullptr);
+    pos.setPrinter(&printer);
+    openDrawer(pos);
+    const QString id = drawing(pos, {{u"ticketsBy"_s, u"item"_s}, {u"maxNumbers"_s, 3}, {u"claimDay"_s, u"2099-01-31"_s}});
+    REQUIRE(pos.saveCustomer({{u"name"_s, u"Mary Ann"_s}, {u"phone"_s, u"2035550101"_s}}));
+    const QString mary = QString::fromStdString(pos.shared()->customers.back().id);
+    const qint64 first = sale(pos, 2, mary);
+    REQUIRE(printer.tickets.size() == 1);
+    const auto entries = [&]() -> std::vector<ContestEntry> & { return pos.shared()->contestEntries; };
+
+    // Reopened: its numbers can't win; closed again as it was: they count, nothing prints again.
+    REQUIRE(pos.reopenCheck(first));
+    CHECK(entries()[0].cancelled);
+    CHECK_FALSE(pos.contestPickWinner(id));   // no number counts
+    REQUIRE(pos.closeCheck());
+    CHECK_FALSE(entries()[0].cancelled);
+    CHECK(entries()[0].numbers == printer.tickets[0].numbers);
+    CHECK(printer.tickets.size() == 1);
+
+    // Three at most for one person: this sale of two earns one.
+    sale(pos, 2, mary);
+    REQUIRE(printer.tickets.size() == 2);
+    CHECK(printer.tickets[1].numbers.size() == 1);
+    sale(pos, 1, mary);
+    CHECK(printer.tickets.size() == 2);
+
+    // Not drawn yet; not ours.
+    CHECK(pos.contestCheckTicket(u"DT"_s + QString::fromStdString(printer.tickets[0].numbers[0])));
+    CHECK_FALSE(pos.contestCheckTicket(u"DT000000"_s));
+
+    // Drawn: one of the three; the sign has the number and never the name.
+    REQUIRE(pos.contestPickWinner(id));
+    const auto &c = pos.shared()->settings.contests[0];
+    CHECK_FALSE(c.active);
+    const std::string won = c.winnerNumber;
+    CHECK(std::ranges::any_of(entries(), [&](const ContestEntry &e) { return std::ranges::count(e.numbers, won) == 1; }));
+    REQUIRE(printer.tickets.size() == 3);
+    CHECK(printer.tickets[2].sign);
+    CHECK(printer.tickets[2].numbers == std::vector<std::string>{won});
+    CHECK(printer.tickets[2].name.empty());
+    CHECK_FALSE(pos.contestPickWinner(id));   // already
+
+    // Never claimed: another number, never that one again.
+    REQUIRE(pos.contestPickWinner(id, true));
+    CHECK(c.winnerNumber != won);
+    CHECK(c.passed == std::vector<std::string>{won});
+    CHECK(app::settingsFromJson(app::toJson(pos.shared()->settings)).contests == pos.shared()->settings.contests);
+    REQUIRE(pos.contestClaimed(id));
+    CHECK_FALSE(pos.contestPickWinner(id, true));
+
+    // Ended: nothing more prints.
+    const auto had = printer.tickets.size();
+    REQUIRE(pos.saveCustomer({{u"name"_s, u"Bob"_s}, {u"phone"_s, u"2035550102"_s}}));
+    sale(pos, 1, QString::fromStdString(pos.shared()->customers.back().id));
+    CHECK(printer.tickets.size() == had);
+}
+
+TEST_CASE("Drawing tickets: by the amount spent, and never for cigarettes or smokeless", "[contest][tickets]")
+{
+    app::PosData d = test::seedPosData();
+    for (core::MenuItem &m : d.menu) {
+        if (m.id == "caesar")
+            m.scanCategory = "cig";
+        if (m.id == "cobb")
+            m.scanCategory = "mst";
+        if (m.id == "soda")
+            m.price = Money::fromCents(1025);
+    }
+    TicketRecorder printer;
+    PosService pos(d, nullptr);
+    pos.setPrinter(&printer);
+    openDrawer(pos);
+    QVariantMap r = pos.adminNewRecord(u"contests"_s);
+    r.insert({{u"name"_s, u"X"_s}, {u"kind"_s, u"tickets"_s}, {u"ticketsBy"_s, u"dollars"_s}, {u"active"_s, true}});
+    CHECK_FALSE(pos.adminSave(u"contests"_s, -1, r));   // which amount?
+    r[u"ticketsEach"_s] = 10.0;
+    REQUIRE(pos.adminSave(u"contests"_s, -1, r));
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    pos.addItem(u"caesar"_s);
+    pos.addItem(u"caesar"_s);
+    pos.addItem(u"cobb"_s);
+    pos.addItem(u"cobb"_s);
+    CHECK(asked(pos).isEmpty());
+    pos.addItem(u"soda"_s);   // $10.25
+    pos.addItem(u"soda"_s);
+    REQUIRE_FALSE(asked(pos).isEmpty());
+    const qint64 check = asked(pos)[u"checkId"_s].toLongLong();
+    REQUIRE(pos.contestEnter(asked(pos)[u"id"_s].toString(), check, guest(u"Mary", u"2035550101", u"")));
+    REQUIRE(pos.tender(u"credit"_s));
+    REQUIRE(pos.closeCheck());
+    REQUIRE(printer.tickets.size() == 1);
+    CHECK(printer.tickets[0].numbers.size() == 2);   // $20.50
+}
+
 TEST_CASE("Contest: entries are saved and come back", "[contest][store]")
 {
     QTemporaryDir dir;

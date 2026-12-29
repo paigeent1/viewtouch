@@ -1681,7 +1681,10 @@ QJsonObject toJson(const PosSettings &s)
                                       {u"families"_s, list(c.families)}, {u"brands"_s, list(c.brands)}, {u"never"_s, list(c.never)},
                                       {u"minimum"_s, qint64(c.minimum.cents())}, {u"contact"_s, qs(c.contact)}, {u"perPerson"_s, c.perPerson},
                                       {u"fromDay"_s, qs(c.fromDay)}, {u"untilDay"_s, qs(c.untilDay)}, {u"rules"_s, qs(c.rules)},
-                                      {u"answer"_s, qs(c.answer)}, {u"noOver"_s, c.noOver}, {u"winner"_s, qs(c.winner)}});
+                                      {u"answer"_s, qs(c.answer)}, {u"noOver"_s, c.noOver}, {u"winner"_s, qs(c.winner)},
+                                      {u"ticketsBy"_s, qs(c.ticketsBy)}, {u"ticketsEach"_s, qint64(c.ticketsEach.cents())},
+                                      {u"maxNumbers"_s, c.maxNumbers}, {u"printer"_s, qs(c.printer)}, {u"claimDay"_s, qs(c.claimDay)},
+                                      {u"winnerNumber"_s, qs(c.winnerNumber)}, {u"passed"_s, list(c.passed)}, {u"claimed"_s, c.claimed}});
              return a;
          }()},
         {u"promotions"_s, [&] {
@@ -2139,7 +2142,7 @@ PosSettings settingsFromJson(const QJsonObject &o)
         c.id = text(u"id");
         c.name = text(u"name");
         c.active = x.value(u"active").toBool(true);
-        c.kind = text(u"kind") == "drawing" ? "drawing" : "number";
+        c.kind = text(u"kind") == "drawing" ? "drawing" : text(u"kind") == "tickets" ? "tickets" : "number";
         c.question = text(u"question");
         c.prize = text(u"prize");
         c.image = text(u"image");
@@ -2155,6 +2158,14 @@ PosSettings settingsFromJson(const QJsonObject &o)
         c.answer = text(u"answer");
         c.noOver = x.value(u"noOver").toBool();
         c.winner = text(u"winner");
+        c.ticketsBy = text(u"ticketsBy") == "item" ? "item" : text(u"ticketsBy") == "dollars" ? "dollars" : "sale";
+        c.ticketsEach = Money::fromCents(std::max<qint64>(0, x.value(u"ticketsEach").toInteger()));
+        c.maxNumbers = std::max(0, x.value(u"maxNumbers").toInt());
+        c.printer = text(u"printer");
+        c.claimDay = text(u"claimDay");
+        c.winnerNumber = text(u"winnerNumber");
+        c.passed = list(u"passed");
+        c.claimed = x.value(u"claimed").toBool();
         if (!c.id.empty())
             s.contests.push_back(c);
     }
@@ -2345,9 +2356,17 @@ std::vector<LedgerEntry> ledgerFromJson(const QJsonArray &a)
 
 QJsonObject toJson(const ContestEntry &e)
 {
-    return {{u"id"_s, qint64(e.id)}, {u"contestId"_s, qs(e.contestId)}, {u"at"_s, qint64(e.at)}, {u"checkId"_s, qint64(e.checkId)},
+    QJsonArray numbers;
+    for (const std::string &n : e.numbers)
+        numbers.append(qs(n));
+    QJsonObject o{{u"id"_s, qint64(e.id)}, {u"contestId"_s, qs(e.contestId)}, {u"at"_s, qint64(e.at)}, {u"checkId"_s, qint64(e.checkId)},
             {u"customerId"_s, qs(e.customerId)}, {u"name"_s, qs(e.name)}, {u"phone"_s, qs(e.phone)}, {u"email"_s, qs(e.email)},
             {u"guess"_s, qs(e.guess)}, {u"offers"_s, e.offers}, {u"by"_s, qs(e.by)}};
+    if (!numbers.isEmpty())
+        o.insert(u"numbers"_s, numbers);
+    if (e.cancelled)
+        o.insert(u"cancelled"_s, true);
+    return o;
 }
 
 ContestEntry contestEntryFromJson(const QJsonObject &o)
@@ -2364,6 +2383,9 @@ ContestEntry contestEntryFromJson(const QJsonObject &o)
     e.guess = ss(o.value(u"guess").toString());
     e.offers = o.value(u"offers").toBool();
     e.by = ss(o.value(u"by").toString());
+    for (const QJsonValue &n : o.value(u"numbers").toArray())
+        e.numbers.push_back(ss(n.toString()));
+    e.cancelled = o.value(u"cancelled").toBool();
     return e;
 }
 

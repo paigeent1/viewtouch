@@ -397,6 +397,32 @@ TEST_CASE("Exception tickets are pictures in the End of Day PDF, the store's cop
     CHECK(pages(withCover) == pages(pdf) + 1);
 }
 
+TEST_CASE("Drawing ticket: its numbers, a barcode; the winning number for the counter", "[print]")
+{
+    const auto seed = test::seedPosData();
+    const print::TicketContext ctx{seed.settings, [](std::int64_t) { return std::string("Dec 29, 2026 10:00 AM"); },
+                             [](std::int64_t) { return std::string("10:00 AM"); }};
+    core::DrawingTicket t;
+    t.drawing = "Cigar drawing";
+    t.prize = "a travel humidor";
+    t.name = "Mary";
+    t.numbers = {"482913", "573920", "118204", "990217", "305561"};
+    t.checkId = 5012;
+    t.drawDay = "Jan 31, 2027";
+    t.claimDay = "Feb 14, 2027";
+    t.code = "DT482913";
+    const std::string text = print::renderText(print::drawingTicket(t, ctx), 48);
+    for (const char *want : {"YOUR NUMBERS", "482913", "573920", "305561", "KEEP THIS TICKET", "Jan 31, 2027", "Feb 14, 2027", "a travel humidor", "#5012"})
+        CHECK(text.find(want) != std::string::npos);
+    CHECK(print::renderEscPos(print::drawingTicket(t, ctx), 48).find("DT482913") != std::string::npos);
+    t.sign = true;
+    t.numbers = {"482913"};
+    const std::string sign = print::renderText(print::drawingTicket(t, ctx), 48);
+    CHECK(sign.find("WINNING NUMBER") != std::string::npos);
+    CHECK(sign.find("Mary") == std::string::npos);
+    CHECK(sign.find("KEEP THIS TICKET") == std::string::npos);
+}
+
 // Owner 2026-12-24: SAG's invoice number printed as INV/2026/1... on the cover sheet.
 TEST_CASE("Cover sheet: a long invoice number is printed whole, smaller or on two lines", "[print][cover]")
 {

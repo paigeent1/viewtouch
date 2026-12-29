@@ -586,7 +586,17 @@ Rectangle {
     // --- a contest: beside the order during a sale, else the whole screen ---
     ContestEntry {
         id: contestCard
-        readonly property bool beside: d.hasCheck && d.width > d.height
+        // A drawing with tickets asks on the whole screen, with a chime (owner 2026-12-29); not answered for a while
+        // during a sale, it moves beside the order, so the total shows.
+        readonly property bool tickets: (shown.kind ?? "") === "tickets"
+        readonly property bool ticketAsk: visible && asking && tickets
+        property bool waited: false
+        onTicketAskChanged: {
+            waited = false
+            if (ticketAsk && d.controller) d.controller.guestChime()
+        }
+        Timer { interval: 30000; running: contestCard.ticketAsk; onTriggered: contestCard.waited = true }
+        readonly property bool beside: d.hasCheck && d.width > d.height && (!tickets || (waited && asking))
         anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
         width: beside ? parent.width * 2 / 3 : parent.width
         pos: d.pos
@@ -866,6 +876,7 @@ Rectangle {
         anchors.fill: parent
         z: 110   // over a price check too
         visible: age > 0
+        onVisibleChanged: if (visible && d.controller) d.controller.guestChime()
         color: "#0f1318"   // solid: no amount shows until the ID passes (owner 2026-12-28)
         MouseArea { anchors.fill: parent }   // touches stop here
         ColumnLayout {
