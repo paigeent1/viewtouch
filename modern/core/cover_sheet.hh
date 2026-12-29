@@ -18,7 +18,8 @@ struct CoverSheet {
     std::string weather;    // 45°F Partly Cloudy
     std::string customers;  // 47
     // Day totals, in order: Credit Cards, Cash Deposit, Coupons (mfr), BH Coupons, GCards Redeemed,
-    // GCards Sold, Over/Short.
+    // GCards Sold, Over/Short; with the card terminal's total typed and off from the cards rung: Cards
+    // Over/Short, Cash + Cards. Credit Cards is the terminal's total when it was typed, else what was rung.
     std::vector<std::pair<std::string, std::string>> totals;
     std::string closedBy;   // KP  5:07 PM
     std::string openingCount;   // MR  accepted; MR  changed -$5.00 (empty: no last count to check against)

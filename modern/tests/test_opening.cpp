@@ -355,6 +355,42 @@ TEST_CASE("Card terminal total at a count: cards against the batch, netted with 
     CHECK(last.cardDiffShift().cents() == 0);
 }
 
+TEST_CASE("Cover sheet: the cards the terminal ran, not what was rung", "[opening][cover]")
+{
+    // Owner 2026-12-29: $1693.83 rung as credit, $1600.03 on the terminal; the sheet said $1693.83.
+    app::PosData data = test::seedPosData();
+    data.settings.askCardTerminalTotal = true;
+    PosService pos(std::move(data), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+    using Totals = std::vector<std::pair<std::string, std::string>>;
+
+    // A soda ($3.19) rung as credit, paid in cash. Not counted yet: what was rung is all there is.
+    pos.addItem(u"soda"_s);
+    REQUIRE(pos.tender(u"credit"_s));
+    REQUIRE(pos.closeCheck());
+    CHECK(pos.coverSheet().totals[0] == Totals::value_type{"Credit Cards", "$3.19"});
+    CHECK(pos.coverSheet().totals.size() == 7);
+
+    // A shift count: $103.19 in the drawer, nothing on the terminal.
+    REQUIRE(pos.countDrawerPieces(0, {1}, {}, 319, true, 0));
+    Totals t = pos.coverSheet().totals;
+    REQUIRE(t.size() == 9);
+    CHECK(t[0] == Totals::value_type{"Credit Cards", "$0.00"});
+    CHECK(t[6] == Totals::value_type{"Over/Short", "+$3.19"});
+    CHECK(t[7] == Totals::value_type{"Cards Over/Short", "-$3.19"});
+    CHECK(t[8] == Totals::value_type{"Cash + Cards", "$0.00"});
+
+    // A card since that count: its total isn't the whole day's.
+    pos.addItem(u"soda"_s);
+    REQUIRE(pos.tender(u"credit"_s));
+    REQUIRE(pos.closeCheck());
+    t = pos.coverSheet().totals;
+    CHECK(t.size() == 7);
+    CHECK(t[0].second == "$6.38");
+}
+
 TEST_CASE("A drawer that started without its change fund is counted for the store's change fund", "[opening]")
 {
     PosService pos(openingData(), nullptr);

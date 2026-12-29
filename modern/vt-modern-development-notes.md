@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-29 08:25 ET — Bob (Claude) — Cover sheet: Credit Cards is what the card terminal ran
+- **What:** PosService::coverSheet(): Credit Cards is the card terminal's total typed at the day's last drawer count (askCardTerminalTotal), not the cards rung in ViewTouch. When the two differ, two lines follow Over/Short (which is still the cash alone): Cards Over/Short, and Cash + Cards, as the Z ends. No total typed, or cards rung after that count: what was rung, as before. The terminal's total includes tips. Spanish, French and Portuguese done. Server: changed. Tablet app: no change.
+- **Why:** Owner 2026-12-29: actual cards not on the End of Day cover sheet; BHDAN's 12/28 sheet had the total rung, not the terminal's.
+- **Files:** (none)
+- **Next person must know:** Tonight at BHDAN: Credit Cards on the sheet matches the terminal's batch report.
+
 ### 2026-12-28 15:50 ET — Bob (Claude) — Guest screen asks for ID while the cashier's ID check waits
 - **What:** CustomerDisplay.qml: while an item is waiting for the buyer's ID, the guest screen shows an ID card, 'Please Present a Valid Form of Identification' and 'You must be 21 or older to buy this item.' (the item's own age), solid, over everything else on it (no amount shows until the ID passes; the item isn't on the check until then), with the built-in layout or a Customer Display page. It goes once the ID is scanned, typed by hand, refused or cancelled; it doesn't say which. Follows Site Setup > ID checks; no setting of its own. Spanish, French and Portuguese done. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-28: a 'Please Present a Valid Form Of Identification' popup on the guest screen, if it's active, when an ID item is scanned.
