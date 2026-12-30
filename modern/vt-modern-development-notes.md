@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-29 19:56 ET — Bob (Claude) — User manual Ver. 261229: brought up to build 883
+- **What:** manual.html from the notes of 2026-11-25 12:00 through 2026-12-29: What's new in Ver. 261229; new chapters 36 (Opening and closing the day, with the cover sheet), 37 (System discounts, Mix-Match, Sampler Kits) and 38 (Contests and drawings); chapters 2, 6, 7, 10, 11, 12, 19, 20, 22, 23, 24, 25, 27, 31, 32, 33 and 35 corrected and added to; two pictures of the guest screen in img/. Server: no change. Tablet app: no change.
+- **Why:** Owner 2026-12-29: update the user manual from last month with current features.
+- **Files:** (none)
+
 ### 2026-12-29 09:22 ET — Bob (Claude) — Drawings with tickets: numbered tickets from their own printer
 - **What:** Contests get a third kind, 'Tickets print, a number is drawn' (pos_contest.cpp). A sale with something that counts gives a registered customer numbers when it closes: one for the sale, one for each item, or one for each amount spent (a setting), all on one ticket with a barcode, on the drawing's own printer. Not registered: the guest screen asks on the whole screen with a chime; yes takes their phone (and name), puts them on the sale, and the ticket prints once it's paid; unanswered for 30 seconds it moves beside the order. Contest Entry gives a free one with no sale, one a person a day. Reopened or fully refunded sales' numbers don't count. Pick the winner draws a number and prints it for the counter without a name; Not claimed: draw again; Prize claimed. A ticket's barcode at the register says whether it won. Cigarettes, smokeless and roll-your-own by scan data type never count, in any contest. The ID request on the guest screen chimes too. New drawings start off. Spanish, French and Portuguese done. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-29: a raffle ticket dispenser from a Rongta with colored paper; registered customers only; asked full screen with a beep like the ID request; build it turned off.
