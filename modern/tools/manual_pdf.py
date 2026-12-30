@@ -137,7 +137,8 @@ LETTER = """<?xml version="1.0" encoding="UTF-8"?>
 def convert(text, folder):
     f = pathlib.Path(folder) / "manual.html"
     f.write_text(text, encoding="utf-8")
-    # US Letter: LibreOffice ignores the page's own size and goes by its locale setting (A4 without one).
+    # US Letter: newer LibreOffice goes by the page's @page size (inches; it doesn't know the word letter), older by
+    # its locale setting, A4 without one.
     office = pathlib.Path(folder, "office")
     (office / "user").mkdir(parents=True, exist_ok=True)
     (office / "user" / "registrymodifications.xcu").write_text(LETTER, encoding="utf-8")

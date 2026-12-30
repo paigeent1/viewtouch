@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-30 13:18 ET — Bob (Claude) — Temporary: the page size again
+- **What:** Throwaway branch, not for main: the size in inches. Server: no change. Tablet app: no change.
+- **Why:** To check it before the long build.
+- **Files:** `modern/docs/manual/manual.html`, `modern/tools/manual_pdf.py`
+
 ### 2026-12-30 13:16 ET — Bob (Claude) — Temporary: a quick test of the manual's PDF step
 - **What:** A throwaway branch (helper/probe-letter), not for main: runs only the PDF step on the build server's LibreOffice to see the page size it gives. Server: no change. Tablet app: no change.
 - **Why:** The manual came out in the wrong page size there and Letter here.
