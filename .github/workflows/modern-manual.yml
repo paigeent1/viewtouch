@@ -31,7 +31,7 @@ jobs:
             qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtquick-dialogs \
             qml6-module-qtquick-window qml6-module-qtqml-workerscript qml6-module-qttest \
             libqt6sql6-sqlite qt6-qpa-plugins fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji \
-            libreoffice-writer-nogui fonts-liberation2 poppler-utils imagemagick \
+            libreoffice-writer-nogui fonts-liberation2 poppler-utils python3-pypdf imagemagick \
             xvfb xauth libgl1-mesa-dri libegl1 libglx-mesa0
 
       - uses: actions/checkout@v4
@@ -54,14 +54,8 @@ jobs:
       - name: PDF (README step 2)
         working-directory: modern/docs/manual
         run: |
-          # The pictures go inside the page first: LibreOffice leaves linked ones out without saying so.
-          mkdir -p made
-          python3 ../../tools/manual_embed.py manual.html made/manual.html
-          soffice --headless --convert-to "pdf:writer_web_pdf_Export" made/manual.html
-          pdfinfo manual.pdf | grep -E 'Pages|File size'
-          n=$(pdfimages -list manual.pdf | tail -n +3 | wc -l)
-          echo "Pictures in the PDF: $n"
-          if [ "$n" -lt 100 ]; then echo "The PDF has lost its pictures."; exit 1; fi
+          # Links, page numbers, the side panel and the pictures: it stops if any is lost.
+          python3 ../../tools/manual_pdf.py manual.html manual.pdf
           # Every <img> the manual uses must exist, or the PDF has blank spaces.
           missing=$(grep -o '<img[^>]*src="[^"]*"' manual.html | sed 's/.*src="//;s/"$//' | sort -u | while read -r f; do [ -f "$f" ] || echo "$f"; done)
           if [ -n "$missing" ]; then echo "Missing pictures:"; echo "$missing"; exit 1; fi
@@ -74,3 +68,10 @@ jobs:
             modern/docs/manual/manual.pdf
             modern/docs/manual/shots/
           if-no-files-found: warn
+
+      # The PDF by itself: the one to hand out.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ViewTouch-manual-pdf
+          path: modern/docs/manual/manual.pdf
+          if-no-files-found: error

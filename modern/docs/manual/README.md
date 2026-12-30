@@ -6,9 +6,8 @@
 # 1. Every picture the manual uses (a demo-filled store), into shots/ (from modern/, with a Qt build in build/)
 bash tools/manual_shots.sh build
 # 2. The PDF
-#    (the pictures go inside the page first: LibreOffice leaves linked ones out without saying so)
-cd docs/manual && mkdir -p made && python3 ../../tools/manual_embed.py manual.html made/manual.html
-soffice --headless --convert-to "pdf:writer_web_pdf_Export" made/manual.html
+#    (it puts in the links, the contents' page numbers, the side panel and the pictures; needs python3-pypdf)
+cd docs/manual && python3 ../../tools/manual_pdf.py manual.html manual.pdf
 ```
 
 `tools/manual_shots.sh` runs the `[manual]` tests (m01-m84, already under the manual's names; OpenGL, under

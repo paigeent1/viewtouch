@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-30 11:28 ET — Bob (Claude) — The user manual's PDF has links
+- **What:** tools/manual_pdf.py makes the PDF (it replaces manual_embed.py): the contents is clickable and has page numbers; every 'chapter 12' in the text is a link; each chapter starts with a way back to the contents and links to its sections; the side panel lists the chapters with their sections and is open when the PDF is. It stops on a link to nowhere, a missing picture, or a chapter not in the contents. The Modern manual workflow uses it, and also gives the PDF by itself (ViewTouch-manual-pdf). Server: no change. Tablet app: no change.
+- **Why:** Owner 2026-12-30: no clickable links to jump straight to chapters.
+- **Files:** `modern/tools/manual_embed.py`
+
 ### 2026-12-29 20:26 ET — Bob (Claude) — User manual Ver. 261229: checked against the source; its PDF has its pictures again
 - **What:** A second reader checked the new text against the source; 20 corrections (Reopen This Check is on Find a Check, the count sheet's order, Close the Day's touches, what the cover sheet's Cash Deposit is, Print follows Reports print on, and others). The PDF had lost every picture: LibreOffice now leaves linked pictures out of a headless conversion. New tools/manual_embed.py puts them inside the page first; the Modern manual workflow uses it and fails under 100 pictures. Server: no change. Tablet app: no change.
 - **Why:** Owner 2026-12-29: update the user manual from last month with current features.
