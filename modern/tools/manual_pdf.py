@@ -5,14 +5,18 @@ What manual.html doesn't have to say for itself is put in on the way:
 - Links (owner 2026-12-30): the contents, with page numbers for a printed copy; every "chapter 12" in the text; "In
   this chapter" under each chapter's heading; "Contents" under each heading, to go back; and the PDF's side panel, the
   chapters with their sections under them (LibreOffice leaves the chapters out of its own).
+- The page's number and the edition at the foot of every page but the cover (owner 2026-12-30), the numbers the
+  contents gives.
 - The pictures, inside the page: LibreOffice (an update between 2026-11-25 and 2026-12-29) leaves linked ones out of a
   headless conversion without saying so.
 Two passes: the first finds the page each chapter is on. It stops on a missing picture, a link to nowhere, a chapter
 missing from the contents, or a PDF without its pictures, links or bookmarks.
-Needs LibreOffice Writer, poppler-utils and python3-pypdf."""
+Needs LibreOffice Writer, poppler-utils, python3-pypdf and python3-reportlab."""
 import base64
 import html
+import io
 import mimetypes
+import os
 import pathlib
 import re
 import subprocess
@@ -21,6 +25,7 @@ import tempfile
 
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import Fit
+from reportlab.pdfgen import canvas
 
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 page = src.read_text(encoding="utf-8")
@@ -127,8 +132,9 @@ OPTIONS = '{"ExportBookmarksToPDFDestination":{"type":"boolean","value":"true"}}
 def convert(text, folder):
     f = pathlib.Path(folder) / "manual.html"
     f.write_text(text, encoding="utf-8")
-    subprocess.run(["soffice", "--headless", "--convert-to", "pdf:writer_web_pdf_Export:" + OPTIONS, "--outdir", folder, str(f)],
-                   check=True, stdout=subprocess.DEVNULL)
+    # US Letter: LibreOffice ignores the page's own size and goes by the language, A4 without one.
+    subprocess.run(["soffice", f"-env:UserInstallation={pathlib.Path(folder, 'office').as_uri()}", "--headless", "--convert-to", "pdf:writer_web_pdf_Export:" + OPTIONS, "--outdir", folder, str(f)],
+                   check=True, stdout=subprocess.DEVNULL, env={**os.environ, "LC_ALL": "en_US.UTF-8", "PAPERSIZE": "letter"})
     return f.with_suffix(".pdf")
 
 
@@ -150,10 +156,27 @@ with tempfile.TemporaryDirectory() as folder:
 
     book = PdfWriter(clone_from=str(made))
     book.root_object.pop("/Outlines", None)
-    book.add_metadata({"/Title": plain(re.search(r"<title>(.*?)</title>", page, re.S)[1])})
-    for name, title, sections in panel:
+    title = plain(re.search(r"<title>(.*?)</title>", page, re.S)[1])
+    book.add_metadata({"/Title": title})
+    foot = io.BytesIO()
+    pen = canvas.Canvas(foot)
+    for n, p in enumerate(book.pages, 1):
+        width = float(p.mediabox.width)
+        pen.setPageSize((width, float(p.mediabox.height)))
+        if n > 1:
+            pen.setFillGray(0.35)
+            pen.setFont("Helvetica", 8)
+            pen.drawString(57, 21, title)
+            pen.setFont("Helvetica-Bold", 10)
+            pen.drawRightString(width - 57, 21, str(n))
+        pen.showPage()
+    pen.save()
+    feet = PdfReader(foot)
+    for p, f in zip(book.pages, feet.pages):
+        p.merge_page(f)
+    for name, heading, sections in panel:
         at = where[name]
-        top = book.add_outline_item(title, at[0], fit=Fit.xyz(float(at[1]), float(at[2]), 0), is_open=False)
+        top = book.add_outline_item(heading, at[0], fit=Fit.xyz(float(at[1]), float(at[2]), 0), is_open=False)
         for n, t in sections:
             book.add_outline_item(plain(t), where[n][0], parent=top, fit=Fit.xyz(float(where[n][1]), float(where[n][2]), 0))
     book.page_mode = "/UseOutlines"   # the side panel is open when the PDF is
@@ -161,6 +184,11 @@ with tempfile.TemporaryDirectory() as folder:
 
 reader = PdfReader(out)
 links = sum(1 for p in reader.pages for a in p.get("/Annots") or [] if a.get_object().get("/Subtype") == "/Link")
+numbered = all(re.search(rf"(?m)^\s*{n}\s*$|{re.escape(title)}\s*{n}\b", p.extract_text()) for n, p in enumerate(reader.pages, 1) if n > 1)
+if any((round(p.mediabox.width), round(p.mediabox.height)) != (612, 792) for p in reader.pages):
+    sys.exit("The pages aren't US Letter.")
+if not numbered:
+    sys.exit("A page has lost its number.")
 inside = subprocess.run(["pdfimages", "-list", str(out)], capture_output=True, text=True, check=True).stdout.count("\n") - 2
 listed = sum(1 for x in reader.outline if not isinstance(x, list))
 if inside < pictures or links < 10 * len(chapters) or listed != len(panel):

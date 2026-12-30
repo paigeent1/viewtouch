@@ -6,7 +6,7 @@
 # 1. Every picture the manual uses (a demo-filled store), into shots/ (from modern/, with a Qt build in build/)
 bash tools/manual_shots.sh build
 # 2. The PDF
-#    (it puts in the links, the contents' page numbers, the side panel and the pictures; needs python3-pypdf)
+#    (it puts in the links, the contents' page numbers, the side panel and the pictures; needs python3-pypdf and python3-reportlab)
 cd docs/manual && python3 ../../tools/manual_pdf.py manual.html manual.pdf
 ```
 
