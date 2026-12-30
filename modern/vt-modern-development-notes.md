@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-29 20:26 ET — Bob (Claude) — User manual Ver. 261229: checked against the source; its PDF has its pictures again
+- **What:** A second reader checked the new text against the source; 20 corrections (Reopen This Check is on Find a Check, the count sheet's order, Close the Day's touches, what the cover sheet's Cash Deposit is, Print follows Reports print on, and others). The PDF had lost every picture: LibreOffice now leaves linked pictures out of a headless conversion. New tools/manual_embed.py puts them inside the page first; the Modern manual workflow uses it and fails under 100 pictures. Server: no change. Tablet app: no change.
+- **Why:** Owner 2026-12-29: update the user manual from last month with current features.
+- **Files:** (none)
+- **Next person must know:** Pictures of BHDAN's own screens are from November: vt-manual-shots on BHDAN after closing makes new ones.
+
 ### 2026-12-29 19:56 ET — Bob (Claude) — User manual Ver. 261229: brought up to build 883
 - **What:** manual.html from the notes of 2026-11-25 12:00 through 2026-12-29: What's new in Ver. 261229; new chapters 36 (Opening and closing the day, with the cover sheet), 37 (System discounts, Mix-Match, Sampler Kits) and 38 (Contests and drawings); chapters 2, 6, 7, 10, 11, 12, 19, 20, 22, 23, 24, 25, 27, 31, 32, 33 and 35 corrected and added to; two pictures of the guest screen in img/. Server: no change. Tablet app: no change.
 - **Why:** Owner 2026-12-29: update the user manual from last month with current features.

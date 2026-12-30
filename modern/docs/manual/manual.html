@@ -92,8 +92,8 @@
 <li><b>Closing</b>: the count sheet takes the till, the change fund, the card terminal's total and the <b>deposit</b>; a <b>Left for next shift</b> slip prints; <b>Shift count</b> counts without closing; a <b>Z REPORT</b> prints; closing the day can be one person's job without the reports (chapters 10, 12 and 36).</li>
 <li><b>The End of Day cover sheet</b> (<i>Daily Sales Reconciliation</i>), with deliveries, separate deposits, employee sales and the actual card total (chapter 36).</li>
 <li><b>Reports</b>: <b>End of Day</b> and <b>Gross Profit</b> are new; By Hour has <b>GP $</b> and % of day; reports print on an office printer, one or two sides; you choose what goes in the End of Day PDF; copies go to Dropbox (chapters 12 and 31).</li>
-<li><b>Exceptions</b>: a payment <b>changed to another kind</b> (Credit to Cash), IDs typed by hand or refused, tax exempt sales, returns, refunds, employee sales and the drawer slips (chapter 12).</li>
-<li><b>The Retail screen</b>: a number display, the <b>×</b> key, <b>LOG DELIVERY</b>, <b>SEPARATE DEPOSITS</b> and <b>CONTEST ENTRY</b> on Cashier Duty, <b>Reopen This Check</b>, and a Pay screen made for retail (chapters 6 and 19).</li>
+<li><b>Exceptions</b>: a payment <b>changed to another kind</b> (Credit to Cash), IDs typed by hand or refused, tax exempt sales and returns. The End of Day PDF also has the tickets for refunds and employee sales, and the drawer slips (chapter 12).</li>
+<li><b>The Retail screen</b>: a number display, the <b>×</b> key, <b>LOG DELIVERY</b>, <b>SEPARATE DEPOSITS</b> and <b>CONTEST ENTRY</b> on Cashier Duty, and a Pay screen made for retail; <b>Reopen This Check</b> on Find a Check (chapters 6 and 19).</li>
 <li><b>Specials</b>: system discounts by quantity, <b>Mix-Match</b> and <b>Sampler Kits</b> (chapter 37); <b>store coupons</b> and scanned <b>manufacturer coupons</b> (chapter 6); buydowns come from ILSA by themselves (chapters 27 and 33).</li>
 <li><b>Contests and drawings</b> on the guest screen, with numbered tickets from their own printer (chapter 38).</li>
 <li><b>The guest screen asks for ID</b>, with a chime, and shows no amounts until it passes (chapters 23 and 24).</li>
@@ -433,7 +433,7 @@
 <p><b>Custom discounts:</b> on the Pay screen, type the amount on the keypad, then touch <b>$ Off</b> (type 500 for $5.00 off) or <b>% Off</b> (type 15 for 15% off).</p>
 <p class="shot"><img src="shots/m110-custom-discount.png" width="560" height="315"></p>
 <p>To let one trusted person give discounts without a manager, open <b>Manager → Employees</b>, choose them, and set <b>Give discounts and comps</b> to <i>Allow</i>.</p>
-<p><b>One kind at a time:</b> a sale with an item discount can't take a subtotal discount too, and the other way round (staff meals don't count). Cigarettes and items marked No discounts are always left out.</p>
+<p><b>One kind at a time:</b> a sale with an item discount can't take a subtotal discount too, and the other way round (staff meals don't count). System discounts, Mix-Match and a customer's own prices are item discounts too. Cigarettes and items marked No discounts are always left out.</p>
 
 <h2>Oops: Undo</h2>
 <p>Took the wrong item off? For a few seconds the bottom of the check says <i>Removed Bacon Burger</i> with an <b>Undo</b> button. Touch it and the item comes back where it was, with its choices.</p>
@@ -790,7 +790,7 @@
 <li><b>Setting one up:</b> Manager → Payment types → <i>Kind</i> → <b>Store coupon</b>. A button for it can carry a fixed amount, like $2.50.</li>
 <li><b>On the receipt</b> it prints with the items, then after TOTAL come <i>Less coupons</i> and <i>To pay</i>.</li>
 <li><b>On the reports</b> each kind has its own line with how many were taken: <i>BH Coupon (4) $10.00</i>.</li>
-<li><b>A manufacturer's coupon can be scanned</b> on the Retail, order or Pay screen. Its value comes from the long barcode. One that is out of date, not started yet, or already used on this sale is refused. A free-item or percent coupon has to be typed in. If the barcode has no date, it says to check the date printed on the coupon. ViewTouch doesn't check that the right product is on the sale: look before you take it.</li>
+<li><b>A manufacturer's coupon can be scanned</b> on the Retail, order or Pay screen. Its value comes from the long barcode. One that is out of date or not started yet is refused, and so is the same numbered coupon twice on a sale. A coupon with no serial number in its barcode can be scanned twice: watch for it. A free-item or percent coupon has to be typed in. If the barcode has no date, it says to check the date printed on the coupon. ViewTouch doesn't check that the right product is on the sale: look before you take it.</li>
 <li>The scan uses the first store coupon payment type with <i>MFR</i>, <i>MFG</i> or <i>Manufacturer</i> in its name.</li>
 </ul>
 <h2>The card terminal</h2>
@@ -842,9 +842,9 @@
 <li><b>Forget This Customer…</b> (managers; touch twice): when a guest asks for their information to be deleted (privacy laws such as California's). Their record goes, and their name, phone, address, email and note come off every check and waitlist entry, on every day, on the store's computer and the standby. The sales stay, with no name on them. Not while they owe on a house account. Older backups still hold it until they're replaced; say so in your privacy notice. The screen doesn't wait: today's checks are cleared at once, older days are gone through in the background, and a message then says how many checks it cleared.</li>
 <li><b>The same customer twice?</b> Saving a new customer whose phone, email or full name matches one on file (or changing a customer to someone else's phone or email) asks first: <i>… looks like a customer you already have. What would you like to do?</i> It lists the matches and why, with <b>Use This One</b>, <b>Update It</b>, <b>Save as New Customer</b> and <b>Cancel</b>. Nothing is merged without asking.</li>
 <li><b>Print Privacy Notice</b> (anyone) prints the store's full privacy notice for a guest who asks (chapter 11).</li>
-<li><b>Tax exempt</b> (a manager sets it on the customer): <b>Resale</b>, <b>Nonprofit</b> or <b>Out of state</b>, with a certificate number (optional) and when it expires (blank: never). With that customer on the sale, everything but cigarettes is sold without tax. The receipt says <i>TAX EXEMPT: Resale</i>, and <i>(cigarettes taxed)</i> when there are some. The tax not charged is on the Sales report and the Exceptions report.</li>
+<li><b>Tax exempt</b> (a manager sets it on the customer): <b>Resale</b>, <b>Nonprofit</b> or <b>Out of state</b>, with a certificate number (optional) and when it expires (blank: never). With that customer on the sale, everything but cigarettes is sold without tax. The receipt says <i>TAX EXEMPT: Resale</i>, and <i>(cigarettes taxed)</i> when there are some. The Sales report shows the tax exempt sales; the Exceptions report shows the tax not charged.</li>
 <li><b>Employee (End of Day: Employee sales)</b> (a manager sets it): that person's purchases are listed on the End of Day cover sheet and kept with the exception tickets.</li>
-<li><b>Preferential discount %</b>: this customer's own percent off, on the categories marked for it (chapter 34). On a return it comes off too, so they get back what they paid.</li>
+<li><b>Preferential discount %</b>: this customer's own percent off, on the categories marked <b>Preferential pricing applies</b> (Menu Builder → the category's card), and never on No discounts items. On a return it comes off too, so they get back what they paid.</li>
 </ul>
 <p class="shot"><img src="shots/m15-takeout-customer.png" width="480" height="270"></p>
 <p class="caption">Takeout: who the order is for.</p>
@@ -1110,18 +1110,18 @@
 <li><b>No Sale</b> opens the drawer without a sale, and asks why (below).</li>
 </ul>
 <h2>Counting the cash</h2>
-<p>Touch <b>Count Drawer</b> (or <b>Check Out</b> for a bank) with nothing typed, and the count sheet opens: a row for each bill and coin. Touch a row, type how many on its keypad, then <b>Next ↓</b> for the next one. The total adds up as you go; <b>Count Drawer</b> finishes. The drawer screen and its printout list what was counted. (Typing the total on the keypad first still works.) <b>Open Drawer</b> on the count sheet pops the drawer so you can count it.</p>
+<p>Touch <b>Count Drawer</b> (or <b>Check Out</b> for a bank) with nothing typed, and the count sheet opens: a row for each bill and coin. Touch a row, type how many on its keypad, then <b>Next ↓</b> for the next one. The total adds up as you go; <b>Close drawer</b> (<b>Check Out</b> for a bank) finishes. The drawer screen and its printout list what was counted. (Typing the total on the keypad first still works in a store with no change fund that doesn't ask for the card terminal's total.) <b>Open Drawer</b> on the count sheet pops the drawer so you can count it.</p>
 <p>At a register's drawer the sheet has up to five parts, each with its own total:</p>
 <table border="1" cellpadding="5" cellspacing="0" width="100%">
 <tr><th>Part</th><th>What to count</th></tr>
 <tr><td>Till left in the drawer</td><td>The bills and coins staying in the drawer.</td></tr>
 <tr><td>Other</td><td>A check or anything else in the till, as an amount.</td></tr>
 <tr><td>Change fund (under the drawer)</td><td>Its bills and coins, on their own (a store that keeps one).</td></tr>
-<tr><td>Cards</td><td>The card terminal's total for the day so far, from its batch report (when Store Settings → Cash → <i>Ask for the card terminal's total at Close drawer</i> is on).</td></tr>
 <tr><td>Deposit</td><td>The cash taken out for the bank. It says what it should be. When a deposit is expected it must be typed: 0 if none.</td></tr>
+<tr><td>Cards</td><td>The card terminal's total for the day so far, from its batch report (when Store Settings → Cash → <i>Ask for the card terminal's total at Close drawer</i> is on).</td></tr>
 </table>
 <ul>
-<li><b>Shift count</b> counts the drawer and prints the slip, and the drawer carries on with what was counted. Use it in the middle of the day.</li>
+<li><b>Shift count</b> counts the drawer and prints the slip, and the drawer carries on with what was counted. Use it in the middle of the day. It needs the change fund counted, and the card total when the store asks for it; it doesn't ask for a deposit.</li>
 <li><b>Close drawer</b> is the last count of the day.</li>
 <li><b>Over or short:</b> the till and the deposit are compared with what should be there. With the card total typed, the slip also shows the cards over or short, and <b>Cash + cards</b> together. A sale rung as a card but paid in cash shows on both, and cancels out on that last line.</li>
 </ul>
@@ -1536,10 +1536,10 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <ul>
 <li>Store Settings → End of Day report → <i>Reports print on</i>: the register's receipt printer, or an office printer. On the office printer a report prints as full pages.</li>
 <li>An office printer asks each time: <b>One side</b>, <b>Two sides</b> or <b>Cancel</b>. It is for that print only; the printer's own settings don't change. A receipt printer never asks.</li>
-<li>A closed day's <b>End of Day</b> prints that night's PDF, the cover sheet first.</li>
+<li>On the office printer, a closed day's <b>End of Day</b> prints that night's PDF, the cover sheet first.</li>
 </ul>
 <h2>The Exceptions report</h2>
-<p>What to look at twice, by employee: voids, error corrects, discounts, returns, refunds, reopened checks, cancelled sales and No Sales. It also has:</p>
+<p>What to look at twice, by employee: voids, error corrects, discounts, returns, reopened checks, cancelled sales and No Sales. (Refunds are on the Sales report, in Exceptions search, and with the exception tickets.) It also has:</p>
 <ul>
 <li><b>Payments changed to another kind:</b> a payment taken back and paid another way. For example, <i>#1234 · Credit to Cash · reopened</i>, with who, when and how much. Paying the same way again isn't listed.</li>
 <li><b>IDs checked by hand</b> (the date of birth was typed) and <b>IDs refused</b>.</li>
@@ -1581,7 +1581,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <li><b>Exceptions:</b> by employee, every void of something already sent, every discount and comp, payments and discounts taken back, reopened checks, moved or merged checks, and each time the drawer opened with no sale. Then voids and comps by reason, and the biggest ones. The first report to read when the cash is short.
 <br><b>Unusual</b> sections come first: anyone who did one of these far more than everyone else on the shift (3 times or more, and at least 3 times as often as whoever else did it most), with the most anyone else did beside it. There's often a good reason (a new server, a tough table); it's a place to start, not an accusation.
 <br>It also has <i>Cancelled sales</i> (by employee and by reason), <i>No sale: why</i>, and <i>Error corrects (retail, before paying)</i>. Coupons and loyalty rewards count as system discounts (promo), not employee discounts.
-<br>Each exception ticket (the store's copy of each check with a void, an error correct, an employee discount or comp, a payment or discount taken back or a reopen, headed <b>STORE COPY: EXCEPTION</b>, with the date of birth when an ID was scanned; each Cancel Sale and No Sale slip) is a picture in the day's End of Day PDF, in the <b>End of Day archive</b>. Nothing is saved on the desktop. To find one, use <b>Exceptions search</b> (below). Nobody needs to staple a second receipt to the paperwork.</li>
+<br>Each exception ticket (the store's copy of each check with a void, an error correct, an employee discount or comp, a payment or discount taken back, a reopen, a return, a refund, a tax exempt or employee sale, or an ID typed by hand or refused, headed <b>STORE COPY: EXCEPTION</b>, with the date of birth when an ID was scanned; each Cancel Sale and No Sale slip; the drawer's opening and count slips) is a picture in the day's End of Day PDF, in the <b>End of Day archive</b>. Nothing is saved on the desktop. To find one, use <b>Exceptions search</b> (below). Nobody needs to staple a second receipt to the paperwork.</li>
 <li><b>Loss Watch:</b> each person's voids of items already sent, discounts and comps, payments taken back and reopened checks, each per $1,000 they sold, and drawer openings with no sale, per day they worked, against the whole store's. Rates, not counts: someone who works twice as much isn't flagged for it. Anyone at 2.5 times the store's usual or more is marked ⚠, and what they did is listed under: when, which check, what and why. Pick <b>Last Week</b> or <b>This Month</b> to see a pattern rather than a bad night. At the bar it's the place to watch voids, comps and refunds; at the register, cancelled sales and no-sales.</li>
 <li><b>Changes:</b> who changed what, newest first: each setting, employee, payment type or other manager-screen record saved (the field, from what to what; a PIN only as changed), menu prices and names, items added or removed, and pages edited. Kept with each day at End of Day. Price and cost changes made by the ILSA price book show as <i>ILSA sync</i> (chapter 27). The price book cleanup of November 6, 2026 shows as <i>Owner-approved cleanup</i>, area <i>Price book cleanup</i>.</li>
 <li><b>Customers:</b> who comes back. Each customer's visits, spending, average check, last visit and favorite item, best customers first, for any dates.</li>
@@ -1591,14 +1591,14 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 </ul>
 <p class="shot"><img src="shots/m140-changes.jpg" width="560" height="315"></p>
 <p class="caption">The Changes report.</p>
-<p><b>Print</b> prints a report on the receipt printer. <b>CSV</b> (for spreadsheets) and <b>PDF</b> save it to the <code>exports</code> folder.</p>
+<p><b>Print</b> prints a report where <i>Reports print on</i> says (above). <b>CSV</b> (for spreadsheets) and <b>PDF</b> save it to the <code>exports</code> folder.</p>
 
 <h2>Time Clock report (payroll)</h2>
 <p><b>Manager → Reports → Time Clock</b>, next to Labor. It is laid out like the old ILSA <i>Time Clock Report</i>.</p>
 <ol>
 <li>It opens on <b>Last Week</b>: the pay week (Store Settings → <i>Pay week starts on</i>). <b>Day</b> is today; <b>Dates…</b> picks other days on the calendar.</li>
 <li><b>Employee</b>: <i>All employees</i>, or one person.</li>
-<li><b>Print</b> prints it on the receipt paper, over any days. <b>PDF</b> and <b>CSV</b> save it (the PDF is a full page, sideways).</li>
+<li><b>Print</b> prints it where <i>Reports print on</i> says (above), over any days. <b>PDF</b> and <b>CSV</b> save it (the PDF is a full page, sideways).</li>
 </ol>
 <p>What it shows:</p>
 <ul>
@@ -1632,7 +1632,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <ul>
 <li>It lists anything still in the way (open checks, drawers or banks not counted).</li>
 <li>Once everything is settled, <b>Close the Day</b> (touch twice) saves the day's reports, prints the <b>Z REPORT</b>, starts a new day and signs you out.</li>
-<li><b>Who can close:</b> managers. Someone else can be allowed to close without seeing the reports: Manager → Employees → the person → <i>Close the day (End of Day), without the reports</i>. They see no sales figures.</li>
+<li><b>Who can close:</b> managers. Someone else can be allowed to close without seeing the reports: Manager → Employees → the person → <i>Close the day (End of Day), without the reports</i>. The screen shows them no sales figures, but the <b>Z REPORT</b> that prints has the day's sales.</li>
 <li><b>The day's date</b> is the day the store opened, even when it is closed after midnight or the next morning.</li>
 <li>It also shows the last backup and a <b>Back Up Now</b> button.</li>
 <li><b>Paperless summary:</b> closing the day makes one PDF of the day: the cover sheet (chapter 36), then the reports (Sales, Deposit, Drawer, Servers, Tips, Labor, Categories, Gross Profit, Items, Hourly, Expenses and Exceptions; empty ones left out), then a picture of each exception ticket. A payment that was changed says so above its ticket: <i>Paid by Credit $25.00, changed to Cash by Pat, 12:02 PM</i>. The opening and closing drawer slips are there too. To choose the reports and their order: Store Settings → End of Day report → <i>Reports in the End of Day PDF</i> (▲ ▼ to move, ✕ to leave out, <b>+ Add a report</b>). It goes into the <b>End of Day archive</b> (below), not the desktop. The archive is then checked, and the result is said on the screen.</li>
@@ -1979,7 +1979,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <h2>The Retail screen</h2>
 <p>Registers set up for counter sales open straight on the <b>Retail POS Entry</b> screen. It is made for quick cigar, cigarette and convenience checkout: scan or type a UPC or PLU on the keypad in the middle, and the item goes on the sale. To make a register start there, set Manager → Terminals → the register → <i>Start screen</i>.</p>
 <p class="shot"><img src="img/retail-entry.png" width="560" height="350"></p>
-<p class="caption">The Retail POS Entry screen.</p>
+<p class="caption">The Retail POS Entry screen in November; some keys have moved since, and × and the number display are new.</p>
 <!-- SHOT: the Retail POS Entry screen with a sale on it (page retail-entry) -->
 <div class="tip"><b>Retail and Hospitality:</b> <b>🍽️ Hospitality Mode</b> goes to the restaurant and bar screens with one touch. <b>🏷️ Retail Mode</b> comes back: it is on the order screen (above the check), Tables, Open checks and Find a Check.</div>
 <table border="1" cellpadding="5" cellspacing="0" width="100%">
@@ -2028,12 +2028,12 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <li><b>‹ Back</b> goes back to the sale.</li>
 </ul>
 <p class="shot"><img src="img/cashier-duty.png" width="560" height="350"></p>
-<p class="caption">Cashier Duty.</p>
+<p class="caption">Cashier Duty, before QUICK LABEL, LOG DELIVERY, SEPARATE DEPOSITS and CONTEST ENTRY were added.</p>
 <h3>Log Delivery</h3>
 <ol>
 <li>Touch the <b>vendor</b> (or type the name), then type the <b>invoice #</b> and its total.</li>
 <li>Choose <b>Not paid now</b>, <b>Paid cash from drawer</b> or <b>Paid by check</b>.</li>
-<li><b>Save delivery</b>. It is listed on tonight's cover sheet.</li>
+<li><b>Save delivery</b> (or <b>Pay out and save</b>, when it is paid from the drawer). It is listed on tonight's cover sheet.</li>
 </ol>
 <ul>
 <li><b>Paid cash from drawer</b> takes the money out of this drawer for you, so don't do a Pay Out too. It needs a manager unless the store turned that off (chapter 10).</li>
@@ -2049,7 +2049,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <li>The receipts are on the right: <b>Today</b>, <b>Week</b>, <b>Month</b>, <b>Year</b> or <b>All</b>, or <b>Since…</b> to pick a day on the calendar, with <b>‹ Newer</b> / <b>Older ›</b> and up and down.</li>
 <li>Touch one: the receipt shows on the left as it printed.</li>
 <li><b>Reprint…</b> asks which copy: customer copy, gift receipt, or with the date of birth (chapter 5). Look Up Checks stays open after a reprint. <b>Cancel</b> goes back where you came from: the Retail screen, or Cashier Duty.</li>
-<li><b>Reopen This Check</b> (managers; checks closed today): opens it again and goes to Pay, to fix how it was paid, for example. Take the wrong payment back, take the right one, and close it. It is on the Exceptions report, with what it was changed to.</li>
+<li><b>Paid the wrong way?</b> Open the check in <b>Find a Check</b> instead (Manager → Find a Check…, or scan the receipt's barcode). For a check closed today, a manager who is signed in sees <b>Reopen This Check</b>: it opens it again and goes to Pay. Take the wrong payment back, take the right one, and close it. It is on the Exceptions report, with what it was changed to.</li>
 <li><b>ILSA history</b> opens the old ILSA receipts (chapter 28, ILSA sales history).</li>
 </ul>
 <p class="shot"><img src="img/receipt-lookup.png" width="560" height="350"></p>
@@ -2365,7 +2365,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <tr><td>Count the drawer in the middle of the day</td><td>DRAWER → Count Drawer → Shift count</td></tr>
 <tr><td>Close the drawer and the day</td><td>DRAWER → Count Drawer → Close drawer → Close the Day (chapter 36)</td></tr>
 <tr><td>Two or more of the same item</td><td>Retail → the number → × → scan it</td></tr>
-<tr><td>Fix how a sale was paid (today)</td><td>Look Up Checks → the receipt → Reopen This Check (manager)</td></tr>
+<tr><td>Fix how a sale was paid (today)</td><td>Manager → Find a Check… (or scan the receipt's barcode) → the check → Reopen This Check (a manager signed in)</td></tr>
 <tr><td>A delivery came in</td><td>CASHIER DUTY → LOG DELIVERY; to count the items in, Inventory → Receive retail…</td></tr>
 <tr><td>A house payment or promo check</td><td>CASHIER DUTY → SEPARATE DEPOSITS</td></tr>
 <tr><td>A manufacturer's coupon</td><td>Scan it on the Retail or Pay screen</td></tr>
@@ -3316,8 +3316,7 @@ work the same at the register: the item rings at its regular price and the savin
 it, on the screen, on the customer's screen and on the receipt:</p>
 <pre>SONOMA FF BOX                $11.48
   SONOMA SAVINGS!            -$0.41</pre>
-<p>They are set up on <b>Menu Builder → Mass Updates → Buydowns / Promotions</b> (the blue button at the right of the
-<i>Range on</i> row). Managers can look; saving one is an admin's, or needs an admin's PIN (chapter 11).</p>
+<p>They are set up on <b>Menu Builder → Mass Updates → Buydowns / Promotions</b> (on the row of buttons under the range). Managers can look; saving one is an admin's, or needs an admin's PIN (chapter 11).</p>
 <!-- SHOT: Mass Updates > Buydowns / Promotions: the list with ID, Type, Name, $ Amount, Style, Qty, Start, End, Now (Running now in green), and Edit, Copy to New Buydown/Promo, Delete, Print, Sold report under it (page mass-updates) -->
 
 <h2>The list</h2>
@@ -3517,7 +3516,7 @@ ViewTouch asks first: <i>Off by $x from the invoice's total. Receive anyway?</i>
 <b>Receive anyway</b>.</li>
 </ol>
 <ul>
-<li><b>With a keyboard:</b> after a scan, <b>Tab</b> (or Enter) goes to the quantity, then the price, then the next item, and back to the scan box at the end.</li>
+<li><b>With a keyboard:</b> after a scan, <b>Tab</b> (or Enter) goes to the quantity, the vendor's item # if there is none yet, the price, then the next item, and back to the scan box at the end.</li>
 <li><b>The price is filled in</b> with this vendor's last price for the item, or its system cost. Type over it when the invoice differs.</li>
 <li><b>Received: 48 units on 9 items</b> under the totals: check it against the invoice's own count.</li>
 <li><b>A slip</b> prints when an invoice is received or changed, if Store Settings → Inventory → <i>Receive retail: print a slip when an invoice is received</i> says where: the vendor, who received it, the units, the total and whether it ties out.</li>
@@ -3701,10 +3700,10 @@ to be sure.</div>
 <li>Get the <b>batch report</b> from the card terminal.</li>
 <li>CASHIER DUTY → <b>DRAWER</b> → <b>Count Drawer</b>. Touch <b>Open Drawer</b>.</li>
 <li>Take out the cash for the bank. Count what <b>stays</b>: the till, then the change fund.</li>
-<li>Type the <b>card terminal's total</b> from its batch report.</li>
 <li>Type the <b>deposit</b> you took out. It says what it should be.</li>
+<li>Type the <b>card terminal's total</b> from its batch report.</li>
 <li>Touch <b>Close drawer</b>. The count slip prints, then <b>Left for next shift</b>, in large type. Keep that one with the drawer for the morning.</li>
-<li><b>Drawer counted. Close the day now?</b> Touch <b>Close the Day</b> twice. (<b>Not yet</b> leaves it for later.) The <b>Z REPORT</b> prints, the cover sheet prints if the store set it to, and you are signed out.</li>
+<li><b>Drawer counted. Close the day now?</b> Touch <b>Close the Day</b>: the End of Day page opens. Touch <b>Close the Day</b> there, then again when it says <i>Tap again to close the day</i>. (<b>Not yet</b> leaves it for later.) The <b>Z REPORT</b> prints, the cover sheet prints if the store set it to, and you are signed out.</li>
 </ol>
 <div class="warn">Type the card terminal's real total, not the total ViewTouch shows. That is how a sale rung the wrong way gets found.</div>
 
@@ -3713,11 +3712,11 @@ to be sure.</div>
 <table border="1" cellpadding="5" cellspacing="0" width="100%">
 <tr><th>On the sheet</th><th>Where it comes from</th></tr>
 <tr><td>Date, weather</td><td>The day the store opened, and the weather from the Opening checklist.</td></tr>
-<tr><td>Deliveries</td><td>Log Delivery, and the invoices received in Receive retail.</td></tr>
+<tr><td>Deliveries</td><td>Log Delivery, the invoices received in Receive retail, and any other pay out from the drawer.</td></tr>
 <tr><td>Tax-exempt sales, Sales on account</td><td>Today's sales to tax exempt customers, and to house accounts.</td></tr>
 <tr><td>Customers</td><td>How many sales.</td></tr>
 <tr><td>Credit Cards</td><td>What the card terminal really ran: the total typed at the last count. With no total typed, or a card rung after that count, it is what was rung in ViewTouch.</td></tr>
-<tr><td>Cash Deposit</td><td>The deposit as counted.</td></tr>
+<tr><td>Cash Deposit</td><td>What was counted (the till left plus the deposit), less the till the day started with. It is the deposit you typed when the same till is left each night.</td></tr>
 <tr><td>Coupons (mfr), BH Coupons</td><td>Manufacturers' coupons, and the store's own.</td></tr>
 <tr><td>GCards Redeemed, GCards Sold</td><td>Gift cards spent and sold.</td></tr>
 <tr><td>Over/Short</td><td>The cash alone.</td></tr>
@@ -3736,7 +3735,7 @@ to be sure.</div>
 <h2>System Discounts: buy more, pay less</h2>
 <p>For example, cigars at $1.00 off each when you buy 5, $1.50 off each at 10.</p>
 <ol>
-<li><b>System Discounts</b> → <b>New</b>. Type the <b>Discount Name</b>, up to 30 letters.</li>
+<li><b>System Discounts</b> → <b>Add</b>. Type the <b>Discount Name</b>, up to 30 letters.</li>
 <li><b>Discount Type:</b> <i>$ Off of Each Item</i> or <i>% Off of Each Item</i>. It is the same for every level.</li>
 <li><b>Counts:</b> <i>Any mix of these items</i>, or <i>Same item only</i>.</li>
 <li><b>Start Date</b> and <b>End Date</b>.</li>
@@ -3748,6 +3747,7 @@ to be sure.</div>
 <li>At the register it works by itself and prints under its item. It is right as items are added or taken off.</li>
 <li><b>Never counted:</b> items marked No discounts (cigarettes), returns, gift cards and items sold by weight.</li>
 <li>An item in two of them gets the one worth more.</li>
+<li>A sale with one of these on it can't take a subtotal discount as well (chapter 19).</li>
 <li><b>Copy to New…</b> starts next season's from this one, with its items. <b>Import from ILSA…</b> brings in ILSA's running ones (chapter 31, <code>vt-ilsa-sysdisc</code>). They don't come with the price book sync.</li>
 </ul>
 
@@ -3760,6 +3760,7 @@ to be sure.</div>
 <li><b>Sampler Kits</b> → <b>Make a kit…</b> and choose that item.</li>
 <li>Add what is in it, and <b>How many</b> of each. <b>Price alone</b> shows beside the kit price, so you can see what the customer saves.</li>
 <li><b>Print contents on the receipt</b> if you like.</li>
+<li><b>Apply</b>. The kit's cost becomes the cost of what is in it, when every item has one. <b>Abort</b> drops the changes.</li>
 </ol>
 <p>Selling the kit takes its contents off hand. <b>Not a kit…</b> makes it a plain item again; its sales stay.</p>
 

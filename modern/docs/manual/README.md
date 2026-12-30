@@ -6,7 +6,9 @@
 # 1. Every picture the manual uses (a demo-filled store), into shots/ (from modern/, with a Qt build in build/)
 bash tools/manual_shots.sh build
 # 2. The PDF
-cd docs/manual && soffice --headless --convert-to "pdf:writer_web_pdf_Export" manual.html
+#    (the pictures go inside the page first: LibreOffice leaves linked ones out without saying so)
+cd docs/manual && mkdir -p made && python3 ../../tools/manual_embed.py manual.html made/manual.html
+soffice --headless --convert-to "pdf:writer_web_pdf_Export" made/manual.html
 ```
 
 `tools/manual_shots.sh` runs the `[manual]` tests (m01-m84, already under the manual's names; OpenGL, under
@@ -42,4 +44,4 @@ Steps:
 3. Pictures of THIS store (not the demo restaurant): on the store's Pi run `vt-manual-shots` (a scrubbed copy of the
    store, every page, to Google Drive "POS project tmp/manual-shots/<date>/"); fit them in place of the SHOT marks.
 4. Cover: Ver. YYMMDD and "Effective with paigeent1 ver 0.9.NNN"; update "Last rebuilt" above.
-5. PDF: `soffice --headless --convert-to "pdf:writer_web_pdf_Export" manual.html`, check it, save it as the edition.
+5. PDF: step 2 above, or the "Modern manual" workflow (its artifact `ViewTouch-manual`); look at its pages, save it as the edition.
