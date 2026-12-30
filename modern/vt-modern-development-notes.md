@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-30 12:24 ET — Bob (Claude) — The user manual's pages are numbered, on US Letter
+- **What:** tools/manual_pdf.py prints the page's number and the edition at the foot of every page but the cover, the same numbers the contents gives. The pages are US Letter (they came out A4: LibreOffice doesn't know the page size 'letter', so it is given in inches). The small headings use the manual's typeface. It stops if a page has no number or isn't Letter. The Modern manual workflow installs python3-reportlab. Server: no change. Tablet app: no change.
+- **Why:** Owner 2026-12-30: did you number the pages?
+- **Files:** (none)
+
 ### 2026-12-30 11:28 ET — Bob (Claude) — The user manual's PDF has links
 - **What:** tools/manual_pdf.py makes the PDF (it replaces manual_embed.py): the contents is clickable and has page numbers; every 'chapter 12' in the text is a link; each chapter starts with a way back to the contents and links to its sections; the side panel lists the chapters with their sections and is open when the PDF is. It stops on a link to nowhere, a missing picture, or a chapter not in the contents. The Modern manual workflow uses it, and also gives the PDF by itself (ViewTouch-manual-pdf). Server: no change. Tablet app: no change.
 - **Why:** Owner 2026-12-30: no clickable links to jump straight to chapters.
