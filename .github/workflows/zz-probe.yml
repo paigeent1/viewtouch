@@ -1,0 +1,26 @@
+name: zz probe
+on: {push: {branches: ['helper/probe-*']}}
+permissions: {contents: read}
+jobs:
+  p:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    env: {LANG: C.UTF-8}
+    steps:
+      - run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates git python3 fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji libreoffice-writer-nogui fonts-liberation2 poppler-utils python3-pypdf python3-reportlab imagemagick >/dev/null
+      - uses: actions/checkout@v4
+      - working-directory: modern/docs/manual
+        run: |
+          mkdir -p shots; grep -o 'src="shots/[^"]*"' manual.html | sed 's/src="//;s/"//' | sort -u | while read -r f; do [ -f "$f" ] || convert -size 520x292 xc:gray80 "$f"; done
+          sed 's/^    sys.exit("The pages aren.t US Letter.")/    print("NOT LETTER")/' ../../tools/manual_pdf.py > /tmp/loose.py
+          python3 /tmp/loose.py manual.html /tmp/out.pdf || true
+          sizes() { echo "SIZES $1"; pdfinfo -f 1 -l 999 $2 | grep "size:" | awk '{print $4,$5,$6}' | sort | uniq -c; }
+          sizes A /tmp/out.pdf
+          sed 's/^  @page.*$//' manual.html > /tmp/n.html; mkdir -p /tmp/o
+          t() { soffice -env:UserInstallation=file:///tmp/$1 --headless --convert-to pdf:writer_web_pdf_Export --outdir /tmp/o $2 >/dev/null 2>&1; sizes $1 /tmp/o/$(basename $2 .html).pdf; }
+          t B /tmp/n.html
+          PAPERSIZE=letter LC_ALL=en_US.UTF-8 t C /tmp/n.html
+          sed 's/size: letter;/size: 8.5in 11in;/' manual.html > /tmp/i.html; t D /tmp/i.html
+          python3 ../../tools/_chk.py || true

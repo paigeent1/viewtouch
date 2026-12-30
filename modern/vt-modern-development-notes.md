@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-30 13:16 ET — Bob (Claude) — Temporary: a quick test of the manual's PDF step
+- **What:** A throwaway branch (helper/probe-letter), not for main: runs only the PDF step on the build server's LibreOffice to see the page size it gives. Server: no change. Tablet app: no change.
+- **Why:** The manual came out in the wrong page size there and Letter here.
+- **Files:** (none)
+
 ### 2026-12-30 12:24 ET — Bob (Claude) — The user manual's pages are numbered, on US Letter
 - **What:** tools/manual_pdf.py prints the page's number and the edition at the foot of every page but the cover, the same numbers the contents gives. The pages are US Letter (they came out A4: LibreOffice ignores the page's own size). The small headings use the manual's typeface. It stops if a page has no number or isn't Letter. The Modern manual workflow installs python3-reportlab. Server: no change. Tablet app: no change.
 - **Why:** Owner 2026-12-30: did you number the pages?
