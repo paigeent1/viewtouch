@@ -3153,7 +3153,7 @@ If any checks are still open, it lists them. Close or cancel them in ViewTouch f
 <li><code>--from 2026-10-01 --to 2026-10-28</code>: only those days.</li>
 <li><code>--prefix BHNM</code>: a New Milford copy (Danbury, BHDAN, is the default). It refuses a copy that belongs to another store.</li>
 <li><code>--replace</code>: bring in again days that are already in.</li>
-<li><code>--fix-refund-tax</code>: history brought in before December 31, 2026 counted the tax on returns the wrong way (added, not taken off). This puts it right from the ILSA copies in <i>~/ilsa-export</i>. Add <code>--dry-run</code> to look first. It makes a backup, and running it again changes nothing.</li>
+<li><code>--fix-tax-and-change</code>: puts right two things in history brought in before December 31, 2026. The tax on returns was added, not taken off. A sale paid two ways had its change counted on each payment, so cash was too low. It uses the ILSA copies in <i>~/ilsa-export</i>. Add <code>--dry-run</code> to look first. It makes a backup, and running it again changes nothing.</li>
 <li><code>--recheck</code>: check the history again against ILSA's Z, with no copy needed. <code>--store BHDAN,BHNM</code> picks the stores.</li>
 </ul>
 <p>Days that don't agree are printed and saved in <code>~/ilsa-history</code>. They show in Reports → ILSA History → ILSA Differences.</p>

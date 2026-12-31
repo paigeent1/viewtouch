@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-31 12:55 ET — Bob (Claude) — ILSA history: a split sale's change counts once
+- **What:** ILSA writes a sale's change on every one of its tenders; the import took it off cash each time. change_once() keeps it on one (the cash, else the last) when that makes the tenders come to the sale's total. The repair command is now --fix-tax-and-change (was --fix-refund-tax): both corrections for every copy already in, then the recheck. Self-test. Server: no change. Tablet app: no change.
+- **Why:** The owner's tie-out 2026-12-31: cash was short of ILSA's Z report by exactly the change on seven split sales.
+- **Files:** (none)
+- **Next person must know:** After it's run, 'change on card / gift card / check tenders' should nearly vanish from the recheck's explained differences.
+
 ### 2026-12-31 12:54 ET — Bob (Claude) — ILSA history: refunded tax is taken off, not added
 - **What:** vt-ilsa-history: ILSA writes TAXn_REFUND_AMT as a minus; the import took a minus away, so each refund's tax was added (receipts and the Z's own tax alike, so the self-check agreed with itself). net_tax() uses its size. --fix-refund-tax [--dry-run] puts right every copy already in from its export, then rechecks. Self-test. Server: no change. Tablet app: no change.
 - **Why:** The owner's tie-out 2026-12-31 against ILSA's own Date Range Z Report: tax was over by exactly twice the refunded tax.

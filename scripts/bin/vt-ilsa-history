@@ -28,9 +28,11 @@ day by day against ILSA's own Z reports.
   vt-ilsa-history --recheck --store BHDAN,BHNM                    the self-check of those stores' days
   vt-ilsa-history EXPORT --explain-receipts                       read only: what in the export equals the part of a
                                                                   receipt's total its lines + tax don't explain
-  vt-ilsa-history --fix-refund-tax [--dry-run]                    the tax of receipts with a refund, put right in every
-                                                                  copy already in (from its export in ~/ilsa-export),
-                                                                  then the self-check again
+  vt-ilsa-history --fix-tax-and-change [--dry-run]                put right what imports before 2026-12-31 got wrong:
+                                                                  tax on returns was added, not taken off (from each
+                                                                  copy's export in ~/ilsa-export), and a sale paid
+                                                                  two ways had its change counted on each payment
+                                                                  (cash too low); then the self-check again
   vt-ilsa-history --self-test                                     check the importer on made-up data
 
 What it does
@@ -436,7 +438,7 @@ STAGE = [
 
 def net_tax(r):
     """A row's tax: collected less refunded. ILSA writes the refunded tax as a minus (its report: "Tax Refunded
-    ($37.22)"); taking a minus away added it instead, until 2026-12-31 (--fix-refund-tax puts right what's in)."""
+    ($37.22)"); taking a minus away added it instead, until 2026-12-31 (--fix-tax-and-change puts right what's in)."""
     return sum(cents(r(f"TAX{i}_AMT")) - abs(cents(r(f"TAX{i}_REFUND_AMT"))) for i in range(1, 9))
 
 
@@ -943,6 +945,24 @@ def check_day(db, day, store):
     return var
 
 
+def change_once(db, day=None):
+    """A sale paid two ways: ILSA writes the sale's change on every one of its tenders. Kept on one (the cash,
+    else the last), when that makes the tenders come to the sale's total. All days, or one. -> receipts."""
+    n = 0
+    where, args = ("r.day = ? AND ", (day,)) if day else ("", ())
+    for rid, total in db.execute(f"""SELECT r.id, r.total_cents FROM legacy_receipts r JOIN legacy_tenders t ON t.receipt_id = r.id
+                                     WHERE {where}t.change_cents <> 0 GROUP BY r.id
+                                     HAVING COUNT(*) > 1 AND MIN(t.change_cents) = MAX(t.change_cents)""", args).fetchall():
+        rows_ = db.execute("SELECT id, type, amount_cents, change_cents FROM legacy_tenders WHERE receipt_id = ? ORDER BY seq", (rid,)).fetchall()
+        with_change = [t for t in rows_ if t[3]]
+        if abs(sum(t[2] for t in rows_) - with_change[0][3] - total) > 1:
+            continue
+        keep = next((t for t in with_change if t[1] == 1), with_change[-1])
+        db.executemany("UPDATE legacy_tenders SET change_cents = 0 WHERE id = ?", [(t[0],) for t in with_change if t is not keep])
+        n += 1
+    return n
+
+
 def import_day(db, source_id, store, day, partial, replace_old, now):
     """One business day, in one transaction. Returns (receipts, variances)."""
     db.execute("BEGIN")
@@ -979,6 +999,7 @@ def import_day(db, source_id, store, day, partial, replace_old, now):
                       FROM legacy_receipts r CROSS JOIN legacy_z lz ON lz.id = r.z_id
                       CROSS JOIN st ON st.reg = r.reg_num AND st.num = r.receipt_num AND (st.z < 0 OR st.z = lz.z_counter)
                       WHERE r.day = ? AND r.source_id = ? ORDER BY r.id, st.seq""", (day, source_id))
+        change_once(db, day)
         db.execute("""INSERT OR REPLACE INTO legacy_z_values (z_id, name, cents)
                       SELECT lz.id, sv.name, sv.cents FROM legacy_z lz CROSS JOIN sv ON sv.reg = lz.reg_num AND sv.z = lz.z_counter
                       WHERE lz.day = ? AND lz.source_id = ?""", (day, source_id))
@@ -1610,15 +1631,15 @@ RECHECK_CANDIDATES = {
 }
 
 
-def fix_refund_tax(db_path, dry, out_dir, quiet=False, exports=EXPORT):
+def fix_tax_and_change(db_path, dry, out_dir, quiet=False, exports=EXPORT):
     """Receipts and ILSA Z's imported before 2026-12-31 have their refunded tax added instead of taken off (see
-    net_tax): put right from each copy's export, in one go. Safe to run again. -> (receipts, Z's, copies missing)."""
+    net_tax): put right from each copy's export, in one go. Safe to run again. -> (receipts, Z's, split sales, copies missing)."""
     say = (lambda *a: None) if quiet else print
     if not os.path.exists(db_path):
         sys.exit(f"No history file at {db_path}: import first.")
     if not dry:
         os.makedirs(os.path.join(out_dir, "backups"), exist_ok=True)
-        backup = os.path.join(out_dir, "backups", f"ilsa-history-before-refund-tax-{time.strftime('%Y-%m-%d_%H%M%S')}.db")
+        backup = os.path.join(out_dir, "backups", f"ilsa-history-before-tax-and-change-{time.strftime('%Y-%m-%d_%H%M%S')}.db")
         src, dst = sqlite3.connect(db_path), sqlite3.connect(backup)
         src.backup(dst); dst.close(); src.close()
         say(f"Backup: {backup}")
@@ -1653,14 +1674,16 @@ def fix_refund_tax(db_path, dry, out_dir, quiet=False, exports=EXPORT):
             after = db.execute("SELECT COALESCE(SUM(tax_cents), 0) FROM legacy_receipts WHERE source_id = ? AND mode = 0", (sid,)).fetchone()[0]
             say(f"  {store} {name}: {n:,} receipt(s), {m:,} Z(s) put right; its tax {money(before)} -> {money(after)}")
             receipts += n; zs += m
+        split = change_once(db)
+        say(f"  every copy: {split:,} sale(s) paid two ways had their change counted twice; counted once now")
         db.execute("ROLLBACK" if dry else "COMMIT")
     except BaseException:
         db.execute("ROLLBACK")
         raise
     finally:
         db.close()
-    say(("DRY RUN (nothing kept): " if dry else "") + f"{receipts:,} receipt(s) and {zs:,} Z(s) put right.")
-    return receipts, zs, missing
+    say(("DRY RUN (nothing kept): " if dry else "") + f"{receipts:,} receipt(s)' tax, {zs:,} Z(s)' tax and {split:,} sale(s)' change put right.")
+    return receipts, zs, split, missing
 
 
 def recheck(db_path, day_from, day_to, dry, out_dir, quiet=False, store=None):
@@ -2112,17 +2135,21 @@ def self_test(write_fixture=False):
         check("--fill-dob fills receipts already imported", filled == 1 and q("SELECT dob FROM legacy_receipts WHERE receipt_num = 8001") == ("1976-07-04",))
         check("a receipt discount explains its total (no difference)",
               q("SELECT COUNT(*) FROM legacy_variances WHERE what LIKE 'Receipts%'") == (0,))
-        # An import before 2026-12-31 added the refunded tax; --fix-refund-tax puts it right, once.
+        # An import before 2026-12-31 added the refunded tax; --fix-tax-and-change puts it right, once.
         was = q("SELECT SUM(tax_cents) FROM legacy_receipts")
         db.execute("UPDATE legacy_receipts SET tax_cents = 63 WHERE receipt_num = 9004")
         db.execute("UPDATE legacy_z_values SET cents = 221 WHERE name = 'ilsa:tax' AND z_id = (SELECT id FROM legacy_z WHERE z_counter = 502)")
+        rid = q("SELECT id FROM legacy_receipts WHERE receipt_num = 9003")[0]
+        paid = db.execute("SELECT type, amount_cents, change_cents FROM legacy_tenders WHERE receipt_id = ? ORDER BY seq", (rid,)).fetchall()
+        db.execute("UPDATE legacy_tenders SET change_cents = 342 WHERE receipt_id = ?", (rid,))
         db.commit(); db.close()
-        dry_fix = fix_refund_tax(dbp, True, out, quiet=True, exports=tmp)
-        first_fix, again = fix_refund_tax(dbp, False, out, quiet=True, exports=tmp), fix_refund_tax(dbp, False, out, quiet=True, exports=tmp)
+        dry_fix = fix_tax_and_change(dbp, True, out, quiet=True, exports=tmp)
+        first_fix, again = fix_tax_and_change(dbp, False, out, quiet=True, exports=tmp), fix_tax_and_change(dbp, False, out, quiet=True, exports=tmp)
         db = sqlite3.connect(dbp)
         q = lambda s, *a: db.execute(s, a).fetchone()
-        check("--fix-refund-tax: a refund's tax is taken off, its Z's too; run again changes nothing",
-              dry_fix[:2] == (1, 1) and first_fix[:2] == (1, 1) and again[:2] == (0, 0)
+        check("--fix-tax-and-change: a refund's tax is taken off, its Z's too; a split sale's change counts once; run again changes nothing",
+              dry_fix[:3] == (1, 1, 1) and first_fix[:3] == (1, 1, 1) and again[:3] == (0, 0, 0)
+              and db.execute("SELECT type, amount_cents, change_cents FROM legacy_tenders WHERE receipt_id = ? ORDER BY seq", (rid,)).fetchall() == paid
               and q("SELECT tax_cents FROM legacy_receipts WHERE receipt_num = 9004") == (-63,)
               and q("SELECT cents FROM legacy_z_values WHERE name = 'ilsa:tax' AND z_id = (SELECT id FROM legacy_z WHERE z_counter = 502)") == (95,)
               and q("SELECT SUM(tax_cents) FROM legacy_receipts") == was)
@@ -2226,10 +2253,10 @@ def main(argv):
         close_db(db)
         if "--recheck" not in opts:
             return 0
-    if "--fix-refund-tax" in opts:
+    if "--fix-tax-and-change" in opts:
         dbp, out = os.path.expanduser(opts.get("--db", DEFAULT_DB)), os.path.expanduser(opts.get("--out", OUT_DIR))
-        fixed = fix_refund_tax(dbp, bool(opts.get("--dry-run")), out)
-        if opts.get("--dry-run") or not (fixed[0] or fixed[1]):
+        fixed = fix_tax_and_change(dbp, bool(opts.get("--dry-run")), out)
+        if opts.get("--dry-run") or not any(fixed[:3]):
             return 0
         opts["--recheck"] = True
     if "--recheck" in opts:
