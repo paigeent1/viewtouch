@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-31 13:08 ET — Bob (Claude) — ILSA history: the discounts older imports missed
+- **What:** --fix-history (was --fix-tax-and-change) also gives each line its percent and subtotal discount from the export: the import has read PDetail's ..._DISCT columns only since 2026-11-09, and days brought in before that kept only system discounts, so sales by department were too high by the rest. A line's seq is its row in PDetail; the amount must match too. Self-test; manual chapter 31. Server: no change. Tablet app: no change.
+- **Why:** The owner's 2026 tie-out: quantities, tax, cash, cards all tied; net sales was over by exactly the discounts missing on days before 10/29.
+- **Files:** (none)
+- **Next person must know:** Run vt-ilsa-history --fix-history at BHDAN, then the 2026 tie-out again: all should be OK. HCA keeps no ILSA history.
+
 ### 2026-12-31 12:55 ET — Bob (Claude) — ILSA history: a split sale's change counts once
 - **What:** ILSA writes a sale's change on every one of its tenders; the import took it off cash each time. change_once() keeps it on one (the cash, else the last) when that makes the tenders come to the sale's total. The repair command is now --fix-tax-and-change (was --fix-refund-tax): both corrections for every copy already in, then the recheck. Self-test. Server: no change. Tablet app: no change.
 - **Why:** The owner's tie-out 2026-12-31: cash was short of ILSA's Z report by exactly the change on seven split sales.
