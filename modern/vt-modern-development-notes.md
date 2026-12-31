@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-31 11:52 ET — Bob (Claude) — Wipe: ILSA's last Z is the last one that was run
+- **What:** vt-wipe-transactions --next-z ilsa takes the last Z with a time (run) in the ILSA history. When a later one was still open as ILSA's database was copied (receipts, no time) it stops and says to run ILSA's Z, copy and import again, or to give --next-z N. Test; manual chapter 31; GO_LIVE. Server: no change. Tablet app: no change.
+- **Why:** BHDAN's history ends with a Z that was still open when the copy was made: it was counted as the last one, which is off by one if a sale follows the final Z.
+- **Files:** (none)
+
 ### 2026-12-31 11:07 ET — Bob (Claude) — Z numbers: every closed day is a numbered Z
 - **What:** The day's number is its Z number (BusinessDay::id: one more each End of Day, saved with the day, never reset or used twice). It shows as Z #N instead of day N: the Z slip (Z REPORT #N), the cover sheet, the End of Day PDF's heading and file name (2026-12-31 Z59.pdf), Reports' past days, the End of Day archive, the End of Day screen and its notice. No setting changes it. vt-wipe-transactions keeps the sequence: --next-z N, or ilsa (from the ILSA history's last Z for the store; the default with --next-check ilsa); without it the numbers go on from the beta's; a used number is refused. It writes meta next_day_id, read at every start. Tests; manual chapters 10 and 31; GO_LIVE. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-31: a Z report counter instead of 'Day x'; auditors look for the Z report.

@@ -334,11 +334,20 @@ TEST_CASE("Cutover: vt-wipe-transactions wipes the beta, keeps the store, checks
         REQUIRE(q.exec(u"CREATE TABLE legacy_z (source_id INTEGER, z_counter INTEGER, day TEXT, z_at TEXT)"_s));
         REQUIRE(q.exec(u"INSERT INTO legacy_days VALUES ('BHDAN', '2026-12-30', 1), ('BHDAN', '2026-12-31', 1), ('BHNM', '2026-12-31', 2)"_s));
         REQUIRE(q.exec(u"INSERT INTO legacy_receipts VALUES (1, 836100, '', '2026-12-31')"_s));
-        REQUIRE(q.exec(u"INSERT INTO legacy_z VALUES (1, 4640, '2026-12-30', ''), (1, 4641, '2026-12-31', ''), (2, 9000, '2026-12-31', '')"_s));
+        REQUIRE(q.exec(u"INSERT INTO legacy_z VALUES (1, 4640, '2026-12-30', '2026-12-30 19:02:47'), "
+                       "(1, 4641, '2026-12-31', ''), (2, 9000, '2026-12-31', '2026-12-31 19:00:00')"_s));
     });
     const QStringList ilsa{u"--data-dir"_s, third, u"--backup-root"_s, dir.filePath(u"backups3"_s), u"--no-stop"_s,
                            u"--no-start"_s, u"--yes"_s, u"--next-check"_s, u"ilsa"_s};
     CHECK(wipeTool(ilsa + QStringList{u"--next-z"_s, u"3"_s}).code != 0);   // used in the beta
+    // ILSA's last Z was still open when its copy was made (no time): it refuses, until a copy with it run.
+    const Run stillOpen = wipeTool(ilsa);
+    INFO(stillOpen.out.toStdString());
+    CHECK(stillOpen.code != 0);
+    CHECK(stillOpen.out.contains(u"#4641 was still open"_s));
+    withDb(third + u"/ilsa-history.db"_s, [](QSqlQuery &q) {
+        REQUIRE(q.exec(u"UPDATE legacy_z SET z_at = '2026-12-31 18:30:00' WHERE z_counter = 4641"_s));
+    });
     const Run on = wipeTool(ilsa);
     INFO(on.out.toStdString());
     REQUIRE(on.code == 0);

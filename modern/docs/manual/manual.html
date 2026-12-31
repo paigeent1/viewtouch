@@ -3045,7 +3045,7 @@ If any checks are still open, it lists them. Close or cancel them in ViewTouch f
 <table border="1" cellpadding="5" cellspacing="0" width="100%">
 <tr><th>Add</th><th>To</th></tr>
 <tr><td><code>--next-check <i>N</i></code></td><td>Start new checks at <i>N</i> instead of 100001. <code>--next-check ilsa</code> goes on from ILSA's last receipt: bring in the ILSA history first.</td></tr>
-<tr><td><code>--next-z <i>N</i></code></td><td>The next Z report is number <i>N</i>. <code>--next-z ilsa</code> goes on from ILSA's last Z; <code>--next-check ilsa</code> does that by itself. Without either, the Z numbers go on from the ones already used.</td></tr>
+<tr><td><code>--next-z <i>N</i></code></td><td>The next Z report is number <i>N</i>. <code>--next-z ilsa</code> goes on from ILSA's last Z that was run (it stops if a later one is still open: run ILSA's Z before copying its database); <code>--next-check ilsa</code> does that by itself. Without either, the Z numbers go on from the ones already used.</td></tr>
 <tr><td><code>--force</code></td><td>Go on even with open checks (they are wiped too).</td></tr>
 <tr><td><code>--keep-gift-balances no</code></td><td>Put gift cards back as they were before the test. Without it, every card keeps the balance it has now.</td></tr>
 <tr><td><code>--remove-gift-cards</code></td><td>Remove every gift card (they are listed in the backup). <b>Hat City only</b>, which started as a copy of Danbury and has no gift cards of its own.</td></tr>

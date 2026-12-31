@@ -335,17 +335,22 @@ def last_ilsa_receipt(data_dir, store):
 
 
 def last_ilsa_z(data_dir, store):
-    """(number, when) of this store's last Z in the ILSA history, the last by date; None when it has none."""
+    """((number, when) of this store's last Z that was run, the number of a later one still open): None for
+    either when there is none. A Z still open when ILSA's copy was made has receipts but no time."""
     path = os.path.join(data_dir, "ilsa-history.db")
     if not os.path.exists(path):
-        return None
+        return None, None
     h = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=10)
+    zs = "FROM legacy_z z JOIN legacy_days d ON d.source_id = z.source_id AND d.day = z.day WHERE d.store = ? "
     try:
-        return h.execute("SELECT z.z_counter, COALESCE(NULLIF(z.z_at, ''), z.day) FROM legacy_z z JOIN legacy_days d "
-                         "ON d.source_id = z.source_id AND d.day = z.day WHERE d.store = ? "
-                         "ORDER BY z.day DESC, z.z_counter DESC LIMIT 1", (store,)).fetchone()
+        run = h.execute(f"SELECT z.z_counter, z.z_at {zs} AND COALESCE(z.z_at, '') <> '' "
+                        "ORDER BY z.z_at DESC, z.z_counter DESC LIMIT 1", (store,)).fetchone()
+        still = h.execute(f"SELECT z.z_counter {zs} AND COALESCE(z.z_at, '') = '' AND z.day >= ? AND z.z_counter > ? "
+                          "ORDER BY z.day DESC, z.z_counter DESC LIMIT 1",
+                          (store, run[1][:10], run[0])).fetchone() if run else None
+        return run, still[0] if still else None
     except sqlite3.Error:   # an older history file, without the Z numbers
-        return None
+        return None, None
     finally:
         h.close()
 
@@ -556,10 +561,14 @@ def main(argv):
     if a.next_check < 1:
         sys.exit("--next-check must be 1 or more.")
     if a.next_z == "ilsa":
-        z = last_ilsa_z(data_dir, a.store)
+        z, still = last_ilsa_z(data_dir, a.store)
         if not z:
             sys.exit(f"--next-z ilsa: no {a.store} Z numbers in the ILSA history. Give the number yourself: --next-z N "
                      "(the last ILSA Z's number, plus 1).")
+        if still:
+            sys.exit(f"--next-z ilsa: ILSA's Z #{still} was still open when its copy was made (the last one run is #{z[0]}, "
+                     f"{z[1]}). Run ILSA's Z, copy its database again and bring the history in again (vt-ilsa-history). Or, if "
+                     f"nothing more will be rung in ILSA, give the number yourself: --next-z N. Nothing was changed.")
         print(f"The last ILSA Z here is #{z[0]}, {z[1]}: ViewTouch's first Z is #{z[0] + 1}. Check it against ILSA's last paper Z.")
         a.next_z = str(z[0] + 1)
     if a.next_z and not (a.next_z.isdigit() and int(a.next_z) > 0):

@@ -7,7 +7,7 @@ patronpal stuff and bring into vt at that time as well."
 ## At each store, on go-live day (before the first sale)
 
 1. **Update** to the newest build (`vt-update-stores`), and check `vt-status`.
-2. **ILSA's history first:** ILSA's last sale is rung and its last export made; then `vt-ilsa-history EXPORT` (history and
+2. **ILSA's history first:** ILSA's last sale is rung, its last Z run, and only then its last export made; then `vt-ilsa-history EXPORT` (history and
    the tie-out) and the price book (`vt-ilsa-pricebook`). First, because the check numbers go on from ILSA's last receipt.
 3. **Look:** the wipe below with `--dry-run`. It lists what goes and what stays, and says ILSA's last receipt and the first
    ViewTouch number: check it against ILSA's last paper receipt. The same for the Z: ILSA's last one and ViewTouch's first. A full backup is made in the real run
