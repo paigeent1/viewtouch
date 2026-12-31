@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-31 14:08 ET — Bob (Claude) — ILSA history: a voided line gives its discount back; the recheck starts fast
+- **What:** vt-ilsa-history line_discount(): the voiding half of a pair (minus amount) that ILSA wrote with a minus discount has it turned, on import and in --fix-history. New index legacy_receipts_z: the recheck's first step looked through every receipt for each Z (many minutes on the Pi). Self-test and the C++ fixture (the index only). Server: no change. Tablet app: no change.
+- **Why:** The owner's 2026 tie-out was $3.00 off in premium cigars: receipt BHDAN-828586, a cigar voided after a percent discount, took $1.50 off twice. Everything else tied to the cent.
+- **Files:** (none)
+- **Next person must know:** After the stores update: vt-ilsa-history --fix-history at BHDAN once more, then ~/tie2026.py there should say EVERYTHING TIES.
+
 ### 2026-12-31 13:34 ET — Bob (Claude) — Each sale line keeps its department
 - **What:** OrderLine deptId and deptName: the item's category and its name when it was rung, frozen beside the cost (stamped with it, saved in the check's JSON). Kept only: every report still groups by the item's category now. Also: a line's carton mark was saved only for sampler kits; saved for every line now. Test in test_audit_trail. Server: changed. Tablet app: no change.
 - **Why:** Owner 2026-12-31, before the cutover and before he realigns departments: ILSA kept the department when sold, which is how its two reports could be tied out; he chose 'just save it', reports to be decided later. It can't be added to sales already rung.

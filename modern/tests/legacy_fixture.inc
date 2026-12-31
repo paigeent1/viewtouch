@@ -17,6 +17,7 @@ CREATE TABLE legacy_cashier_map (source_id INTEGER NOT NULL, cashier_num INTEGER
 CREATE INDEX legacy_z_day ON legacy_z (day);
 CREATE INDEX legacy_receipts_day ON legacy_receipts (day);
 CREATE INDEX legacy_receipts_num ON legacy_receipts (receipt_num);
+CREATE INDEX legacy_receipts_z ON legacy_receipts (z_id);
 CREATE INDEX legacy_lines_day ON legacy_lines (day, kind);
 CREATE INDEX legacy_lines_receipt ON legacy_lines (receipt_id);
 CREATE INDEX legacy_lines_upc ON legacy_lines (upc);
