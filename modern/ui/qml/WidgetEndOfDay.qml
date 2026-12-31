@@ -34,7 +34,7 @@ Item {
         spacing: w.unit * 0.5
 
         Text {
-            text: qsTr("Closes as Z #%1").arg(w.day.id ?? "")
+            text: qsTr("Closes as Z #%1").arg(String(w.day.id ?? "").padStart(7, "0"))
             color: w.ink
             font.family: w.face
             font.pixelSize: w.unit * 1.5

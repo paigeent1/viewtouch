@@ -117,7 +117,7 @@ TEST_CASE("End of Day keeps the day's PDF in the archive beside the database, re
     CHECK(e.kind == u"archived"_s);
     CHECK(e.dayId == dayId);
     CHECK(e.date == date);
-    CHECK(e.file == date.left(4) + u'/' + date + u" Z%1.pdf"_s.arg(dayId));
+    CHECK(e.file == date.left(4) + u'/' + date + u" Z%1.pdf"_s.arg(dayId, 7, 10, QChar(u'0')));
     const QString path = QDir(t.archive()).filePath(e.file);
     REQUIRE(QFile::exists(path));
     CHECK(modeOf(path) == 0444);   // read-only
@@ -292,7 +292,7 @@ TEST_CASE("Old days move to the long-term folder, checked first; an unreachable 
     CHECK(all[2].kind == u"moved"_s);
     CHECK(all[2].ofSeq == all[0].seq);
     CHECK(all[2].pdfSha == all[0].pdfSha);
-    const QString there = QDir(nas).filePath(u"Hat City/2026/2026-06-01 Z10.pdf"_s);
+    const QString there = QDir(nas).filePath(u"Hat City/2026/2026-06-01 Z0000010.pdf"_s);
     CHECK(all[2].file == QFileInfo(there).absoluteFilePath());
     CHECK(QFile::exists(there));
     CHECK(modeOf(there) == 0444);

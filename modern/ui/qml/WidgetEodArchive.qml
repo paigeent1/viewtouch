@@ -213,7 +213,7 @@ Item {
                                     text: Qt.locale().toString(new Date(row.modelData.date + "T12:00:00"), "ddd MMM d, yyyy")
                                     color: "white"; font.pixelSize: w.unit * 0.95; font.bold: true
                                 }
-                                Label { text: "Z #" + row.modelData.dayId; color: "#cbd5e1"; font.pixelSize: w.unit * 0.75 }
+                                Label { text: "Z #" + String(row.modelData.dayId).padStart(7, "0"); color: "#cbd5e1"; font.pixelSize: w.unit * 0.75 }
                                 Item { Layout.fillWidth: true }
                                 Label {
                                     visible: row.modelData.kind === "re-archived"

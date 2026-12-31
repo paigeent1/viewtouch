@@ -21,6 +21,7 @@ SUMMARY="$OUT/_summary.txt"
     echo "ILSA export summary: $NAME ($(du -h "$MDB" | cut -f1), $(date '+%Y-%m-%d %H:%M'))"
     echo "table | rows | columns"
 } > "$SUMMARY"
+echo "Reading $NAME ($(du -h "$MDB" | cut -f1)), one table at a time. The big ones (receipts, lines) take several minutes."
 mdb-tables -1 "$MDB" | while IFS= read -r t; do
     [ -z "$t" ] && continue
     f="$OUT/$(echo "$t" | tr ' /' '__').csv"
@@ -28,6 +29,7 @@ mdb-tables -1 "$MDB" | while IFS= read -r t; do
         rows=$(( $(python3 -c "import csv,sys; print(sum(1 for _ in csv.reader(open(sys.argv[1], newline='', errors='replace'))))" "$f") - 1 ))
         cols=$(head -n 1 "$f")
         echo "$t | $rows | $cols" >> "$SUMMARY"
+        echo "  $(date +%H:%M:%S)  $t: $rows rows"
     else
         echo "$t | (could not read) |" >> "$SUMMARY"
     fi

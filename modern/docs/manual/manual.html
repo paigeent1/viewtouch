@@ -1167,7 +1167,7 @@
 <li>Reports (today) → <b>X Report</b>.</li>
 </ul>
 <h3>Z numbers</h3>
-<p>Each time the day is closed, its Z report gets the next number: <b>Z REPORT #4642</b>, then #4643. The numbers never reset and no number is used twice. There is no setting to change them. An X report has no number.</p>
+<p>Each time the day is closed, its Z report gets the next number: <b>Z REPORT #0004642</b>, then #0004643 (always 7 digits). ViewTouch never resets them, and there is no setting to change them. An X report has no number.</p>
 <p>The number is on the Z slip, the cover sheet, the End of Day PDF and its file name, the list of past days in Reports, and the End of Day archive. The End of Day screen shows the number the day will close as. (Days closed before December 31, 2026 say <i>day 45</i> on their PDFs. It is the same number.)</p>
 <p>The Retail screen's <b>CASHIER DUTY</b> page also has the drawer, No Sale, past receipts, open checks and the time clock (chapter 19).</p>
 <h2>Tips</h2>
@@ -1646,7 +1646,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <h2>The End of Day archive</h2>
 <p><b>Manager → Reports → End of Day archive</b> (managers only; on the register and on tablets).</p>
 <ul>
-<li><b>What is kept:</b> each day's End of Day PDF, kept on the store's computer beside its database, in the <i>eod-archive</i> folder, one folder a year: <i>eod-archive/2026/2026-11-14 Z312.pdf</i>. It is made read-only, and ViewTouch never writes over it or deletes it.</li>
+<li><b>What is kept:</b> each day's End of Day PDF, kept on the store's computer beside its database, in the <i>eod-archive</i> folder, one folder a year: <i>eod-archive/2026/2026-11-14 Z0000312.pdf</i>. It is made read-only, and ViewTouch never writes over it or deletes it.</li>
 <li><b>Its fingerprint:</b> each PDF's fingerprint (SHA-256) is kept in the database with the day, in a chain: each day's record includes the record before it. Changing a PDF, or changing or removing a record, breaks the chain, and the next check says where: <i>Day 2026-11-14: the PDF has changed since it was archived</i>, a PDF missing, or a record missing.</li>
 <li><b>Honestly:</b> this makes any change show; it can't make a change impossible. Someone with the computer's administrator password could still edit the files, but not without the check catching it.</li>
 <li><b>The screen:</b> the days, newest first, on the left (or <b>Go to a day…</b> on the calendar). Touch one: its PDF on the right, a page at a time (‹ ›, − + to zoom). <b>Print</b> sends it to the office printer when the store has one (it asks one or two sides), else page by page, small, on the receipt printer. At the top: the last check (<i>All 212 archived days check out</i>, or the first problem found) and <b>Check now</b>.</li>
@@ -3045,12 +3045,13 @@ If any checks are still open, it lists them. Close or cancel them in ViewTouch f
 <table border="1" cellpadding="5" cellspacing="0" width="100%">
 <tr><th>Add</th><th>To</th></tr>
 <tr><td><code>--next-check <i>N</i></code></td><td>Start new checks at <i>N</i> instead of 100001. <code>--next-check ilsa</code> goes on from ILSA's last receipt: bring in the ILSA history first.</td></tr>
-<tr><td><code>--next-z <i>N</i></code></td><td>The next Z report is number <i>N</i>. <code>--next-z ilsa</code> goes on from ILSA's last Z that was run (it stops if a later one is still open: run ILSA's Z before copying its database); <code>--next-check ilsa</code> does that by itself. Without either, the Z numbers go on from the ones already used.</td></tr>
+<tr><td><code>--next-z <i>N</i></code></td><td>The next Z report is number <i>N</i>. <code>--next-z ilsa</code> goes on from ILSA's last Z that was run (it stops if a later one is still open: run ILSA's Z before copying its database); <code>--next-check ilsa</code> does that by itself. Without either, the Z numbers go on from the ones already used. A number already used is refused, unless <code>--restart-z</code> is added: <code>--next-z 1 --restart-z</code> is a store's fresh start at 0000001.</td></tr>
 <tr><td><code>--force</code></td><td>Go on even with open checks (they are wiped too).</td></tr>
 <tr><td><code>--keep-gift-balances no</code></td><td>Put gift cards back as they were before the test. Without it, every card keeps the balance it has now.</td></tr>
 <tr><td><code>--remove-gift-cards</code></td><td>Remove every gift card (they are listed in the backup). <b>Hat City only</b>, which started as a copy of Danbury and has no gift cards of its own.</td></tr>
 <tr><td><code>--wipe-inventory-log</code></td><td>Also remove deliveries, stock counts and the waste log (kept without it).</td></tr>
 <tr><td><code>--clear-stock</code></td><td>Also clear every retail item's on hand count, for a fresh count.</td></tr>
+<tr><td><code>--remove-customers all</code></td><td>Also remove every customer. <code>--remove-customers special</code> keeps the ones with a setting of their own (tax exempt, house account, Employee, a price or percent off). The dry run lists those by name. The removed customers are in the backup, and customers shared with another store stay there.</td></tr>
 <tr><td><code>--wipe-invoices</code></td><td>Also remove the retail invoices received and unfinished ones. The vendors and their item numbers stay.</td></tr>
 <tr><td><code>--no-start</code></td><td>Leave ViewTouch stopped afterwards.</td></tr>
 </table>

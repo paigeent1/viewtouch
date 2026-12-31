@@ -323,7 +323,7 @@ QByteArray TicketPrinter::endOfDayPdf(const PosSettings &settings, const std::ve
     const i18n::Scope language(i18n::printLanguage(QString::fromStdString(settings.language)));
     const std::vector<QImage> pictures = exceptionPictures(settings, tickets);
     const QString date = QDateTime::fromMSecsSinceEpoch(dayOpenedAt ? dayOpenedAt : now_()).toString(u"yyyy-MM-dd"_s);
-    const QString heading = QString::fromStdString(settings.storeName) + u" · End of day %1 · Z #%2"_s.arg(date).arg(dayId);
+    const QString heading = QString::fromStdString(settings.storeName) + u" · End of day %1 · Z #%2"_s.arg(date).arg(dayId, 7, 10, QChar(u'0'));
     QByteArray bytes;
     QBuffer out(&bytes);
     if (!out.open(QIODevice::WriteOnly) || !writeDaySummaryPdf(&out, heading, summary, pictures, cover))

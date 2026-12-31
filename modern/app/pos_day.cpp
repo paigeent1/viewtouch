@@ -1769,7 +1769,7 @@ QVariantList PosService::daysNow() const
 {
     QVariantList out{QVariantMap{{u"id"_s, qint64(0)}, {u"label"_s, tr("Today (since %1)").arg(clockText(s_->day.openedAt))}}};
     for (const PastDay &p : s_->pastDays)
-        out.append(QVariantMap{{u"id"_s, qint64(p.day.id)}, {u"label"_s, dayLabel(p.day) + u"  Z #%1"_s.arg(p.day.id)}});
+        out.append(QVariantMap{{u"id"_s, qint64(p.day.id)}, {u"label"_s, dayLabel(p.day) + u"  Z #"_s + qs(zNumber(p.day.id))}});
     return out;
 }
 
@@ -1878,7 +1878,7 @@ bool PosService::endOfDay()
     lastClosedId_ = 0;
     const std::int64_t closedId = s_->day.id;
     s_->startDay();
-    emit notice(tr("Z #%1: the day is closed. A new day has started.").arg(closedId));
+    emit notice(tr("Z #%1: the day is closed. A new day has started.").arg(qs(zNumber(closedId))));
     emit s_->drawerChanged();
     emit s_->dayChanged();
     return true;
@@ -1985,7 +1985,7 @@ core::Report PosService::buildXReport(bool closing) const
     x.id = closing ? "z" : "x";
     // End of Day prints the same as a Z report (owner 2026-12-01): the sales and every drawer's count, so the
     // full End of Day report isn't needed to look the day over.
-    x.title = closing ? "Z REPORT #" + std::to_string(s_->day.id) : "X REPORT";
+    x.title = closing ? "Z REPORT #" + zNumber(s_->day.id) : "X REPORT";
     x.subtitle = closing ? "Day closed and totals reset. " + ss(clockText(now()))
                          : "Mid-shift: nothing is closed or reset. " + ss(clockText(now()));
     for (const QString &id : {u"sales"_s, u"drawer"_s}) {

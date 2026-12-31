@@ -26,13 +26,18 @@ Then sets the next check number and Z number (meta next_check_id, next_day_id, r
   vt-wipe-transactions --remove-gift-cards   remove every gift card (a copied store whose cards are redeemed only at
                                              the store they came from; the cards are in the backup's
                                              gift-cards-before-wipe.csv)
+  vt-wipe-transactions --remove-customers all
+                                             also remove every customer (they're in the backup). special: keep the
+                                             ones with a setting of their own: tax exempt, a house account, Employee,
+                                             a price or percent off. Another store's shared customers stay there
   vt-wipe-transactions --wipe-inventory-log  also remove deliveries, stock counts and the waste log (kept by default)
   vt-wipe-transactions --next-check ilsa     new checks go on from the old system: the number after this store's last
                                              ILSA receipt in ilsa-history.db (run vt-ilsa-history first, so it's the
                                              last one). --store BHNM: another store's (default BHDAN)
   vt-wipe-transactions --next-z N            the next Z report is number N; ilsa: goes on from the store's last ILSA Z
                                              (the default with --next-check ilsa). Without it the Z numbers go on from
-                                             the beta's. A Z number is never used twice
+                                             the beta's. A number already used is refused, unless with
+  vt-wipe-transactions --next-z 1 --restart-z  a fresh start: the Z numbers begin again at 0000001
   vt-wipe-transactions --wipe-invoices       also remove the retail invoices received and unfinished ones (the vendors
                                              and their item numbers and last costs stay)
   vt-wipe-transactions --clear-stock         also clear every retail item's on hand count (for a fresh count; the
@@ -218,7 +223,9 @@ def clean_settings(s):
                               ("checklistTicks", "checklist ticks", []),
                               ("tableStates", "table states", []),
                               ("leftTills", "last night's drawer count", []),
-                              ("checklistDayId", "checklist day", 0)):
+                              ("checklistDayId", "checklist day", 0),
+                              ("deliveryDayId", "the day's delivery list", 0),
+                              ("separateDepositDayId", "the day's separate deposits", 0)):
         if s.get(key) not in (None, empty):
             s[key] = list(empty) if isinstance(empty, list) else empty
             said.append(label)
@@ -229,6 +236,20 @@ def change_about_transactions(c):
     if c.get("area") in PUNCH_AREAS:
         return True
     return c.get("area") == "Customers" and str(c.get("after", "")).startswith("Forgotten (removed from")
+
+
+def special_customer(c):
+    """What this customer has that a plain name and phone don't: '' when nothing."""
+    out = []
+    if c.get("taxExempt"):
+        out.append("tax exempt")
+    if c.get("houseAccount") or int(c.get("accountBalance") or 0):
+        out.append("house account" + (f", owes {money(int(c['accountBalance']))}" if int(c.get("accountBalance") or 0) else ""))
+    if c.get("employee"):
+        out.append("Employee")
+    if c.get("sourcePrice") or float(c.get("preferentialPercent") or 0):
+        out.append("a price of their own")
+    return ", ".join(out)
 
 
 # --- the wipe (on the real database, or on a copy for --dry-run) ------------------------------------------
@@ -242,9 +263,13 @@ def last_z(con):
 
 
 def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False, clear_stock=False,
-         wipe_invoices=False, next_z=None):
+         wipe_invoices=False, next_z=None, remove_customers=""):
     have = set(tables(con))
-    next_z = next_z or last_z(con) + 1   # read before the days go: a Z number is never used twice
+    used = last_z(con)   # read before the days go: a Z number is never used twice
+    next_z = next_z or used + 1
+    if next_z <= used and "changes" in have:   # a fresh start (--restart-z): the kept changes are from before day 1
+        for cid, raw in con.execute("SELECT id, json FROM changes").fetchall():
+            con.execute("UPDATE changes SET day = 0, json = ? WHERE id = ?", (dumps(dict(loads(raw), day=0)), cid))
     report = {"cleared": {}, "notes": []}
     for t in list(WIPED) + (list(INVENTORY_LOG) if wipe_inventory else []) + (list(INVOICES) if wipe_invoices else []):
         if t in have:
@@ -269,6 +294,12 @@ def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False
         n = con.execute("DELETE FROM retail_stock WHERE item_id != ?", (STOCK_MARKER,)).rowcount
         report["cleared"]["retail_stock"] = f"{n:,} items' on hand counts cleared (--clear-stock): count them fresh"
 
+    removed = 0
+    if "customers" in have and remove_customers:
+        for cid, raw in con.execute("SELECT id, json FROM customers").fetchall():
+            if remove_customers == "all" or not special_customer(loads(raw)):
+                con.execute("DELETE FROM customers WHERE id = ?", (cid,))
+                removed += 1
     if "customers" in have:
         n = 0
         for cid, raw in con.execute("SELECT id, json FROM customers").fetchall():
@@ -277,6 +308,8 @@ def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False
                 n += 1
                 con.execute("UPDATE customers SET json = ? WHERE id = ?", (dumps(c), cid))
         report["cleared"]["customers"] = f"{n:,} customers' visits/spending/points/account cleared"
+        if remove_customers:
+            report["cleared"]["customers"] = f"{removed:,} customers REMOVED (--remove-customers {remove_customers})"
 
     if "changes" in have:
         gone = [cid for cid, raw in con.execute("SELECT id, json FROM changes").fetchall()
@@ -307,7 +340,7 @@ def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False
     con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_check_id', ?)", (str(next_check),))
     con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_day_id', ?)", (str(next_z),))
     con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('transactions_wiped_at', ?)", (str(now),))
-    report["cleared"]["meta"] = f"next_check_id = {next_check}, next Z = {next_z}"
+    report["cleared"]["meta"] = f"next_check_id = {next_check}, next Z = {next_z:07d}"
     report["next_z"] = next_z
     return report
 
@@ -532,11 +565,13 @@ def main(argv):
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--next-check", default=str(NEXT_CHECK))
     ap.add_argument("--next-z", default="")
+    ap.add_argument("--restart-z", action="store_true")
     ap.add_argument("--store", default="BHDAN")
     ap.add_argument("--wipe-invoices", action="store_true")
     ap.add_argument("--keep-gift-balances", choices=["yes", "no"], default="yes")
     ap.add_argument("--wipe-inventory-log", action="store_true")
     ap.add_argument("--remove-gift-cards", action="store_true")
+    ap.add_argument("--remove-customers", choices=["all", "special"], default="")
     ap.add_argument("--clear-stock", action="store_true")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--no-start", action="store_true")
@@ -569,7 +604,7 @@ def main(argv):
             sys.exit(f"--next-z ilsa: ILSA's Z #{still} was still open when its copy was made (the last one run is #{z[0]}, "
                      f"{z[1]}). Run ILSA's Z, copy its database again and bring the history in again (vt-ilsa-history). Or, if "
                      f"nothing more will be rung in ILSA, give the number yourself: --next-z N. Nothing was changed.")
-        print(f"The last ILSA Z here is #{z[0]}, {z[1]}: ViewTouch's first Z is #{z[0] + 1}. Check it against ILSA's last paper Z.")
+        print(f"The last ILSA Z here is #{z[0]}, {z[1]}: ViewTouch's first Z is #{z[0] + 1:07d}. Check it against ILSA's last paper Z.")
         a.next_z = str(z[0] + 1)
     if a.next_z and not (a.next_z.isdigit() and int(a.next_z) > 0):
         sys.exit("--next-z is a number (1 or more), or ilsa.")
@@ -583,15 +618,26 @@ def main(argv):
     before = counts(ro)
     opened = open_checks(ro)
     used = last_z(ro)
-    if a.next_z and a.next_z <= used:
-        sys.exit(f"--next-z {a.next_z}: ViewTouch has already used Z numbers up to {used} here. Nothing was changed.")
+    if a.next_z and a.next_z <= used and not a.restart_z:
+        sys.exit(f"--next-z {a.next_z}: ViewTouch has already used Z numbers up to {used} here. Nothing was changed. "
+                 "(A fresh start from that number: add --restart-z.)")
     print(f"ViewTouch data: {db}")
     print(f"Next check number after the wipe: {a.next_check}")
-    print(f"Next Z number after the wipe: {a.next_z or used + 1}")
+    print(f"Next Z number after the wipe: {a.next_z or used + 1:07d}"
+          + (f" (a fresh start: the numbers up to {used} here are the beta's)" if a.next_z and a.next_z <= used else ""))
     if opened:
         print(f"Open checks: {len(opened)}" + ("" if a.force else " - close or cancel them in ViewTouch first, or use --force"))
         print_open(opened)
     print_balances(ro, keep_balances)
+    if a.remove_customers and "customers" in before:
+        special = [(c.get("name") or "-", s) for c in (loads(r) for (r,) in ro.execute("SELECT json FROM customers"))
+                   if (s := special_customer(c))]
+        gone = before["customers"] - (len(special) if a.remove_customers == "special" else 0)
+        print(f"--remove-customers {a.remove_customers}: {gone:,} of {before['customers']:,} customers are REMOVED (kept in the backup)")
+        if special:
+            print(f"  {len(special):,} have a setting of their own, and are {'KEPT' if a.remove_customers == 'special' else 'REMOVED too'}:")
+            for name, s in sorted(special)[:60]:
+                print(f"    {name[:30]:<30} {s}")
     if a.remove_gift_cards:
         print("--remove-gift-cards: every gift card above is REMOVED from this store (listed in the backup)")
 
@@ -601,7 +647,7 @@ def main(argv):
         ro.close()
         rep = wipe(mem, a.next_check, keep_balances, a.wipe_inventory_log, now,
                    remove_cards=a.remove_gift_cards, clear_stock=a.clear_stock,
-                   wipe_invoices=a.wipe_invoices, next_z=a.next_z)
+                   wipe_invoices=a.wipe_invoices, next_z=a.next_z, remove_customers=a.remove_customers)
         print("\nDRY RUN: nothing was changed. After the wipe it would be:")
         print_table(before, counts(mem), a.wipe_inventory_log, rep["cleared"], a.wipe_invoices)
         mem.close()
@@ -667,7 +713,7 @@ def main(argv):
         con.execute("BEGIN EXCLUSIVE")
         rep = wipe(con, a.next_check, keep_balances, a.wipe_inventory_log, now,
                    remove_cards=a.remove_gift_cards, clear_stock=a.clear_stock,
-                   wipe_invoices=a.wipe_invoices, next_z=a.next_z)
+                   wipe_invoices=a.wipe_invoices, next_z=a.next_z, remove_customers=a.remove_customers)
         after = counts(con)
         left = [t for t in list(WIPED) + (list(INVOICES) if a.wipe_invoices else []) if after.get(t)]
         if left:
@@ -684,12 +730,15 @@ def main(argv):
     con.execute("VACUUM")
     con.close()
     printouts = clear_printouts(data_dir)
+    shared = os.path.join(data_dir, "transfers", "customer-sync.json")   # names the customers who went
+    if a.remove_customers and os.path.exists(shared):
+        os.remove(shared)
 
     print("\nWiped. Before and after:")
     print_table(before, after, a.wipe_inventory_log, rep["cleared"], a.wipe_invoices)
     if printouts:
         print(f"  printouts/: {printouts:,} printer file(s) removed")
-    print(f"\nNew checks start at {a.next_check}, Z reports at #{rep['next_z']}. The ILSA history (ilsa-history.db) was not touched.")
+    print(f"\nNew checks start at {a.next_check}, Z reports at #{rep['next_z']:07d}. The ILSA history (ilsa-history.db) was not touched.")
     print(f"Backup: {target}")
     print(f"To undo: stop ViewTouch, copy {os.path.join(target, 'viewtouch.db')} over {db} "
           f"(delete viewtouch.db-wal and -shm next to it), run vt-server.")

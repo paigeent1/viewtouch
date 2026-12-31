@@ -351,6 +351,23 @@ TEST_CASE("Cutover: vt-wipe-transactions wipes the beta, keeps the store, checks
     const Run on = wipeTool(ilsa);
     INFO(on.out.toStdString());
     REQUIRE(on.code == 0);
+    // --remove-customers special keeps a customer with a setting of their own; all removes everyone.
+    withDb(third + u"/viewtouch.db"_s, [](QSqlQuery &q) {
+        REQUIRE(q.exec(u"INSERT INTO customers (id, phone, json) VALUES ('church', '', "
+                       "'{\"id\":\"church\",\"name\":\"Sample Church\",\"taxExempt\":\"nonprofit\"}')"_s));
+    });
+    CHECK(count(third + u"/viewtouch.db"_s, u"customers"_s) == 2);
+    const QStringList bare{u"--data-dir"_s, third, u"--backup-root"_s, dir.filePath(u"backups4"_s), u"--no-stop"_s,
+                           u"--no-start"_s, u"--yes"_s, u"--next-check"_s, u"836101"_s, u"--next-z"_s, u"4642"_s};
+    const Run plain = wipeTool(bare + QStringList{u"--remove-customers"_s, u"special"_s});
+    INFO(plain.out.toStdString());
+    REQUIRE(plain.code == 0);
+    CHECK(plain.out.contains(u"Sample Church"_s));
+    CHECK(count(third + u"/viewtouch.db"_s, u"customers"_s) == 1);
+    CHECK(count(third + u"/viewtouch.db"_s, u"employees"_s) == employees);
+    REQUIRE(wipeTool(QStringList(bare).replaceInStrings(u"backups4"_s, u"backups5"_s)
+                     + QStringList{u"--remove-customers"_s, u"all"_s}).code == 0);
+    CHECK(count(third + u"/viewtouch.db"_s, u"customers"_s) == 0);
     storage::PosStore thirdStore(third + u"/viewtouch.db"_s);
     REQUIRE(thirdStore.open());
     const auto went = thirdStore.load();
@@ -358,5 +375,24 @@ TEST_CASE("Cutover: vt-wipe-transactions wipes the beta, keeps the store, checks
     CHECK(went->lastCheckId == 836100);
     CHECK(went->lastDayId == 4641);
     PosService first(*went, nullptr);
-    CHECK(first.coverSheet().z == "Z #4642");
+    CHECK(first.coverSheet().z == "Z #0004642");
+
+    // --next-z 1 --restart-z: a store's fresh start; the price change kept is from before day 1.
+    const QString fourth = dir.filePath(u"fourth"_s);
+    REQUIRE(QDir().mkpath(fourth));
+    REQUIRE(QFile::copy(backup + u"/viewtouch.db"_s, fourth + u"/viewtouch.db"_s));
+    const QStringList fresh{u"--data-dir"_s, fourth, u"--backup-root"_s, dir.filePath(u"backups6"_s), u"--no-stop"_s,
+                            u"--no-start"_s, u"--yes"_s, u"--next-z"_s, u"1"_s};
+    CHECK(wipeTool(fresh).code != 0);   // numbers used in the beta
+    const Run begun = wipeTool(fresh + QStringList{u"--restart-z"_s});
+    INFO(begun.out.toStdString());
+    REQUIRE(begun.code == 0);
+    CHECK(count(fourth + u"/viewtouch.db"_s, u"changes"_s) == 1);
+    storage::PosStore fourthStore(fourth + u"/viewtouch.db"_s);
+    REQUIRE(fourthStore.open());
+    const auto newYear = fourthStore.load();
+    REQUIRE(newYear);
+    PosService dayOne(*newYear, nullptr);
+    CHECK(dayOne.shared()->day.id == 1);
+    CHECK(dayOne.coverSheet().z == "Z #0000001");
 }

@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-31 12:20 ET — Bob (Claude) — Wipe: customers, a fresh start for the Z numbers; Z numbers are 7 digits
+- **What:** Z numbers print as 7 digits everywhere (core::zNumber: Z REPORT #0004642, 2026-12-31 Z0004642.pdf). vt-wipe-transactions: --remove-customers all | special (special keeps tax exempt, house account, Employee, own price; the dry run lists them) and removes transfers/customer-sync.json with them (other stores' lists aren't touched); --next-z N --restart-z lets a store begin again at a number its beta used (the changes kept get day 0, from before day 1); the day's delivery list and separate deposits are cleared too. vt-ilsa-export shows each table as it's read. Tests; manual chapter 31. Server: changed. Tablet app: changed.
+- **Why:** Owner 2026-12-31: wipe BHDAN and its customers now and tie out against ILSA; HCA gets a fresh start for 2027 with its Z at 0000001; 'Have z counter with only 7 digits too'.
+- **Files:** (none)
+
 ### 2026-12-31 11:52 ET — Bob (Claude) — Wipe: ILSA's last Z is the last one that was run
 - **What:** vt-wipe-transactions --next-z ilsa takes the last Z with a time (run) in the ILSA history. When a later one was still open as ILSA's database was copied (receipts, no time) it stops and says to run ILSA's Z, copy and import again, or to give --next-z N. Test; manual chapter 31; GO_LIVE. Server: no change. Tablet app: no change.
 - **Why:** BHDAN's history ends with a Z that was still open when the copy was made: it was counted as the last one, which is off by one if a sale follows the final Z.

@@ -17,13 +17,20 @@ namespace vt::core {
 // One business day, from opening until End of Day. Closed checks belong to
 // the day they were closed in (like the legacy archives).
 struct BusinessDay {
-    std::int64_t id = 0;         // also its Z number: one more each End of Day, never reset or used twice (owner 2026-12-31)
+    std::int64_t id = 0;         // also its Z number: one more each End of Day, never reset by ViewTouch (owner 2026-12-31)
     std::int64_t openedAt = 0;   // epoch ms
     std::int64_t closedAt = 0;   // 0 while open
 
     bool open() const { return closedAt == 0; }
     bool operator==(const BusinessDay &) const = default;
 };
+
+// A Z number as it's printed: always 7 digits, 0004642 (owner 2026-12-31).
+inline std::string zNumber(std::int64_t id)
+{
+    std::string s = std::to_string(id);
+    return s.size() < 7 ? std::string(7 - s.size(), '0') + s : s;
+}
 
 // Cash in or out of a drawer that is not a sale.
 struct CashMovement {
