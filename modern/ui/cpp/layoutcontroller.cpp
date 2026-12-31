@@ -2116,7 +2116,9 @@ void LayoutController::scanned(const QString &code)
         return;
     }
     if (!pos_->ageAsk().isEmpty()) {
-        setStatus(tr("That's the small barcode: scan the big square barcode on the back of the ID."));
+        // A license's small barcode is short; a long code is the big one, not read right.
+        setStatus(c.size() > 60 ? tr("The ID didn't read right. Scan it again, or touch Won't scan.")
+                                : tr("That's the small barcode: scan the big square barcode on the back of the ID."));
         return;
     }
     if (nowMs - lastIdScanAt_ < 3000)

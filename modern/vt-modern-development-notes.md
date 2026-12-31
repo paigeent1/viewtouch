@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-31 10:00 ET — Bob (Claude) — A license scans with Caps Lock on
+- **What:** core/id_card.hh reads a license whose capitals arrive small: a keyboard-mode scanner types it, so Caps Lock on the counter keyboard turns ANSI into ansi and the ID check called it the small barcode (UPCs, all numbers, still rang). A long code that isn't a license now says 'The ID didn't read right. Scan it again, or touch Won't scan.' instead. Tests; manual chapter 23. Server: changed. Tablet app: changed.
+- **Why:** Owner 2026-12-31: BHDAN's Symbol stopped passing the ID check with no new build, also after a restart. Caps Lock is the likely cause; the owner is checking.
+- **Files:** (none)
+
 ### 2026-12-30 12:24 ET — Bob (Claude) — The user manual's pages are numbered, on US Letter
 - **What:** tools/manual_pdf.py prints the page's number and the edition at the foot of every page but the cover, the same numbers the contents gives. The pages are US Letter (they came out A4: LibreOffice doesn't know the page size 'letter', so it is given in inches). The small headings use the manual's typeface. It stops if a page has no number or isn't Letter. The Modern manual workflow installs python3-reportlab. Server: no change. Tablet app: no change.
 - **Why:** Owner 2026-12-30: did you number the pages?

@@ -10354,6 +10354,35 @@ TEST_CASE("UI: a keyboard-mode scanner types a license: spaces, Ctrl line breaks
     CHECK(s.pos.lines().size() == 1);
 }
 
+TEST_CASE("UI: a license typed by the scanner with Caps Lock on passes; a garbled one isn't the small barcode", "[flow][ui][age]")
+{
+    // BHDAN 2026-12-31: every capital arrives small.
+    Screen s;
+    REQUIRE(s.pos.loginWithPin(u"2222"_s));
+    s.pos.shared()->settings.idCheckAlcohol = true;
+    s.c.activate(u"quick"_s);
+    s.c.orderItem(u"draft-beer"_s);
+    REQUIRE_FALSE(s.pos.ageAsk().isEmpty());
+    s.c.scanned(u"64235789ct"_s);
+    CHECK(s.c.statusText().contains(u"small barcode"_s));
+    s.c.scanned(u"@"_s + QString(200, u'x'));
+    CHECK(s.c.statusText().contains(u"didn't read right"_s));
+    REQUIRE_FALSE(s.pos.ageAsk().isEmpty());
+    const QString lic = (u"@\nANSI 636000090002DL00410200ZC02410012DLDAQT64235789\nDCSSAMPLE\nDACTEST\nDBB"_s
+                         + QDate::currentDate().addYears(-30).toString(u"MMddyyyy"_s) + u"\nDBA"_s
+                         + QDate::currentDate().addYears(3).toString(u"MMddyyyy"_s) + u"\nDAJCT"_s).toLower();
+    for (const QChar ch : lic) {
+        if (ch == u'\n')
+            QTest::keyClick(s.window, Qt::Key_J, Qt::ControlModifier);
+        else
+            QTest::sendKeyEvent(QTest::Click, s.window, Qt::Key_unknown, ch.toLatin1(), Qt::NoModifier);
+    }
+    QTest::keyClick(s.window, Qt::Key_Return);
+    QTest::qWait(600);
+    CHECK(s.pos.ageAsk().isEmpty());
+    CHECK(s.pos.lines().size() == 1);
+}
+
 // --- Menu Builder, Retail: + Add Item asks box, single in a box, or single (owner 2026-11-24) -----------
 
 namespace {

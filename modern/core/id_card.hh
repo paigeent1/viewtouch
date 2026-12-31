@@ -18,9 +18,18 @@ struct IdCard {
     std::string number;    // DAQ
 };
 
-// Looks like a license barcode (scanners send it whole, or a keyboard-mode scanner types it).
-inline bool looksLikeIdCard(const std::string &raw)
+// A keyboard-mode scanner types the license: with Caps Lock on, its capitals arrive small (owner 2026-12-31).
+inline std::string idCapitals(std::string raw)
 {
+    for (char &ch : raw)
+        ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    return raw;
+}
+
+// Looks like a license barcode (scanners send it whole, or a keyboard-mode scanner types it).
+inline bool looksLikeIdCard(const std::string &scanned)
+{
+    const std::string raw = idCapitals(scanned);
     const std::size_t ansi = raw.find("ANSI");
     const bool ansiHeader = ansi != std::string::npos && ansi + 4 < raw.size()
         && (raw[ansi + 4] == ' ' || std::isdigit(static_cast<unsigned char>(raw[ansi + 4])));
@@ -99,8 +108,9 @@ inline std::string gluedNumber(const std::string &raw)
 }
 } // namespace detail
 
-inline std::optional<IdCard> parseIdCard(const std::string &raw)
+inline std::optional<IdCard> parseIdCard(const std::string &scanned)
 {
+    const std::string raw = idCapitals(scanned);
     if (!looksLikeIdCard(raw))
         return std::nullopt;
     IdCard card;
