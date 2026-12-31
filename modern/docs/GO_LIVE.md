@@ -10,7 +10,7 @@ patronpal stuff and bring into vt at that time as well."
 2. **ILSA's history first:** ILSA's last sale is rung and its last export made; then `vt-ilsa-history EXPORT` (history and
    the tie-out) and the price book (`vt-ilsa-pricebook`). First, because the check numbers go on from ILSA's last receipt.
 3. **Look:** the wipe below with `--dry-run`. It lists what goes and what stays, and says ILSA's last receipt and the first
-   ViewTouch number: check it against ILSA's last paper receipt. A full backup is made in the real run
+   ViewTouch number: check it against ILSA's last paper receipt. The same for the Z: ILSA's last one and ViewTouch's first. A full backup is made in the real run
    (`~/vt-backups/before-wipe-<time>/`).
 4. **Wipe the beta** (BHDAN, the owner's choices 2026-12-22):
    `vt-wipe-transactions --keep-gift-balances no --clear-stock --wipe-invoices --next-check ilsa`

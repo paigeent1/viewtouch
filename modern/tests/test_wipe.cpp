@@ -274,7 +274,7 @@ TEST_CASE("Cutover: vt-wipe-transactions wipes the beta, keeps the store, checks
         storage::AsyncWriter writer(db);
         storage::SqlPosSink sink(writer);
         PosService pos(*loaded, &sink);
-        CHECK(pos.shared()->day.id > 7);
+        CHECK(pos.shared()->day.id == 8);                   // Z numbers go on: none is used twice
         REQUIRE(pos.loginWithPin(u"1234"_s));
         pos.entryKey(u"10000"_s);
         REQUIRE(pos.openDrawerSession());
@@ -323,4 +323,31 @@ TEST_CASE("Cutover: vt-wipe-transactions wipes the beta, keeps the store, checks
     CHECK(loaded->giftCards.front().history.empty());
     CHECK(loaded->giftCards.front().issuedAt == 0);
     CHECK(loaded->lastCheckId == 200000);
+
+    // --next-check ilsa: checks go on from ILSA's last receipt, Zs from its last Z (owner 2026-12-31).
+    const QString third = dir.filePath(u"third"_s);
+    REQUIRE(QDir().mkpath(third));
+    REQUIRE(QFile::copy(backup + u"/viewtouch.db"_s, third + u"/viewtouch.db"_s));
+    withDb(third + u"/ilsa-history.db"_s, [](QSqlQuery &q) {
+        REQUIRE(q.exec(u"CREATE TABLE legacy_days (store TEXT, day TEXT, source_id INTEGER)"_s));
+        REQUIRE(q.exec(u"CREATE TABLE legacy_receipts (source_id INTEGER, receipt_num INTEGER, at TEXT, day TEXT)"_s));
+        REQUIRE(q.exec(u"CREATE TABLE legacy_z (source_id INTEGER, z_counter INTEGER, day TEXT, z_at TEXT)"_s));
+        REQUIRE(q.exec(u"INSERT INTO legacy_days VALUES ('BHDAN', '2026-12-30', 1), ('BHDAN', '2026-12-31', 1), ('BHNM', '2026-12-31', 2)"_s));
+        REQUIRE(q.exec(u"INSERT INTO legacy_receipts VALUES (1, 836100, '', '2026-12-31')"_s));
+        REQUIRE(q.exec(u"INSERT INTO legacy_z VALUES (1, 4640, '2026-12-30', ''), (1, 4641, '2026-12-31', ''), (2, 9000, '2026-12-31', '')"_s));
+    });
+    const QStringList ilsa{u"--data-dir"_s, third, u"--backup-root"_s, dir.filePath(u"backups3"_s), u"--no-stop"_s,
+                           u"--no-start"_s, u"--yes"_s, u"--next-check"_s, u"ilsa"_s};
+    CHECK(wipeTool(ilsa + QStringList{u"--next-z"_s, u"3"_s}).code != 0);   // used in the beta
+    const Run on = wipeTool(ilsa);
+    INFO(on.out.toStdString());
+    REQUIRE(on.code == 0);
+    storage::PosStore thirdStore(third + u"/viewtouch.db"_s);
+    REQUIRE(thirdStore.open());
+    const auto went = thirdStore.load();
+    REQUIRE(went);
+    CHECK(went->lastCheckId == 836100);
+    CHECK(went->lastDayId == 4641);
+    PosService first(*went, nullptr);
+    CHECK(first.coverSheet().z == "Z #4642");
 }

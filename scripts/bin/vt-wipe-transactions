@@ -14,7 +14,7 @@ spending, points, last order and house account charges, Changes rows about wiped
 ticks and table states. Printer files waiting in the data folder's printouts/ are removed too (kitchen and
 printer queues otherwise live only while ViewTouch runs).
 
-Then sets the next check number (meta next_check_id, read by ViewTouch at every start), so new checks start at
+Then sets the next check number and Z number (meta next_check_id, next_day_id, read by ViewTouch at every start), so new checks start at
 100001 even with no checks saved, and starts ViewTouch again with vt-server (which builds it first).
 
   vt-wipe-transactions --dry-run             what would go and what stays; changes nothing, ViewTouch keeps running
@@ -30,6 +30,9 @@ Then sets the next check number (meta next_check_id, read by ViewTouch at every 
   vt-wipe-transactions --next-check ilsa     new checks go on from the old system: the number after this store's last
                                              ILSA receipt in ilsa-history.db (run vt-ilsa-history first, so it's the
                                              last one). --store BHNM: another store's (default BHDAN)
+  vt-wipe-transactions --next-z N            the next Z report is number N; ilsa: goes on from the store's last ILSA Z
+                                             (the default with --next-check ilsa). Without it the Z numbers go on from
+                                             the beta's. A Z number is never used twice
   vt-wipe-transactions --wipe-invoices       also remove the retail invoices received and unfinished ones (the vendors
                                              and their item numbers and last costs stay)
   vt-wipe-transactions --clear-stock         also clear every retail item's on hand count (for a fresh count; the
@@ -229,9 +232,19 @@ def change_about_transactions(c):
 
 
 # --- the wipe (on the real database, or on a copy for --dry-run) ------------------------------------------
+def last_z(con):
+    """The last Z number (business day) ViewTouch has used here."""
+    n = 0
+    for t, col in (("business_days", "id"), ("changes", "day")):
+        if t in tables(con):
+            n = max(n, con.execute(f'SELECT COALESCE(MAX("{col}"), 0) FROM "{t}"').fetchone()[0])
+    return n
+
+
 def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False, clear_stock=False,
-         wipe_invoices=False):
+         wipe_invoices=False, next_z=None):
     have = set(tables(con))
+    next_z = next_z or last_z(con) + 1   # read before the days go: a Z number is never used twice
     report = {"cleared": {}, "notes": []}
     for t in list(WIPED) + (list(INVENTORY_LOG) if wipe_inventory else []) + (list(INVOICES) if wipe_invoices else []):
         if t in have:
@@ -292,8 +305,10 @@ def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False
 
     con.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_check_id', ?)", (str(next_check),))
+    con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_day_id', ?)", (str(next_z),))
     con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('transactions_wiped_at', ?)", (str(now),))
-    report["cleared"]["meta"] = f"next_check_id = {next_check}"
+    report["cleared"]["meta"] = f"next_check_id = {next_check}, next Z = {next_z}"
+    report["next_z"] = next_z
     return report
 
 
@@ -317,6 +332,22 @@ def last_ilsa_receipt(data_dir, store):
         sys.exit(f"--next-check ilsa: the last {store} receipt ({row[0]}, {row[1]}) isn't the highest number ({near}). "
                  "Give the number yourself: --next-check N.")
     return row[0], row[1]
+
+
+def last_ilsa_z(data_dir, store):
+    """(number, when) of this store's last Z in the ILSA history, the last by date; None when it has none."""
+    path = os.path.join(data_dir, "ilsa-history.db")
+    if not os.path.exists(path):
+        return None
+    h = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=10)
+    try:
+        return h.execute("SELECT z.z_counter, COALESCE(NULLIF(z.z_at, ''), z.day) FROM legacy_z z JOIN legacy_days d "
+                         "ON d.source_id = z.source_id AND d.day = z.day WHERE d.store = ? "
+                         "ORDER BY z.day DESC, z.z_counter DESC LIMIT 1", (store,)).fetchone()
+    except sqlite3.Error:   # an older history file, without the Z numbers
+        return None
+    finally:
+        h.close()
 
 
 def what_is(table, wipe_inventory, wipe_invoices=False):
@@ -495,6 +526,7 @@ def main(argv):
     ap = argparse.ArgumentParser(description="Wipe the beta's transactions from ViewTouch (see the top of this file).")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--next-check", default=str(NEXT_CHECK))
+    ap.add_argument("--next-z", default="")
     ap.add_argument("--store", default="BHDAN")
     ap.add_argument("--wipe-invoices", action="store_true")
     ap.add_argument("--keep-gift-balances", choices=["yes", "no"], default="yes")
@@ -511,6 +543,8 @@ def main(argv):
     data_dir = os.path.abspath(os.path.expanduser(a.data_dir))
     db = os.path.join(data_dir, "viewtouch.db")
     keep_balances = a.keep_gift_balances == "yes"
+    if not a.next_z and a.next_check == "ilsa":
+        a.next_z = "ilsa"
     if a.next_check == "ilsa":
         number, at = last_ilsa_receipt(data_dir, a.store)
         print(f"The last ILSA receipt here is {a.store}-{number}, {at}: ViewTouch goes on from {number + 1}.")
@@ -521,6 +555,16 @@ def main(argv):
     a.next_check = int(a.next_check)
     if a.next_check < 1:
         sys.exit("--next-check must be 1 or more.")
+    if a.next_z == "ilsa":
+        z = last_ilsa_z(data_dir, a.store)
+        if not z:
+            sys.exit(f"--next-z ilsa: no {a.store} Z numbers in the ILSA history. Give the number yourself: --next-z N "
+                     "(the last ILSA Z's number, plus 1).")
+        print(f"The last ILSA Z here is #{z[0]}, {z[1]}: ViewTouch's first Z is #{z[0] + 1}. Check it against ILSA's last paper Z.")
+        a.next_z = str(z[0] + 1)
+    if a.next_z and not (a.next_z.isdigit() and int(a.next_z) > 0):
+        sys.exit("--next-z is a number (1 or more), or ilsa.")
+    a.next_z = int(a.next_z) if a.next_z else None
     if not os.path.exists(db):
         sys.exit(f"Can't find ViewTouch's database: {db}")
     now = int(time.time() * 1000)
@@ -529,8 +573,12 @@ def main(argv):
     ro = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=10)
     before = counts(ro)
     opened = open_checks(ro)
+    used = last_z(ro)
+    if a.next_z and a.next_z <= used:
+        sys.exit(f"--next-z {a.next_z}: ViewTouch has already used Z numbers up to {used} here. Nothing was changed.")
     print(f"ViewTouch data: {db}")
     print(f"Next check number after the wipe: {a.next_check}")
+    print(f"Next Z number after the wipe: {a.next_z or used + 1}")
     if opened:
         print(f"Open checks: {len(opened)}" + ("" if a.force else " - close or cancel them in ViewTouch first, or use --force"))
         print_open(opened)
@@ -544,7 +592,7 @@ def main(argv):
         ro.close()
         rep = wipe(mem, a.next_check, keep_balances, a.wipe_inventory_log, now,
                    remove_cards=a.remove_gift_cards, clear_stock=a.clear_stock,
-                   wipe_invoices=a.wipe_invoices)
+                   wipe_invoices=a.wipe_invoices, next_z=a.next_z)
         print("\nDRY RUN: nothing was changed. After the wipe it would be:")
         print_table(before, counts(mem), a.wipe_inventory_log, rep["cleared"], a.wipe_invoices)
         mem.close()
@@ -610,7 +658,7 @@ def main(argv):
         con.execute("BEGIN EXCLUSIVE")
         rep = wipe(con, a.next_check, keep_balances, a.wipe_inventory_log, now,
                    remove_cards=a.remove_gift_cards, clear_stock=a.clear_stock,
-                   wipe_invoices=a.wipe_invoices)
+                   wipe_invoices=a.wipe_invoices, next_z=a.next_z)
         after = counts(con)
         left = [t for t in list(WIPED) + (list(INVOICES) if a.wipe_invoices else []) if after.get(t)]
         if left:
@@ -632,7 +680,7 @@ def main(argv):
     print_table(before, after, a.wipe_inventory_log, rep["cleared"], a.wipe_invoices)
     if printouts:
         print(f"  printouts/: {printouts:,} printer file(s) removed")
-    print(f"\nNew checks start at {a.next_check}. The ILSA history (ilsa-history.db) was not touched.")
+    print(f"\nNew checks start at {a.next_check}, Z reports at #{rep['next_z']}. The ILSA history (ilsa-history.db) was not touched.")
     print(f"Backup: {target}")
     print(f"To undo: stop ViewTouch, copy {os.path.join(target, 'viewtouch.db')} over {db} "
           f"(delete viewtouch.db-wal and -shm next to it), run vt-server.")

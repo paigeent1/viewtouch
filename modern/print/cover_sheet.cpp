@@ -109,7 +109,7 @@ void drawCoverSheet(QPainter &p, const core::CoverSheet &c, bool guide)
     pen.text(x0, y, q(c.store), 62, true, false, Qt::black, split - x0);
     pen.text(x1, y + 6, q(c.date), 46, true, true);
     y += 74;
-    pen.text(x0, y, q(c.word("Daily Sales Reconciliation")), 34);
+    pen.text(x0, y, q(c.word("Daily Sales Reconciliation")) + (c.z.empty() ? QString() : u"   ·   "_s + q(c.z)), 34);
     if (!c.weather.empty())
         pen.text(x1, y, q(c.word("Weather")) + u' ' + q(c.weather), 32, false, true, Qt::black, (x1 - x0) / 2);
     y += 50;

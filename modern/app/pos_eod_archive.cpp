@@ -100,6 +100,7 @@ CoverSheet PosService::coverSheet() const
     c.store = st.coverName.empty() ? st.storeName : st.coverName;
     const QDateTime opened = QDateTime::fromMSecsSinceEpoch(s_->day.openedAt ? dayBegan() : now());
     c.date = i18n::locale().toString(opened.date(), u"ddd M/d/yyyy"_s).toStdString();
+    c.z = "Z #" + std::to_string(s_->day.id);
     c.customers = std::to_string(customerCount());
     const auto clock = [](std::int64_t ms) { return i18n::timeText(QDateTime::fromMSecsSinceEpoch(ms).time()).toStdString(); };
 
@@ -531,7 +532,7 @@ bool PosService::printEodArchive(qint64 seq, int sides)
     if (!f.open(QIODevice::ReadOnly))
         return fail(tr("The PDF can't be read now: %1").arg(f.errorString()));
     const QByteArray pdf = f.readAll();
-    const QString title = tr("End of Day %1 (day %2)").arg(e->date).arg(e->dayId);
+    const QString title = tr("End of Day %1 (Z #%2)").arg(e->date).arg(e->dayId);
     // A full-page printer when the store has one; else the pages, small, on the receipt printer.
     for (const PrinterConfig &p : s_->settings.printers)
         if (p.effectiveFormat() == "pdf") {

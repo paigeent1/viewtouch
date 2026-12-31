@@ -17,7 +17,7 @@ namespace vt::core {
 // One business day, from opening until End of Day. Closed checks belong to
 // the day they were closed in (like the legacy archives).
 struct BusinessDay {
-    std::int64_t id = 0;
+    std::int64_t id = 0;         // also its Z number: one more each End of Day, never reset or used twice (owner 2026-12-31)
     std::int64_t openedAt = 0;   // epoch ms
     std::int64_t closedAt = 0;   // 0 while open
 

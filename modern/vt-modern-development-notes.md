@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-31 11:07 ET — Bob (Claude) — Z numbers: every closed day is a numbered Z
+- **What:** The day's number is its Z number (BusinessDay::id: one more each End of Day, saved with the day, never reset or used twice). It shows as Z #N instead of day N: the Z slip (Z REPORT #N), the cover sheet, the End of Day PDF's heading and file name (2026-12-31 Z59.pdf), Reports' past days, the End of Day archive, the End of Day screen and its notice. No setting changes it. vt-wipe-transactions keeps the sequence: --next-z N, or ilsa (from the ILSA history's last Z for the store; the default with --next-check ilsa); without it the numbers go on from the beta's; a used number is refused. It writes meta next_day_id, read at every start. Tests; manual chapters 10 and 31; GO_LIVE. Server: changed. Tablet app: changed.
+- **Why:** Owner 2026-12-31: a Z report counter instead of 'Day x'; auditors look for the Z report.
+- **Files:** (none)
+- **Next person must know:** At a cutover check the first Z it prints against the old system's last paper Z before the real wipe.
+
 ### 2026-12-31 10:00 ET — Bob (Claude) — A license scans with Caps Lock on
 - **What:** core/id_card.hh reads a license whose capitals arrive small: a keyboard-mode scanner types it, so Caps Lock on the counter keyboard turns ANSI into ansi and the ID check called it the small barcode (UPCs, all numbers, still rang). A long code that isn't a license now says 'The ID didn't read right. Scan it again, or touch Won't scan.' instead. Tests; manual chapter 23. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-31: BHDAN's Symbol stopped passing the ID check with no new build, also after a restart. Caps Lock is the likely cause; the owner is checking.

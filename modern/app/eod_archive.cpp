@@ -248,7 +248,7 @@ std::optional<Entry> archiveDay(const QString &dbPath, const QString &archiveDir
     const auto before = std::ranges::count_if(all, [&](const Entry &e) {
         return isLocal(e) && e.dayId == dayId && e.date == day;
     });
-    QString name = u"%1 day %2"_s.arg(day).arg(dayId);
+    QString name = u"%1 Z%2"_s.arg(day).arg(dayId);
     if (before > 0)
         name += u" (re-archived %1)"_s.arg(before + 1);
     const QString year = QString::number(date.year());
