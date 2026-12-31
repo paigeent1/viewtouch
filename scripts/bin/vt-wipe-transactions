@@ -351,13 +351,14 @@ def last_ilsa_receipt(data_dir, store):
     if not os.path.exists(path):
         sys.exit(f"--next-check ilsa: no ILSA history here ({path}). Run vt-ilsa-history first.")
     h = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=10)
+    # The + keeps SQLite on the day index: by source_id it read a copy's every receipt for every day (hours, 2026-12-31).
     try:
         row = h.execute("SELECT r.receipt_num, COALESCE(NULLIF(r.at, ''), r.day), r.day FROM legacy_receipts r JOIN legacy_days d "
-                        "ON d.source_id = r.source_id AND d.day = r.day WHERE d.store = ? "
+                        "ON d.source_id = +r.source_id AND d.day = r.day WHERE d.store = ? "
                         "ORDER BY r.day DESC, r.receipt_num DESC LIMIT 1", (store,)).fetchone()
         if not row:
             sys.exit(f"--next-check ilsa: no {store} receipts in the ILSA history.")
-        near = h.execute("SELECT MAX(r.receipt_num) FROM legacy_receipts r JOIN legacy_days d ON d.source_id = r.source_id "
+        near = h.execute("SELECT MAX(r.receipt_num) FROM legacy_receipts r JOIN legacy_days d ON d.source_id = +r.source_id "
                          "AND d.day = r.day WHERE d.store = ?", (store,)).fetchone()[0]
     finally:
         h.close()
@@ -374,7 +375,7 @@ def last_ilsa_z(data_dir, store):
     if not os.path.exists(path):
         return None, None
     h = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=10)
-    zs = "FROM legacy_z z JOIN legacy_days d ON d.source_id = z.source_id AND d.day = z.day WHERE d.store = ? "
+    zs = "FROM legacy_z z JOIN legacy_days d ON d.source_id = +z.source_id AND d.day = z.day WHERE d.store = ? "
     try:
         run = h.execute(f"SELECT z.z_counter, z.z_at {zs} AND COALESCE(z.z_at, '') <> '' "
                         "ORDER BY z.z_at DESC, z.z_counter DESC LIMIT 1", (store,)).fetchone()
@@ -580,6 +581,7 @@ def main(argv):
     ap.add_argument("--data-dir", default=DATA_DIR)
     ap.add_argument("--backup-root", default=BACKUP_ROOT)
     a = ap.parse_args(argv)
+    sys.stdout.reconfigure(line_buffering=True)   # shown as it runs, through tee too
     data_dir = os.path.abspath(os.path.expanduser(a.data_dir))
     db = os.path.join(data_dir, "viewtouch.db")
     keep_balances = a.keep_gift_balances == "yes"

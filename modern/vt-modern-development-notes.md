@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-31 14:57 ET — Bob (Claude) — The wipe finds ILSA's last receipt in a second
+- **What:** vt-wipe-transactions --next-check ilsa: its look for the last ILSA receipt and Z uses the day index (0.4 s on a made-up history of 1.2 million receipts; before, it was stopped unfinished after a minute, and at BHDAN after 15). What it prints shows line by line through tee. Server: changed (script only). Tablet app: no change.
+- **Why:** BHDAN 2026-12-31: the practice run sat with nothing on the screen.
+- **Files:** (none)
+
 ### 2026-12-31 14:19 ET — Bob (Claude) — Transaction numbers print as store letters and 7 digits; Z numbers without zeros
 - **What:** The number on a receipt, gift receipt, receipt barcode and in Exceptions search is now the store letters and 7 digits (RBHD-0839577; 0000042 for a store with no letters). Kitchen tickets, order slips and screen messages keep the short number. Lookups take it with or without the zeros. Z numbers print plain again (Z REPORT #7255, file Z312.pdf). ILSA history finds a receipt typed with 8 digits (00836100). Manual updated. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-31: the 7 digits he asked for were meant for transaction numbers, not Z numbers.
