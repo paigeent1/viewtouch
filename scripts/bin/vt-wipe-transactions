@@ -340,7 +340,7 @@ def wipe(con, next_check, keep_balances, wipe_inventory, now, remove_cards=False
     con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_check_id', ?)", (str(next_check),))
     con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('next_day_id', ?)", (str(next_z),))
     con.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('transactions_wiped_at', ?)", (str(now),))
-    report["cleared"]["meta"] = f"next_check_id = {next_check}, next Z = {next_z:07d}"
+    report["cleared"]["meta"] = f"next_check_id = {next_check}, next Z = {next_z}"
     report["next_z"] = next_z
     return report
 
@@ -604,7 +604,7 @@ def main(argv):
             sys.exit(f"--next-z ilsa: ILSA's Z #{still} was still open when its copy was made (the last one run is #{z[0]}, "
                      f"{z[1]}). Run ILSA's Z, copy its database again and bring the history in again (vt-ilsa-history). Or, if "
                      f"nothing more will be rung in ILSA, give the number yourself: --next-z N. Nothing was changed.")
-        print(f"The last ILSA Z here is #{z[0]}, {z[1]}: ViewTouch's first Z is #{z[0] + 1:07d}. Check it against ILSA's last paper Z.")
+        print(f"The last ILSA Z here is #{z[0]}, {z[1]}: ViewTouch's first Z is #{z[0] + 1}. Check it against ILSA's last paper Z.")
         a.next_z = str(z[0] + 1)
     if a.next_z and not (a.next_z.isdigit() and int(a.next_z) > 0):
         sys.exit("--next-z is a number (1 or more), or ilsa.")
@@ -622,8 +622,8 @@ def main(argv):
         sys.exit(f"--next-z {a.next_z}: ViewTouch has already used Z numbers up to {used} here. Nothing was changed. "
                  "(A fresh start from that number: add --restart-z.)")
     print(f"ViewTouch data: {db}")
-    print(f"Next check number after the wipe: {a.next_check}")
-    print(f"Next Z number after the wipe: {a.next_z or used + 1:07d}"
+    print(f"Next check number after the wipe: {a.next_check:07d}")
+    print(f"Next Z number after the wipe: {a.next_z or used + 1}"
           + (f" (a fresh start: the numbers up to {used} here are the beta's)" if a.next_z and a.next_z <= used else ""))
     if opened:
         print(f"Open checks: {len(opened)}" + ("" if a.force else " - close or cancel them in ViewTouch first, or use --force"))
@@ -738,7 +738,7 @@ def main(argv):
     print_table(before, after, a.wipe_inventory_log, rep["cleared"], a.wipe_invoices)
     if printouts:
         print(f"  printouts/: {printouts:,} printer file(s) removed")
-    print(f"\nNew checks start at {a.next_check}, Z reports at #{rep['next_z']:07d}. The ILSA history (ilsa-history.db) was not touched.")
+    print(f"\nNew checks start at {a.next_check:07d}, Z reports at #{rep['next_z']}. The ILSA history (ilsa-history.db) was not touched.")
     print(f"Backup: {target}")
     print(f"To undo: stop ViewTouch, copy {os.path.join(target, 'viewtouch.db')} over {db} "
           f"(delete viewtouch.db-wal and -shm next to it), run vt-server.")

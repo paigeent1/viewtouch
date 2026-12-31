@@ -205,7 +205,7 @@ TEST_CASE("Receipt and kitchen ticket contents", "[print]")
     const std::string r = renderText(receipt(c, ctx(seed.settings)), 42);
     CHECK(contains(r, "ViewTouch Café"));
     CHECK(contains(r, "123 Main Street"));
-    CHECK(contains(r, "Check #42"));
+    CHECK(contains(r, "Check #0000042"));
     CHECK(contains(r, "Classic Burger"));
     CHECK(contains(r, "Onion Rings"));
     CHECK_FALSE(contains(r, "No pickles"));    // kitchen notes stay off the receipt

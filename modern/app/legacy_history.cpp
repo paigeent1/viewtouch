@@ -631,7 +631,7 @@ std::vector<Receipt> findReceipts(const QString &path, const QString &query, int
     return withHistory<Rows>(path, error, Rows{}, [&](QSqlDatabase &db) {
         static const QRegularExpression day(u"^\\d{4}-\\d{2}-\\d{2}$"_s);
         // "836100", "#836100", "BHDAN-836100", "bhdan836100": that receipt (of that store's copies).
-        static const QRegularExpression number(u"^#?([A-Za-z]{2,8})?[- ]?(\\d{1,7})$"_s);
+        static const QRegularExpression number(u"^#?([A-Za-z]{2,8})?[- ]?(\\d{1,7}|0\\d{7})$"_s);   // as printed, 00836100, too
         static const QRegularExpression upc(u"^\\d{8,14}$"_s);
         static const QRegularExpression amount(u"^\\$?(\\d+)\\.(\\d\\d)$"_s);
         const QString qy = query.trimmed();
@@ -647,6 +647,12 @@ std::vector<Receipt> findReceipts(const QString &path, const QString &query, int
             if (!m.captured(1).isEmpty()) {
                 where += u" AND upper(%1) = ?"_s.arg(prefixColumn(db));
                 args << m.captured(1).toUpper();
+            } else if (upc.match(qy).hasMatch()) {   // 8 digits with a 0 in front can be a UPC-E too
+                QString bare = qy;
+                while (bare.startsWith(u'0'))
+                    bare.remove(0, 1);
+                where = u"(r.receipt_num = ? OR r.id IN (SELECT receipt_id FROM legacy_lines WHERE upc IN (?, ?)))"_s;
+                args << qy << bare;
             }
         } else if (upc.match(qy).hasMatch()) {
             // ILSA kept codes as numbers (a UPC's leading 0 lost): either way.

@@ -25,11 +25,10 @@ struct BusinessDay {
     bool operator==(const BusinessDay &) const = default;
 };
 
-// A Z number as it's printed: always 7 digits, 0004642 (owner 2026-12-31).
+// A Z number as it's printed: 7255, no zeros in front (owner 2026-12-31).
 inline std::string zNumber(std::int64_t id)
 {
-    std::string s = std::to_string(id);
-    return s.size() < 7 ? std::string(7 - s.size(), '0') + s : s;
+    return std::to_string(id);
 }
 
 // Cash in or out of a drawer that is not a sale.
