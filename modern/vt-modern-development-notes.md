@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-31 12:54 ET — Bob (Claude) — ILSA history: refunded tax is taken off, not added
+- **What:** vt-ilsa-history: ILSA writes TAXn_REFUND_AMT as a minus; the import took a minus away, so each refund's tax was added (receipts and the Z's own tax alike, so the self-check agreed with itself). net_tax() uses its size. --fix-refund-tax [--dry-run] puts right every copy already in from its export, then rechecks. Self-test. Server: no change. Tablet app: no change.
+- **Why:** The owner's tie-out 2026-12-31 against ILSA's own Date Range Z Report: tax was over by exactly twice the refunded tax.
+- **Files:** (none)
+- **Next person must know:** ILSA vs ViewTouch's tax for past years was high by twice each period's refunded tax until this is run at a store.
+
 ### 2026-12-31 12:20 ET — Bob (Claude) — Wipe: customers, a fresh start for the Z numbers; Z numbers are 7 digits
 - **What:** Z numbers print as 7 digits everywhere (core::zNumber: Z REPORT #0004642, 2026-12-31 Z0004642.pdf). vt-wipe-transactions: --remove-customers all | special (special keeps tax exempt, house account, Employee, own price; the dry run lists them) and removes transfers/customer-sync.json with them (other stores' lists aren't touched); --next-z N --restart-z lets a store begin again at a number its beta used (the changes kept get day 0, from before day 1); the day's delivery list and separate deposits are cleared too. vt-ilsa-export shows each table as it's read. Tests; manual chapter 31. Server: changed. Tablet app: changed.
 - **Why:** Owner 2026-12-31: wipe BHDAN and its customers now and tie out against ILSA; HCA gets a fresh start for 2027 with its Z at 0000001; 'Have z counter with only 7 digits too'.
