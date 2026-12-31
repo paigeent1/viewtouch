@@ -15,7 +15,7 @@ namespace vt::core {
 struct CoverSheet {
     std::string store;      // DANBURY (coverName)
     std::string date;       // Sun 12/20/2026
-    std::string z;          // Z #0004642
+    std::string z;          // Z #4642
     std::string weather;    // 45°F Partly Cloudy
     std::string customers;  // 47
     // Day totals, in order: Credit Cards, Cash Deposit, Coupons (mfr), BH Coupons, GCards Redeemed,

@@ -70,7 +70,7 @@ std::vector<core::legacy::EmployeeItemRow> employeeItems(const QString &path, co
                                                          const QString &filter, QString *error = nullptr,
     const QString &store = {});
 // Receipts (without their lines), the newest first: `query` empty: all; "2026-10-28": that day;
-// "#412345" or up to 7 digits: that receipt number ("BHDAN-412345", "bhdan412345": of that store's copies); 8 digits or more: a UPC sold on it; "12.34":
+// "#412345" or up to 7 digits (or 8 with a 0 in front, "00412345"): that receipt number ("BHDAN-412345", "bhdan412345": of that store's copies); 8 digits or more: a UPC sold on it; "12.34":
 // that total; else a word in an item's name.
 std::vector<core::legacy::Receipt> findReceipts(const QString &path, const QString &query, int limit, int offset,
                                                 QString *error = nullptr,

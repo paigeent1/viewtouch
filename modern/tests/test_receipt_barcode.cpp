@@ -90,8 +90,12 @@ void withHistory(PosService &pos)
 
 TEST_CASE("Receipt reference: R + check prefix + - + number; never an item's UPC", "[receipts][barcode]")
 {
-    CHECK(core::receiptReference("", 42) == "R-42");
-    CHECK(core::receiptReference("hca", 5012) == "RHCA-5012");
+    CHECK(core::receiptReference("", 42) == "R-0000042");
+    CHECK(core::receiptReference("hca", 5012) == "RHCA-0005012");
+    CHECK(core::receiptReference("BHD", 839577) == "RBHD-0839577");
+    CHECK(core::receiptReference("BHD", 12345678) == "RBHD-12345678");
+    CHECK(core::transactionNumber("", 42) == "0000042");
+    CHECK(core::parseReceiptReference("RBHD-0839577")->checkId == 839577);
     CHECK(core::normalCheckPrefix(" bh-dan ") == "BHDAN");
     CHECK(core::normalCheckPrefix("ABCDEFGHIJK") == "ABCDEFGH");   // at most 8
 
@@ -156,8 +160,8 @@ TEST_CASE("Receipt barcode: off, none; on, at the bottom of receipts, reprints a
         // The store's prefix is on it.
         s.checkPrefix = "HCA";
         const print::Document d = print::receipt(c, ctx(s));
-        CHECK(has(print::renderEscPos(d, 42), code128Command("RHCA-42")));
-        CHECK(has(print::renderText(d, 42), "RHCA-42"));
+        CHECK(has(print::renderEscPos(d, 42), code128Command("RHCA-0000042")));
+        CHECK(has(print::renderText(d, 42), "RHCA-0000042"));
         // The picture of the receipt (Exceptions, PDF) draws the bars: taller, black in the middle.
         s.receiptBarcode = false;
         const QImage without = print::ticketImage(print::receipt(c, ctx(s)), 42);
@@ -262,7 +266,7 @@ TEST_CASE("Receipt barcode: a scan at the register opens Find a check on that ch
     // Another store's, on the order screen: said; the screen stays where it is.
     REQUIRE(c.jumpTo(u"menu-all"_s));
     said.clear();
-    c.scanned(u"RHCA-501"_s);
+    c.scanned(u"RHCA-0000501"_s);
     CHECK(c.pageId() == u"menu-all"_s);
     CHECK(said.join(u" "_s).contains(u"That receipt is from HCA; look it up there."_s));
     CHECK(notOnFile.isEmpty());

@@ -219,6 +219,8 @@ TEST_CASE("ILSA history: receipts found and shown read-only", "[legacy]")
     CHECK(app::legacy::findReceipts(path, u"#9003"_s, 50, 0).size() == 2);
     CHECK(app::legacy::findReceipts(path, u"9003"_s, 50, 0, nullptr, u"BHDAN"_s).size() == 1);
     CHECK(app::legacy::findReceipts(path, u"bhnm9003"_s, 50, 0).size() == 1);
+    CHECK(app::legacy::findReceipts(path, u"00009003"_s, 50, 0).size() == 2);        // 8 digits
+    CHECK(app::legacy::findReceipts(path, u"BHDAN-00009003"_s, 50, 0).size() == 1);
     CHECK(app::legacy::findReceipts(path, u"HCA-9003"_s, 50, 0).empty());
     const auto byNumber = app::legacy::findReceipts(path, u"BHDAN-9003"_s, 50, 0);
     REQUIRE(byNumber.size() == 1);

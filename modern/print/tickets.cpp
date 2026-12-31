@@ -1,4 +1,5 @@
 #include "print/tickets.hh"
+#include "core/receipt_ref.hh"
 #include "core/system_discount.hh"
 
 #include <QString>
@@ -165,7 +166,7 @@ Document receipt(const Check &check, const TicketContext &ctx)
     const Totals t = check.totals(ctx.settings.tax);
     Document d;
     receiptHeader(d, ctx);
-    d.columns(ctx.tr("Check #%1", {std::to_string(check.id)}), check.label, true);
+    d.columns(ctx.tr("Check #%1", {transactionNumber(ctx.settings.checkPrefix, check.id)}), check.label, true);
     d.columns(ctx.tr("Server: %1", {serverFirstLastInitial(check.serverName)}), ctx.tr("Guests: %1", {std::to_string(check.guests)}));
     {
         const std::string op = check.openedAt ? ctx.dateTime(check.openedAt) : ctx.dateTime(ctx.now);
@@ -387,7 +388,7 @@ Document giftReceipt(const Check &check, const TicketContext &ctx)
     Document d;
     receiptHeader(d, ctx);
     d.center(upper(ctx.tr("Gift receipt")), true, true);
-    d.columns(ctx.tr("Check #%1", {std::to_string(check.id)}), ctx.dateTime(check.closedAt ? check.closedAt : ctx.now));
+    d.columns(ctx.tr("Check #%1", {transactionNumber(ctx.settings.checkPrefix, check.id)}), ctx.dateTime(check.closedAt ? check.closedAt : ctx.now));
     d.rule();
     for (const OrderLine &l : check.lines) {
         if (l.voided || l.corrected || l.isComment())
