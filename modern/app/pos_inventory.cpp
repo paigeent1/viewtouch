@@ -309,6 +309,16 @@ void PosService::stampNewLine(OrderLine &l) const
             }
         }
     }
+    // Its department now, frozen too: realigning the price book never moves a past sale.
+    l.deptId.clear();
+    l.deptName.clear();
+    if (!l.isComment() && !l.isGiftCard() && !l.isFee())
+        if (const MenuItem *item = findItem(qs(l.itemId)); item && !item->family.empty()) {
+            l.deptId = item->family;
+            for (const MenuCategory &cat : s_->categories())
+                if (cat.id == item->family)
+                    l.deptName = cat.name;
+        }
     for (Modifier &m : l.modifiers)
         stampModifier(m);
     // A manufacturer buydown / promotion running now: its line goes under the item (pos_buydowns.cpp).

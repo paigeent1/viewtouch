@@ -165,6 +165,11 @@ QJsonObject toJson(const Check &c)
         // Cost at the time of sale: absent on old lines (unknown, not 0).
         if (l.costKnown)
             lo.insert(u"unitCost"_s, qint64(l.unitCost.cents()));
+        // Its department when it was rung.
+        if (!l.deptId.empty()) {
+            lo.insert(u"deptId"_s, qs(l.deptId));
+            lo.insert(u"deptName"_s, qs(l.deptName));
+        }
         // Who rang it in, and when.
         if (!l.addedById.empty())
             lo.insert(u"addedById"_s, qs(l.addedById));
@@ -190,9 +195,9 @@ QJsonObject toJson(const Check &c)
             lo.insert(u"kitContents"_s, kc);
             if (l.kitPrint)
                 lo.insert(u"kitPrint"_s, true);
-            if (l.carton)
-                lo.insert(u"carton"_s, true);
         }
+        if (l.carton)   // was saved for kits only
+            lo.insert(u"carton"_s, true);
         if (l.exemptFrom)
             lo.insert(u"exemptFrom"_s, qs(toString(*l.exemptFrom)));
         // Responsible service: standard drinks in one, and the seats it is shared across.
@@ -360,6 +365,8 @@ std::optional<Check> checkFromJson(const QJsonObject &o)
         l.shareGroup = i64(lo.value(u"shareGroup"));
         l.costKnown = lo.contains(u"unitCost");
         l.unitCost = l.costKnown ? money(lo.value(u"unitCost")) : Money();
+        l.deptId = ss(lo.value(u"deptId").toString());
+        l.deptName = ss(lo.value(u"deptName").toString());
         l.addedById = ss(lo.value(u"addedById").toString());
         l.addedByName = ss(lo.value(u"addedByName").toString());
         l.addedAt = i64(lo.value(u"addedAt"));

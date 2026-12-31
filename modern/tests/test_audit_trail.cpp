@@ -77,6 +77,27 @@ TEST_CASE("A sale line keeps the cost it had when it was rung", "[audit][cost]")
         CHECK(tea->unitCost == Money::fromCents(80));
         CHECK_FALSE(water->costKnown);
         CHECK_FALSE(water->costAtSale().has_value());
+        // Its department when it was rung, kept when the item is moved after (owner 2026-12-31).
+        core::MenuItem *item = nullptr;
+        for (core::MenuItem &m : shared.menu)
+            if (m.id == "tea")
+                item = &m;
+        REQUIRE(item);
+        const std::string was = item->family;
+        REQUIRE_FALSE(was.empty());
+        CHECK(tea->deptId == was);
+        CHECK_FALSE(tea->deptName.empty());
+        item->family = "moved-somewhere";
+        core::Check kept = c;
+        for (core::OrderLine &l : kept.lines)
+            l.carton = l.itemId == "tea";
+        const auto read = app::checkFromJson(app::toJson(kept));
+        REQUIRE(read);
+        CHECK(lineFor(*read, "tea")->deptId == was);
+        CHECK(lineFor(*read, "tea")->deptName == tea->deptName);
+        CHECK(lineFor(*read, "tea")->carton);
+        CHECK_FALSE(lineFor(*read, "classic-burger")->carton);
+        item->family = was;
     }
 
     // Costs go up afterwards: what was sold keeps what it cost then.

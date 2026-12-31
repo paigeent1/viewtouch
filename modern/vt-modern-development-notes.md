@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2026-12-31 13:34 ET — Bob (Claude) — Each sale line keeps its department
+- **What:** OrderLine deptId and deptName: the item's category and its name when it was rung, frozen beside the cost (stamped with it, saved in the check's JSON). Kept only: every report still groups by the item's category now. Also: a line's carton mark was saved only for sampler kits; saved for every line now. Test in test_audit_trail. Server: changed. Tablet app: no change.
+- **Why:** Owner 2026-12-31, before the cutover and before he realigns departments: ILSA kept the department when sold, which is how its two reports could be tied out; he chose 'just save it', reports to be decided later. It can't be added to sales already rung.
+- **Files:** (none)
+- **Next person must know:** When he realigns: give Categories and Gross Profit 'when sold' / 'item's department now' (deptId, deptName; empty on lines rung before this: the item's now).
+
 ### 2026-12-31 13:08 ET — Bob (Claude) — ILSA history: the discounts older imports missed
 - **What:** --fix-history (was --fix-tax-and-change) also gives each line its percent and subtotal discount from the export: the import has read PDetail's ..._DISCT columns only since 2026-11-09, and days brought in before that kept only system discounts, so sales by department were too high by the rest. A line's seq is its row in PDetail; the amount must match too. Self-test; manual chapter 31. Server: no change. Tablet app: no change.
 - **Why:** The owner's 2026 tie-out: quantities, tax, cash, cards all tied; net sales was over by exactly the discounts missing on days before 10/29.

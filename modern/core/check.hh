@@ -97,6 +97,11 @@ struct OrderLine {
     // a line rung before costs were kept, or an item with no cost; reports say so.
     Money unitCost;
     bool costKnown = false;
+    // Its item's department when it was rung (the category's id and its name then), frozen like the cost: moving the
+    // item or renaming the department later leaves the sale as it was (owner 2026-12-31, before he realigns the price
+    // book). Kept only: no report uses it yet. Old lines, comments, gift cards and fees: empty.
+    std::string deptId;
+    std::string deptName;
     // Who rang it in, on that terminal, and when (epoch ms). Kept through transfer, move, merge, split,
     // reopen and void (spiffs: the humidor attendant who sold it on a server's check gets the credit).
     // Self-order kiosk: no id, name "Kiosk". Old lines: empty (reports use the check's server). Not printed.
