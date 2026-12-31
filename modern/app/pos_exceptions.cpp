@@ -7,6 +7,7 @@
 #include "app/i18n.hh"
 #include "app/pos_json.hh"
 #include "app/pos_service.hh"
+#include "core/receipt_ref.hh"
 
 #include <QDateTime>
 #include <QPointer>
@@ -51,6 +52,9 @@ std::int64_t typedCheckNumber(QString text, const QString &prefix)
 {
     text = text.trimmed();
     if (text.startsWith(u'#'))
+        text.remove(0, 1);
+    // "RBHD-0839577" as the receipt has it, or "BHD-839577".
+    if (!prefix.isEmpty() && text.startsWith(u'R' + prefix + u'-', Qt::CaseInsensitive))
         text.remove(0, 1);
     if (!prefix.isEmpty() && text.startsWith(prefix, Qt::CaseInsensitive))
         text.remove(0, prefix.size());
@@ -227,7 +231,7 @@ void PosService::showExceptions()
         rows << QVariantMap{{u"at"_s, qint64(e.at)}, {u"when"_s, i18n::dateTimeText(at)},
                             {u"who"_s, qs(e.who)}, {u"type"_s, qs(e.type)}, {u"typeLabel"_s, typeLabel(e.type)},
                             {u"checkId"_s, qint64(e.checkId)},
-                            {u"check"_s, e.checkId ? (prefix.isEmpty() ? u"#%1"_s.arg(e.checkId) : prefix + u'-' + QString::number(e.checkId))
+                            {u"check"_s, e.checkId ? (prefix.isEmpty() ? u"#"_s : QString()) + qs(transactionNumber(s_->settings.checkPrefix, e.checkId))
                                                    : qs(e.drawer)},
                             {u"what"_s, i18n::phrase(i18n::current(), qs(e.what))}, {u"amount"_s, e.amount.cents() ? format(e.amount) : QString()},
                             {u"reason"_s, qs(e.reason)}, {u"approvedBy"_s, qs(e.approvedBy)}};
@@ -270,7 +274,7 @@ Report PosService::exceptionSearchReport() const
     for (const ExceptionEntry &e : exceptionHits_)
         r.line({ss(i18n::dateTimeText(QDateTime::fromMSecsSinceEpoch(e.at))) + " · " + e.who + " · " + ss(typeLabel(e.type))
                     + (e.what.empty() ? "" : ": " + e.what),
-                e.checkId ? (prefix.isEmpty() ? "#" + std::to_string(e.checkId) : ss(prefix) + "-" + std::to_string(e.checkId)) : e.drawer,
+                e.checkId ? (prefix.isEmpty() ? "#" : "") + transactionNumber(s_->settings.checkPrefix, e.checkId) : e.drawer,
                 e.reason, e.approvedBy, e.amount.cents() ? ss(format(e.amount)) : std::string()});
     if (exceptionHits_.empty())
         r.note(ss(tr("Nothing matches.")));

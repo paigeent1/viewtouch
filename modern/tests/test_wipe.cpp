@@ -375,7 +375,7 @@ TEST_CASE("Cutover: vt-wipe-transactions wipes the beta, keeps the store, checks
     CHECK(went->lastCheckId == 836100);
     CHECK(went->lastDayId == 4641);
     PosService first(*went, nullptr);
-    CHECK(first.coverSheet().z == "Z #0004642");
+    CHECK(first.coverSheet().z == "Z #4642");
 
     // --next-z 1 --restart-z: a store's fresh start; the price change kept is from before day 1.
     const QString fourth = dir.filePath(u"fourth"_s);
@@ -394,5 +394,5 @@ TEST_CASE("Cutover: vt-wipe-transactions wipes the beta, keeps the store, checks
     REQUIRE(newYear);
     PosService dayOne(*newYear, nullptr);
     CHECK(dayOne.shared()->day.id == 1);
-    CHECK(dayOne.coverSheet().z == "Z #0000001");
+    CHECK(dayOne.coverSheet().z == "Z #1");
 }

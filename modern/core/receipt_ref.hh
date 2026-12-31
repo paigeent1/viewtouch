@@ -10,7 +10,7 @@ namespace vt::core {
 
 // The barcode at the bottom of a receipt (Store Settings > Receipts > Print a barcode on receipts):
 // "R", the store's check prefix (Store Settings > The store; empty for none), "-", the check number:
-// "R-5012", "RHCA-5012". It has letters and a dash, so it can never be an item's UPC (digits only);
+// 7 digits, zeros in front (owner 2026-12-31): "R-0005012", "RHCA-0005012". It has letters and a dash, so it can never be an item's UPC (digits only);
 // scanned at the register it opens that check on Find a check (for a return).
 
 // A check prefix as kept and printed: letters and digits only, in capitals, at most 8 ("hca " -> "HCA").
@@ -25,9 +25,23 @@ inline std::string normalCheckPrefix(std::string_view typed)
     return out;
 }
 
+// A check number's 7 digits: 839577 -> "0839577".
+inline std::string checkDigits(std::int64_t checkId)
+{
+    const std::string s = std::to_string(checkId);
+    return s.size() < 7 ? std::string(7 - s.size(), '0') + s : s;
+}
+
 inline std::string receiptReference(std::string_view prefix, std::int64_t checkId)
 {
-    return "R" + normalCheckPrefix(prefix) + "-" + std::to_string(checkId);
+    return "R" + normalCheckPrefix(prefix) + "-" + checkDigits(checkId);
+}
+
+// A check's transaction number as printed on its receipt: the barcode's reference ("RBHD-0839577"),
+// or only the 7 digits for a store without letters.
+inline std::string transactionNumber(std::string_view prefix, std::int64_t checkId)
+{
+    return normalCheckPrefix(prefix).empty() ? checkDigits(checkId) : receiptReference(prefix, checkId);
 }
 
 struct ReceiptReference {

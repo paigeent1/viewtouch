@@ -1167,7 +1167,7 @@
 <li>Reports (today) → <b>X Report</b>.</li>
 </ul>
 <h3>Z numbers</h3>
-<p>Each time the day is closed, its Z report gets the next number: <b>Z REPORT #0004642</b>, then #0004643 (always 7 digits). ViewTouch never resets them, and there is no setting to change them. An X report has no number.</p>
+<p>Each time the day is closed, its Z report gets the next number: <b>Z REPORT #4642</b>, then #4643. ViewTouch never resets them, and there is no setting to change them. An X report has no number.</p>
 <p>The number is on the Z slip, the cover sheet, the End of Day PDF and its file name, the list of past days in Reports, and the End of Day archive. The End of Day screen shows the number the day will close as. (Days closed before December 31, 2026 say <i>day 45</i> on their PDFs. It is the same number.)</p>
 <p>The Retail screen's <b>CASHIER DUTY</b> page also has the drawer, No Sale, past receipts, open checks and the time clock (chapter 19).</p>
 <h2>Tips</h2>
@@ -1646,7 +1646,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <h2>The End of Day archive</h2>
 <p><b>Manager → Reports → End of Day archive</b> (managers only; on the register and on tablets).</p>
 <ul>
-<li><b>What is kept:</b> each day's End of Day PDF, kept on the store's computer beside its database, in the <i>eod-archive</i> folder, one folder a year: <i>eod-archive/2026/2026-11-14 Z0000312.pdf</i>. It is made read-only, and ViewTouch never writes over it or deletes it.</li>
+<li><b>What is kept:</b> each day's End of Day PDF, kept on the store's computer beside its database, in the <i>eod-archive</i> folder, one folder a year: <i>eod-archive/2026/2026-11-14 Z312.pdf</i>. It is made read-only, and ViewTouch never writes over it or deletes it.</li>
 <li><b>Its fingerprint:</b> each PDF's fingerprint (SHA-256) is kept in the database with the day, in a chain: each day's record includes the record before it. Changing a PDF, or changing or removing a record, breaks the chain, and the next check says where: <i>Day 2026-11-14: the PDF has changed since it was archived</i>, a PDF missing, or a record missing.</li>
 <li><b>Honestly:</b> this makes any change show; it can't make a change impossible. Someone with the computer's administrator password could still edit the files, but not without the check catching it.</li>
 <li><b>The screen:</b> the days, newest first, on the left (or <b>Go to a day…</b> on the calendar). Touch one: its PDF on the right, a page at a time (‹ ›, − + to zoom). <b>Print</b> sends it to the office printer when the store has one (it asks one or two sides), else page by page, small, on the receipt printer. At the top: the last check (<i>All 212 archived days check out</i>, or the first problem found) and <b>Check now</b>.</li>
@@ -2738,7 +2738,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <li>Type in the search box, or touch <b>Day…</b> beside it to pick a day on the calendar. You can type:
 <ul>
 <li>a day: <code>2026-10-28</code> (every receipt that day);</li>
-<li>a receipt number: <code>BHDAN-836100</code>, <code>bhdan836100</code> or just <code>836100</code>;</li>
+<li>a receipt number: <code>BHDAN-836100</code>, <code>bhdan836100</code> or just <code>836100</code> (zeros in front are fine: <code>00836100</code>);</li>
 <li>a UPC (8 digits or more): every receipt that sold it;</li>
 <li>a total: <code>12.34</code>;</li>
 <li>a word from an item's name.</li>
@@ -2803,7 +2803,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <p>This chapter covers the barcode at the bottom of a receipt, the store letters (check prefix) on it, and how checks are numbered. Everything else on receipts is in chapter 11.</p>
 
 <h2>Store letters (check prefix)</h2>
-<p>Each store has its own letters. They go on the receipt barcode, so a receipt from one store is never mixed up with another's.</p>
+<p>Each store has its own letters. They go on the receipt and its barcode, so a receipt from one store is never mixed up with another's.</p>
 <table border="1" cellpadding="5" cellspacing="0" width="100%">
 <tr><th>Letters</th><th>Store</th><th>Used for</th></tr>
 <tr><td>HCA</td><td>Hat City Ale House</td><td>New ViewTouch checks</td></tr>
@@ -2814,11 +2814,11 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 </table>
 <p>BHDAN and BHNM are kept so old ILSA receipts can still be found by their number. New checks never use them.</p>
 <p><b>To set this store's letters:</b> Manager → Store Settings → <b>Receipts</b> → <i>Check prefix</i>. Type the letters (letters and digits only, up to 8; small letters become capitals) and Save. Empty means none.</p>
-<div class="tip">For now the letters go only on the barcode. The receipt itself still says <i>Check #100001</i>.</div>
+<div class="tip">The receipt itself has the same number at the top: <i>Check #RBHD-0839577</i>. Kitchen tickets, order slips and the screens show the short number, <i>#839577</i>.</div>
 
 <h2>The receipt barcode</h2>
 <p><b>To turn it on:</b> Manager → Store Settings → <b>Receipts</b> → <i>Print a barcode on receipts</i> (off to start), and Save.</p>
-<p>From then on every receipt, reprint and gift receipt ends with a barcode. Under it is the check's reference: <b>R</b>, the store letters, a dash and the check number, like <code>RHCA-100245</code>. A store with no letters prints <code>R-100245</code>.</p>
+<p>From then on every receipt, reprint and gift receipt ends with a barcode. Under it is the check's reference: <b>R</b>, the store letters, a dash and the check number in 7 digits, like <code>RHCA-0100245</code>. A store with no letters prints <code>R-0100245</code>.</p>
 <p class="shot"><img src="img/receipt-barcode.jpg" width="220" height="400"></p>
 <p class="caption">A receipt ending with its barcode and reference.</p>
 
@@ -2828,7 +2828,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 <li><b>Find a Check</b> opens with that check picked, from any day.</li>
 <li>Reprint it, or (a manager) touch <b>Refund…</b> for a return (chapter 11).</li>
 </ol>
-<p>No scanner, or a smudged barcode? Type the reference (<code>RHCA-100245</code>) in Find a Check's search box.</p>
+<p>No scanner, or a smudged barcode? Type the reference (<code>RHCA-0100245</code>; the zeros can be left out) in Find a Check's search box.</p>
 <p class="shot"><img src="img/find-check.png" width="560" height="350"></p>
 <p class="caption">Find a Check.</p>
 <!-- SHOT: Find a Check opened by a scanned receipt barcode, the check picked (page find-check) -->
@@ -2844,7 +2844,7 @@ counted on their Menu Builder card: see <a href="#cartons-loose">Cartons, boxes 
 
 <h2>Check numbers</h2>
 <ul>
-<li>When a store starts for real, its next check is set to <b>100001</b> (chapter 31, <code>vt-wipe-transactions</code>). Checks count up from there: 6 digits, then 7 after 999999.</li>
+<li>When a store starts for real, its next check is set to <b>100001</b> (chapter 31, <code>vt-wipe-transactions</code>). Checks count up from there. Receipts print them as 7 digits, with zeros in front: <i>0100001</i>.</li>
 <li>Each store counts its own checks. That's why the store letters matter on the barcode.</li>
 <li>A cancelled sale gets its own number for the day: <i>Cancel #1</i>, <i>Cancel #2</i>… It starts at 1 again each business day.</li>
 <li>Old ILSA receipts keep their ILSA numbers (<i>BHDAN-836100</i>). They are found in ILSA history (chapter 28), not in Find a Check.</li>
@@ -3045,7 +3045,7 @@ If any checks are still open, it lists them. Close or cancel them in ViewTouch f
 <table border="1" cellpadding="5" cellspacing="0" width="100%">
 <tr><th>Add</th><th>To</th></tr>
 <tr><td><code>--next-check <i>N</i></code></td><td>Start new checks at <i>N</i> instead of 100001. <code>--next-check ilsa</code> goes on from ILSA's last receipt: bring in the ILSA history first.</td></tr>
-<tr><td><code>--next-z <i>N</i></code></td><td>The next Z report is number <i>N</i>. <code>--next-z ilsa</code> goes on from ILSA's last Z that was run (it stops if a later one is still open: run ILSA's Z before copying its database); <code>--next-check ilsa</code> does that by itself. Without either, the Z numbers go on from the ones already used. A number already used is refused, unless <code>--restart-z</code> is added: <code>--next-z 1 --restart-z</code> is a store's fresh start at 0000001.</td></tr>
+<tr><td><code>--next-z <i>N</i></code></td><td>The next Z report is number <i>N</i>. <code>--next-z ilsa</code> goes on from ILSA's last Z that was run (it stops if a later one is still open: run ILSA's Z before copying its database); <code>--next-check ilsa</code> does that by itself. Without either, the Z numbers go on from the ones already used. A number already used is refused, unless <code>--restart-z</code> is added: <code>--next-z 1 --restart-z</code> is a store's fresh start at 1.</td></tr>
 <tr><td><code>--force</code></td><td>Go on even with open checks (they are wiped too).</td></tr>
 <tr><td><code>--keep-gift-balances no</code></td><td>Put gift cards back as they were before the test. Without it, every card keeps the balance it has now.</td></tr>
 <tr><td><code>--remove-gift-cards</code></td><td>Remove every gift card (they are listed in the backup). <b>Hat City only</b>, which started as a copy of Danbury and has no gift cards of its own.</td></tr>

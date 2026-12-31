@@ -166,7 +166,8 @@ TEST_CASE("Exceptions search: by type, employee, amount and text (a check number
     CHECK(s.search({{u"text"_s, u"hca%1"_s.arg(id)}}).value(u"count"_s).toInt() == onCheck);
     CHECK(s.search({{u"text"_s, QString::number(id)}}).value(u"count"_s).toInt() == onCheck);
     CHECK(s.pos.exceptionSearch().value(u"results"_s).toList().front().toMap().value(u"check"_s).toString()
-          == u"HCA-%1"_s.arg(id));
+          == u"RHCA-%1"_s.arg(id, 7, 10, QChar(u'0')));
+    CHECK(s.search({{u"text"_s, u"rhca-%1"_s.arg(id, 7, 10, QChar(u'0'))}}).value(u"count"_s).toInt() == onCheck);
 }
 
 TEST_CASE("Exceptions search over days reads the database's checks, Cancel Sales and drawers, matching the report",

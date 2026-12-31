@@ -390,7 +390,7 @@ QVariantList PosService::adminFields(const QString &panel)
                  u"options"_s, options({{"", "None (a delivery still shows its address)"}, {"first", "First name only"},
                                         {"full", "Name, phone and address"}})),
             field(u"receiptBarcode"_s, tr("Print a barcode on receipts"), u"bool"_s,
-                  tr("On: every receipt, reprint and gift receipt ends with a barcode of its check (R-1234, with the check prefix: RHCA-1234). "
+                  tr("On: every receipt, reprint and gift receipt ends with a barcode of its check (R-0001234, with the check prefix: RHCA-0001234). "
                      "Scanned at the register, Find a check opens that check, for a return or a reprint.")),
             field(u"checkPrefix"_s, tr("Check prefix"), u"string"_s,
                   tr("This store's letters on receipt barcodes, e.g. BHD, BHG or HCA (letters and digits, up to 8). "

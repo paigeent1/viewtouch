@@ -205,7 +205,7 @@ TEST_CASE("Receipt and kitchen ticket contents", "[print]")
     const std::string r = renderText(receipt(c, ctx(seed.settings)), 42);
     CHECK(contains(r, "ViewTouch Café"));
     CHECK(contains(r, "123 Main Street"));
-    CHECK(contains(r, "Check #42"));
+    CHECK(contains(r, "Check #0000042"));
     CHECK(contains(r, "Classic Burger"));
     CHECK(contains(r, "Onion Rings"));
     CHECK_FALSE(contains(r, "No pickles"));    // kitchen notes stay off the receipt
@@ -517,7 +517,7 @@ TEST_CASE("A Spanish store prints in Spanish: receipts, kitchen tickets, reports
     CHECK(kitchen.contains(u"A2 1 Classic Burger"_s));       // the seat: asiento
     CHECK(kitchen.contains(u"*** ANULADO ***"_s));
     CHECK_FALSE(kitchen.contains(u"RUSH"_s));
-    CHECK(receiptText.contains(u"Cuenta #42"_s));
+    CHECK(receiptText.contains(u"Cuenta #0000042"_s));
     CHECK(receiptText.contains(u"Mesero: Sam"_s));
     CHECK(receiptText.contains(u"Impuesto de comida"_s));
     CHECK(receiptText.contains(u"Cambio"_s));
