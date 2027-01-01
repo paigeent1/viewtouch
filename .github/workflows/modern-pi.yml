@@ -1,0 +1,105 @@
+# ViewTouch for the stores' Raspberry Pis (64-bit, Debian 13, the official Qt 6.12), built here instead
+# of on a Pi that's ringing sales (owner 2027-01-01). vt-update-stores downloads it and vt-server puts it
+# in when it was made from exactly the code the Pi has; without it a Pi builds it itself, as before.
+# Run on a helper branch before main (the run is found by its commit), and again on main: only main's
+# compiler cache is shared with the other branches.
+name: Modern Pi
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'helper/pi-*']
+
+permissions:
+  contents: read
+
+jobs:
+  pi:
+    name: ViewTouch for the Pi (arm64)
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    timeout-minutes: 60
+    env:
+      CCACHE_DIR: /ccache
+      # As on the Pis: the same folders, so the program is the same one a Pi would have built.
+      SRC: /home/pi/viewtouch-main
+    steps:
+      - name: Git
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates git
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # every commit: the build number is their count
+
+      - name: Build tools and libraries
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            g++ cmake ninja-build ccache file curl python3 7zip libgl-dev libegl-dev \
+            libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1 libfreetype6 libdbus-1-3 libglib2.0-0t64 libwayland-client0 \
+            libwayland-cursor0 libwayland-egl1 libx11-xcb1 libxcb-cursor0 libxcb-glx0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 libxcb-xkb1 \
+            libdrm2 libgbm1 libgssapi-krb5-2 libbrotli1 libzstd1 libopengl0 libsm6 libice6 libssl-dev libpulse0 \
+            fonts-dejavu-core fonts-noto-color-emoji
+
+      - name: Qt (cached)
+        uses: actions/cache@v4
+        with:
+          path: /opt/qt
+          key: qt-${{ hashFiles('modern/tools/qt-version', 'modern/tools/get-qt.sh') }}-debian13-arm64
+
+      - name: Qt
+        run: sh modern/tools/get-qt.sh
+
+      - name: Compiler cache
+        uses: actions/cache@v4
+        with:
+          path: /ccache
+          key: ccache-pi-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-pi-
+
+      - name: Build
+        run: |
+          mkdir -p "$(dirname "$SRC")"
+          cp -a "$GITHUB_WORKSPACE" "$SRC"
+          git config --global --add safe.directory "$SRC"
+          ccache -M 1G; ccache -z
+          cmake -S "$SRC/modern" -B "$SRC/modern/build-qt612" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DVTM_BUILD_TESTS=OFF \
+            -DCMAKE_PREFIX_PATH="/opt/qt/$(cat "$SRC/modern/tools/qt-version")"
+          cmake --build "$SRC/modern/build-qt612" --target vtmodern
+          ccache -s
+
+      - name: It starts, serves and draws its screen
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          bin="$SRC/modern/build-qt612/vtmodern"
+          strip --strip-debug "$bin"
+          "$bin" --version
+          if ldd "$bin" | grep "not found"; then exit 1; fi
+          mkdir -p /tmp/a /tmp/b
+          code=0; timeout 12 "$bin" --serve --headless --data-dir /tmp/a > /tmp/a.log 2>&1 || code=$?
+          tail -20 /tmp/a.log
+          [ "$code" = 124 ] || { echo "It stopped by itself (exit status $code)"; exit 1; }   # 124: still running when stopped
+          timeout 90 "$bin" --data-dir /tmp/b --screenshot /tmp/b/screen.png
+          test -s /tmp/b/screen.png
+
+      - name: Pack
+        run: |
+          mkdir -p dist
+          cp "$SRC/modern/build-qt612/vtmodern" dist/
+          {
+            echo "commit=$(git -C "$SRC" rev-parse HEAD)"
+            echo "build=$(git -C "$SRC" rev-list --count HEAD)"
+            echo "qt=$(cat "$SRC/modern/tools/qt-version")"
+            echo "sha256=$(sha256sum dist/vtmodern | cut -d' ' -f1)"
+          } > dist/vtmodern.info
+          cat dist/vtmodern.info; ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ViewTouch-pi-arm64
+          path: dist/*
+          if-no-files-found: error

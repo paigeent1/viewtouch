@@ -37,7 +37,7 @@ jobs:
       - name: Build tools and libraries
         run: |
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            g++ cmake ninja-build file curl ca-certificates python3 7zip libgl-dev libegl-dev \
+            g++ cmake ninja-build ccache file curl ca-certificates python3 7zip libgl-dev libegl-dev \
             libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1 libfreetype6 libdbus-1-3 libglib2.0-0t64 libwayland-client0 \
             libwayland-cursor0 libwayland-egl1 libx11-xcb1 libxcb-cursor0 libxcb-glx0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 libxcb-xkb1 \
@@ -53,12 +53,22 @@ jobs:
       - name: Qt
         run: sh modern/tools/get-qt.sh
 
+      - name: Compiler cache   # main's is shared with the helper branches
+        uses: actions/cache@v4
+        with:
+          path: /ccache
+          key: ccache-checks-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-checks-
+
       - name: Build
         shell: bash
+        env:
+          CCACHE_DIR: /ccache
         run: |
           set -o pipefail   # a failed build fails this step (tee alone hid it)
+          ccache -M 1G
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          cmake -S modern -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="/opt/qt/$(cat modern/tools/qt-version)"
+          cmake -S modern -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_PREFIX_PATH="/opt/qt/$(cat modern/tools/qt-version)"
           cmake --build build 2>&1 | tee build.log
           grep -E "warning:.*deprecated" build.log | sort | uniq -c | sort -rn | head -40 || true
 

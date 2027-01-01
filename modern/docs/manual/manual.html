@@ -2998,9 +2998,11 @@ bash ~/viewtouch-main/scripts/bin/vt-install "Store name"</pre>
 <table border="1" cellpadding="5" cellspacing="0" width="100%">
 <tr><th>Add</th><th>To</th></tr>
 <tr><td><code>--check</code></td><td>Only show what each store and its tablets run; change nothing.</td></tr>
+<tr><td><code>--quick</code></td><td>Only the stores' computers (the registers), for a fix that can't wait: about a minute a store. The tablets keep their app until the next full update.</td></tr>
 <tr><td><code>--not-here</code></td><td>Update the other stores but don't restart this Pi (a busy register: do it later with <code>vt-server</code>).</td></tr>
 </table>
-<p>The other stores are set once: <code>vt-site set OTHER_STORES "HCA=pi@<i>address</i>"; beep3</code>. To stop it asking for each store's password: <code>ssh-copy-id pi@<i>address</i>; beep3</code>, once. Restarting a store blanks its register for a minute or two: run it when the stores are quiet.</p>
+<p>The other stores are set once: <code>vt-site set OTHER_STORES "HCA=pi@<i>address</i>"; beep3</code>. To stop it asking for each store's password: <code>ssh-copy-id pi@<i>address</i>; beep3</code>, once. Restarting a store blanks its register for a minute or less: run it between sales.</p>
+<p>The program for the stores' computers is built on GitHub and only downloaded at the stores; each store checks the download before using it. If GitHub's build isn't there, the Pi compiles it itself, as it used to (10 to 25 minutes). If a new build doesn't start, the one before it is put back by itself. To go back by hand: <code>vt-server --back; beep3</code>.</p>
 
 <h2>This site's settings</h2>
 <h3>vt-site: this Pi's hardware settings</h3>

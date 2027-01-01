@@ -62,3 +62,6 @@ __pycache__/
 
 # AI helpers' scratch copies of the repo (git worktrees); never committed
 .claude/worktrees/
+
+# The Pi program built on GitHub (vt-update-stores)
+/prebuilt/

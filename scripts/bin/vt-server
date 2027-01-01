@@ -2,9 +2,27 @@
 # Rebuilds ViewTouch from the code here and restarts it (the store server). Builds for this site's
 # Qt (vt-site QT_PREFIX): not set = Debian's Qt in modern/build, as always; /opt/qt/6.12.0 = the
 # official Qt 6.12 in modern/build-qt612 (vt-qt612 install / off switch it; see QT612_MOVE.md).
+#
+# When vt-update-stores brought the program GitHub built from exactly this code (prebuilt/), that one is
+# put in and nothing is compiled here (owner 2027-01-01). The one before it is kept: if the new one
+# doesn't start, it's put back by itself.
+#   vt-server          as above
+#   vt-server --build  compile it on this Pi anyway
+#   vt-server --back   the program from before the last GitHub one, and restart
 set -e
-. "$(dirname "$(readlink -f "$0")")/vt-site-lib"
+BIN_DIR="$(dirname "$(readlink -f "$0")")"
+. "$BIN_DIR/vt-site-lib"
 cd "$VT_REPO"
+case "${1:-}" in
+    ""|--build) ;;
+    --back)
+        [ -x "$VT_BUILD/vtmodern.before" ] || { echo "There's no ViewTouch from before here. Nothing was changed."; exit 1; }
+        mv -f "$VT_BUILD/vtmodern.before" "$VT_BUILD/vtmodern"
+        sudo cp -f "$VT_BUILD/vtmodern" /usr/local/bin/vtmodern 2>/dev/null || true
+        echo "Back to $("$VT_BUILD/vtmodern" --version 2>/dev/null). Restarting..."
+        exec setsid -w "$BIN_DIR/vt-start" ;;
+    *) echo "vt-server [--build | --back]"; exit 2 ;;
+esac
 if ! vt_qt_ok; then
     echo "ViewTouch wasn't rebuilt: this Pi is set to Qt in $QT_PREFIX, but there's no Qt there."
     echo "Put it there with vt-qt612 install, or go back to Debian's Qt with vt-qt612 off."
@@ -63,9 +81,33 @@ if [ -n "$DEBIAN_QT" ] && grep -q "Qt6Multimedia_DIR:PATH=.*NOTFOUND" "$VT_BUILD
     vt_configure --fresh >/dev/null \
         || echo "Couldn't look for Qt Multimedia again; building with the settings already there."
 fi
+# The program GitHub built, when it's for this very code, this Qt and this kind of computer.
+PREBUILT=
+PB="$VT_REPO/prebuilt/vtmodern"
+pb_info() { sed -n "s/^$1=//p" "$PB.info" 2>/dev/null | head -1; }
+if [ "${1:-}" != --build ] && [ -f "$PB" ] && [ "$(uname -m)" = aarch64 ] && [ "$(pb_info commit)" = "$(git rev-parse HEAD 2>/dev/null)" ]; then
+    why=
+    [ "$QT_PREFIX" = "/opt/qt/$(pb_info qt)" ] || why="it's for Qt $(pb_info qt), this Pi uses ${QT_PREFIX:-the Debian one}"
+    [ -n "$why" ] || git diff --quiet HEAD -- modern || why="the code here has changes of its own"
+    [ -n "$why" ] || [ "$(sha256sum "$PB" | cut -d' ' -f1)" = "$(pb_info sha256)" ] || why="the download is damaged"
+    if [ -z "$why" ]; then
+        chmod +x "$PB"
+        QT_QPA_PLATFORM=offscreen "$PB" --version >/dev/null 2>&1 || why="it doesn't run on this Pi"
+    fi
+    if [ -n "$why" ]; then
+        echo "GitHub's build isn't used ($why): building it here."
+    elif mkdir -p "$VT_BUILD" && cp -f "$PB" "$VT_BUILD/vtmodern.new"; then
+        if [ -x "$VT_BUILD/vtmodern" ] && ! cmp -s "$VT_BUILD/vtmodern" "$PB"; then
+            cp -pf "$VT_BUILD/vtmodern" "$VT_BUILD/vtmodern.before"
+        fi
+        mv -f "$VT_BUILD/vtmodern.new" "$VT_BUILD/vtmodern"   # the running one keeps its own copy until it stops
+        PREBUILT=yes
+        echo "Build $(pb_info build), built on GitHub: nothing to compile here."
+    fi
+fi
 # The official Qt's build folder: made the first time (a full build, about 15-25 minutes on a Pi 5),
 # and made again if it was made for another Qt folder (e.g. 6.12.0, then 6.12.1 in the same folder).
-if [ -n "$QT_PREFIX" ]; then
+if [ -n "$QT_PREFIX" ] && [ -z "$PREBUILT" ]; then
     if [ ! -f "$VT_BUILD/build.ninja" ]; then
         echo "First build for the Qt in $QT_PREFIX, in $VT_BUILD: a full build, about 15-25 minutes."
         vt_configure || { echo "ViewTouch didn't start: setting up $VT_BUILD failed (see above). The ViewTouch already running was left as it was."; exit 1; }
@@ -76,7 +118,7 @@ if [ -n "$QT_PREFIX" ]; then
 fi
 # Built while the register runs (BHDAN 2026-12-03: four compilers at 100% on all four cores froze the
 # register's screen): low priority and three at a time, so ViewTouch always has a core.
-if ! nice -n 15 cmake --build "$VT_BUILD" --target vtmodern -j${VT_JOBS:-3}; then
+if [ -z "$PREBUILT" ] && ! nice -n 15 cmake --build "$VT_BUILD" --target vtmodern -j${VT_JOBS:-3}; then
     echo "ViewTouch didn't start: the build failed (see above). The ViewTouch already running was left as it was."
     exit 1
 fi
@@ -172,6 +214,12 @@ if ! kill -0 "$pid" 2>/dev/null; then
     echo "ViewTouch didn't start: $reason."
     why=$(grep -v '^[[:space:]]*$' "$HOME/.vt-run.log" 2>/dev/null | tail -n 4)
     if [ -n "$why" ]; then echo "Its last messages (~/.vt-run.log):"; echo "$why" | sed 's/^/  /'; fi
+    # A GitHub build that won't start here: the one from before goes back in, so the store keeps selling.
+    if [ -n "$PREBUILT" ] && [ "$code" != 68 ] && [ -x "$VT_BUILD/vtmodern.before" ]; then
+        echo "Putting the ViewTouch from before back..."
+        rm -f "$PB.info"   # not tried again
+        "$BIN_DIR/vt-server" --back
+    fi
     exit 1
 fi
-echo "Server rebuilt and restarted${QT_PREFIX:+ on the Qt in $QT_PREFIX}.${GUEST:+ Customer display: $GUEST.}"
+echo "Server ${PREBUILT:+updated}$([ -z "$PREBUILT" ] && echo rebuilt) and restarted${QT_PREFIX:+ on the Qt in $QT_PREFIX}.${GUEST:+ Customer display: $GUEST.}"

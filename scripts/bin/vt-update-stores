@@ -10,7 +10,12 @@
 #                                    (and each store's billboards updated from its Pi: vt-update-billboards)
 #                                 4. what each store runs now (vt-status there)
 #   vt-update-stores --check    only step 4: what each store and its tablets run
+#   vt-update-stores --quick    only the stores' computers (the registers), not the tablets' app: for a fix
+#                               that can't wait. The program built on GitHub, about a minute a store.
 #   vt-update-stores --not-here steps 1-4 but this Pi isn't restarted (busy register: do it later)
+#
+# The stores' own program is built on GitHub too ("Modern Pi", owner 2027-01-01) and only downloaded and
+# restarted here; if that build isn't there, each Pi compiles it itself, as before.
 #
 # The other stores: OTHER_STORES in this Pi's site settings, Name=user@address, separated by spaces:
 #   vt-site set OTHER_STORES "HCA=pi@192.168.6.81"
@@ -26,9 +31,10 @@ MODE=all
 case "${1:-}" in
     --check) MODE=check ;;
     --not-here) MODE=nothere ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --quick) MODE=quick ;;
+    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     "") ;;
-    *) echo "vt-update-stores [--check | --not-here]"; exit 2 ;;
+    *) echo "vt-update-stores [--check | --quick | --not-here]"; exit 2 ;;
 esac
 STORES="${OTHER_STORES:-}"
 [ -z "$STORES" ] && echo "No other stores listed (vt-site set OTHER_STORES \"HCA=pi@192.168.6.81\"); updating this one only."
@@ -54,6 +60,54 @@ command -v gh >/dev/null && gh auth status >/dev/null 2>&1 \
 git -C "$VT_REPO" fetch -q myfork main || { echo "Couldn't reach GitHub."; exit 1; }
 SHA=$(git -C "$VT_REPO" rev-parse myfork/main)
 echo "[1/4] Newest code: ${SHA:0:8} ($(git -C "$VT_REPO" log -1 --format=%s myfork/main))"
+# A blip reaching GitHub isn't a failed build (2026-11-30: "error connecting to api.github.com" was reported as one).
+ask_run() {   # field: asked up to 3 times; empty when GitHub can't be reached
+    local v i
+    for i in 1 2 3; do
+        v=$(gh run view "$ID" -R "$REPO_GH" --json "$1" -q ".$1" 2>/dev/null) && [ -n "$v" ] && { echo "$v"; return; }
+        sleep 10
+    done
+}
+BUILD=$(git -C "$VT_REPO" rev-list --count "$SHA")
+
+# The stores' program GitHub built from that code, into prebuilt/ (vt-server takes it from there).
+PRE="$VT_REPO/prebuilt"
+get_pi_program() {
+    local id st aid tmp waited=0
+    if [ -s "$PRE/vtmodern" ] && grep -q "^commit=$SHA$" "$PRE/vtmodern.info" 2>/dev/null; then return 0; fi
+    # A finished one first (the same code can have two runs: its branch's and main's), else one still running.
+    pi_run() { gh run list -R "$REPO_GH" -w "Modern Pi" -L 30 --json databaseId,headSha,status,conclusion \
+        -q "[.[] | select(.headSha == \"$SHA\")] | (map(select(.conclusion == \"success\")) + map(select(.status != \"completed\")))[0] | \"\(.databaseId // \"\") \(.status // \"\")\"" 2>/dev/null; }
+    read -r id st < <(pi_run)
+    if [ -z "$id" ]; then
+        echo "      Not built from that code yet: building it on GitHub now (about 5 minutes)..."
+        gh workflow run modern-pi.yml -R "$REPO_GH" --ref main >/dev/null || return 1
+        sleep 15; read -r id st < <(pi_run)
+    fi
+    while [ -n "$id" ] && [ "$st" != completed ]; do
+        [ "$waited" -ge 40 ] && return 1
+        echo "      waiting for GitHub to build it ($(date +%H:%M:%S))..."; sleep 30; waited=$((waited + 1))
+        read -r id st < <(pi_run)
+    done
+    [ -n "$id" ] || return 1
+    aid=$(gh api "repos/$REPO_GH/actions/runs/$id/artifacts" -q '.artifacts[] | select(.name == "ViewTouch-pi-arm64") | .id' | head -1)
+    [ -n "$aid" ] || return 1
+    mkdir -p "$PRE"; tmp=$(mktemp -d)
+    gh api "repos/$REPO_GH/actions/artifacts/$aid/zip" > "$tmp/a.zip" 2>/dev/null && unzip -q -o -j "$tmp/a.zip" -d "$tmp" \
+        && grep -q "^commit=$SHA$" "$tmp/vtmodern.info" \
+        && [ "$(sha256sum "$tmp/vtmodern" | cut -d' ' -f1)" = "$(sed -n 's/^sha256=//p' "$tmp/vtmodern.info")" ] \
+        && mv -f "$tmp/vtmodern" "$tmp/vtmodern.info" "$PRE/"
+    local ok=$?
+    rm -rf "$tmp"
+    return $ok
+}
+echo "      ViewTouch for the stores' computers, build $BUILD..."
+PRE_OK=
+if get_pi_program; then PRE_OK=yes; echo "      Got it: nothing to compile at the stores."
+elif [ "$MODE" = quick ]; then echo "GitHub's build of it isn't there (or didn't finish): nothing was changed. Tell Bob."; exit 1
+else echo "      Couldn't get GitHub's build: each store will compile it itself (10-25 minutes)."; fi
+
+if [ "$MODE" != quick ]; then   # the tablets' and billboards' app
 find_run() {   # the Android run for SHA: "id status conclusion"
     gh run list -R "$REPO_GH" -w "Modern Android" -L 30 --json databaseId,headSha,status,conclusion \
         -q ".[] | select(.headSha == \"$SHA\") | \"\(.databaseId) \(.status) \(.conclusion)\"" | head -1
@@ -67,14 +121,6 @@ if [ -z "$RUN" ] || [ "$(echo "$RUN" | awk '{print $3}')" = failure ]; then
 fi
 ID=${RUN%% *}
 [ -n "$ID" ] || { echo "Couldn't find the build on GitHub."; exit 1; }
-# A blip reaching GitHub isn't a failed build (2026-11-30: "error connecting to api.github.com" was reported as one).
-ask_run() {   # field: asked up to 3 times; empty when GitHub can't be reached
-    local v i
-    for i in 1 2 3; do
-        v=$(gh run view "$ID" -R "$REPO_GH" --json "$1" -q ".$1" 2>/dev/null) && [ -n "$v" ] && { echo "$v"; return; }
-        sleep 10
-    done
-}
 while :; do
     ST=$(ask_run status)
     [ -n "$ST" ] || { echo "Couldn't reach GitHub (this Pi's internet or DNS): nothing was changed. Try again in a minute."; exit 1; }
@@ -90,7 +136,6 @@ echo "[2/4] The apps here..."
 mkdir -p "$APKS"
 # Both apps of THIS build, or stop: an old file kept in their place told every 64-bit tablet "up to date"
 # (2026-12-01: no b745 arm64 app on either Pi). The build number is the commit count.
-BUILD=$(git -C "$VT_REPO" rev-list --count "$SHA")
 for abi in arm64-v8a armeabi-v7a; do
     f="$APKS/ViewTouch-b$BUILD-$abi.apk"
     if [ ! -s "$f" ]; then
@@ -106,29 +151,36 @@ for abi in arm64-v8a armeabi-v7a; do
 done
 NEW="$APKS/ViewTouch-b$BUILD-arm64-v8a.apk"; NEW_ARM="$APKS/ViewTouch-b$BUILD-armeabi-v7a.apk"
 echo "      $(basename "$NEW"), $(basename "$NEW_ARM")"
+fi
 git -C "$VT_REPO" pull -q --ff-only myfork main || { echo "This Pi's code couldn't be updated (local changes?)."; exit 1; }
 if [ "$MODE" = nothere ]; then
     echo "      This Pi has the new code; not restarted (--not-here): run vt-server when it's quiet."
 else
     vt-server || { echo "vt-server failed here."; exit 1; }
-    vt-update-billboards   # Fire TVs can't update themselves: the store's computer puts the app in
+    [ "$MODE" = quick ] || vt-update-billboards   # Fire TVs can't update themselves: the store's computer puts the app in
 fi
 
 # 3. The other stores.
 update_store() {   # name target
     echo "[3/4] $1..."
-    if ! tar cf - -C "$APKS" "$(basename "$NEW")" "$(basename "$NEW_ARM")" \
+    if [ -n "$PRE_OK" ] && ! tar czf - -C "$PRE" vtmodern vtmodern.info \
+        | ssh -o ConnectTimeout=10 "$2" 'mkdir -p ~/viewtouch-main/prebuilt && tar xzf - -C ~/viewtouch-main/prebuilt'; then
+        echo "      $1: couldn't copy the program (is it on? ssh $2)"; return
+    fi
+    if [ "$MODE" != quick ] && ! tar cf - -C "$APKS" "$(basename "$NEW")" "$(basename "$NEW_ARM")" \
         | ssh -o ConnectTimeout=10 "$2" 'mkdir -p ~/viewtouch-main/apks && tar xf - -C ~/viewtouch-main/apks'; then
         echo "      $1: couldn't copy the apps (is it on? ssh $2)"; return
     fi
     # No -t: a terminal there hangs up when ssh closes, and that stopped HCA's ViewTouch (2026-11-19).
-    ssh -o ConnectTimeout=10 "$2" 'cd ~/viewtouch-main && git pull -q --ff-only myfork main && DISPLAY=:0 vt-server && vt-update-billboards' \
+    ssh -o ConnectTimeout=10 "$2" 'cd ~/viewtouch-main && git pull -q --ff-only myfork main && DISPLAY=:0 vt-server'"$BB" \
         || echo "      $1: the update didn't finish there; run vt-server on $1 and look at what it says."
 }
+BB=" && vt-update-billboards"; [ "$MODE" = quick ] && BB=""
 each_store update_store
 
 # 4. What everyone runs now.
 echo "[4/4] Now:"
 echo "== here ($(hostname)): $(vt-status 2>&1 | tail -1)"
 each_store show
+[ "$MODE" = quick ] && { echo "The tablets keep the app they have (a full vt-update-stores brings them the new one)."; exit 0; }
 echo "Tablets set up for ViewTouch update themselves in a few minutes once nobody is signed in on them."

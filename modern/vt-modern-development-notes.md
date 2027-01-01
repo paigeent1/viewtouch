@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2027-01-01 09:01 ET — Bob (Claude) — The stores' program is built on GitHub; vt-update-stores --quick
+- **What:** New workflow Modern Pi: ViewTouch for the Pis (arm64, Debian 13, Qt 6.12, same folders as on a Pi), checked to start, serve and draw its screen, kept as ViewTouch-pi-arm64. vt-update-stores downloads it (by commit, SHA-256 checked) and copies it to each store; vt-server puts it in when it was made from exactly the code there, else compiles as before. --quick updates only the stores' computers, without the tablets' app. The program before is kept: put back by itself when a new one doesn't start, or with vt-server --back. Modern checks use a compiler cache. Tried on two pretend stores: new build, one that crashes, a damaged download, going back. Server: no change (scripts and GitHub builds). Tablet app: no change.
+- **Why:** Owner 2027-01-01, first day live: compiling on the Pi wastes his time; he wants to push a fix on the fly.
+- **Files:** (none)
+- **Next person must know:** Only main's compiler cache is shared with helper branches, so let Modern Pi and Modern checks run on main.
+
 ### 2027-01-01 07:59 ET — Bob (Claude) — Gift cards: Card Not Active box, and first and last names when a card is activated
 - **What:** Swiping, scanning or entering a card that was never sold (not on file, or a blank from the stock) now puts up a big 'Card Not Active: Activate card?' box; before, the Gift Card screen said 'isn't a valid gift card' in the status line. A swipe of one on a selling screen opens the Gift Card screen. Activating asks for the purchaser's first and last name (required) and phone, adds them as a customer and puts them on the check, and the first and last name of who it's for (required). A phone that's another customer's is asked about, never merged by itself. Reloads ask for no names. A scanned card's Sell/Reload button now uses that card (it made up a number when the box was empty). Manual chapter 7. Server: changed. Tablet app: changed.
 - **Why:** Owner 2027-01-01, go-live morning: both names, the purchaser kept as a customer, and a swiped card that isn't active wasn't obvious.
