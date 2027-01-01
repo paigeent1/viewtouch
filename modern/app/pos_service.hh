@@ -2011,7 +2011,11 @@ public:
     // Sell or reload a card on the check (a Quick check if none is open);
     // no number: a new one. Amount 0: the keypad. Live once the check is paid.
     bool sellGiftCard(const QString &number, qint64 amountCents = 0, const QString &purchasedBy = {}, const QString &issuedTo = {});
-    bool lookupGiftCard(const QString &number);
+    // A new card with its buyer and who it's for, all required (owner 2027-01-01): {number, amountCents, buyerFirst,
+    // buyerLast, buyerPhone, forFirst, forLast, buyerId}. The buyer goes on file as a customer and on the check.
+    // A phone that's someone else's on file: asked first (giftCardInfo's buyerMatch), then again with buyerId.
+    bool activateGiftCard(const QVariantMap &sale);
+    bool lookupGiftCard(const QString &number, bool ask = false);   // ask: swiped or entered whole, so offer to activate it
     // Pay from a card (default: the looked-up one); 0 = keypad, else as much as it covers.
     bool payWithGiftCard(const QString &number = {}, qint64 amountCents = 0);
     // The looked-up card's small balance in cash, when the guest asks (state
@@ -2530,6 +2534,10 @@ private:
     QString customerQuery_;
     std::string selectedCustomer_;
     QString giftCardNumber_;
+    bool giftCardAsk_ = false;       // "Card not active. Activate card?" for giftCardNumber_
+    int giftCardsSold_ = 0;          // goes up with each card put on a check here (the screen closes its form)
+    QVariantMap giftBuyerMatch_;     // the customer on file with the buyer's phone, under another name
+    QString giftSaleProblem(const QString &number, vt::Money amount) const;
     QVariantMap pendingCustomer_;     // waiting on the duplicate window
     QVariantList customerMatches_;
     struct PendingScan { QString itemId, code; bool retail = false; };

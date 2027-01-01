@@ -997,7 +997,8 @@ public:
     {
         invoke(QStringLiteral("sellGiftCard"), {number, amountCents, purchasedBy, issuedTo});
     }
-    Q_INVOKABLE void lookupGiftCard(const QString &number) { invoke(QStringLiteral("lookupGiftCard"), {number}); }
+    Q_INVOKABLE void activateGiftCard(const QVariantMap &sale) { invoke(QStringLiteral("activateGiftCard"), {sale}); }
+    Q_INVOKABLE void lookupGiftCard(const QString &number, bool ask = false) { invoke(QStringLiteral("lookupGiftCard"), {number, ask}); }
     Q_INVOKABLE void cashOutGiftCard() { invoke(QStringLiteral("cashOutGiftCard")); }
     Q_INVOKABLE void transferGiftCard(const QString &fromNumber, const QString &toNumber)
     {

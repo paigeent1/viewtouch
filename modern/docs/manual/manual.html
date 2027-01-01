@@ -516,7 +516,7 @@
 <ul>
 <li>Scans count on the Retail screen, the order screens, Pay, and screens with a search or scan field: Gift Card, Find, Item / UPC Builder (the Menu Builder), Manager → Menu, Find a Check, Reprint Receipt, Look Up Checks, Labels, stock counts and deliveries.</li>
 <li>Anywhere else (the tables, the Manager page…) a scan is ignored, with no message.</li>
-<li><b>Item Not on File — Yes (Y) / No (N)</b> comes up only on the ordering pages, Retail, the Menu Builder, Manager → Menu and Find. On the other scan screens it just says <i>&lt;code&gt; isn't on file</i>. On the Gift Card screen an unknown code says <i>&lt;code&gt; isn't a valid gift card</i>.</li>
+<li><b>Item Not on File — Yes (Y) / No (N)</b> comes up only on the ordering pages, Retail, the Menu Builder, Manager → Menu and Find. On the other scan screens it just says <i>&lt;code&gt; isn't on file</i>. On the Gift Card screen an unknown card number asks <i>Card Not Active: Activate card?</i> (chapter 7).</li>
 </ul>
 <h3>Codes that still match</h3>
 <ul>
@@ -870,8 +870,10 @@
 
 <h3>Who bought it, who it's for, and where</h3>
 <ul>
-<li><b>Purchased By</b> is the customer on the check. With no customer on it, <b>Sell</b> asks: <b>Add Customer…</b> or <b>Sell Without Customer</b>.</li>
-<li><b>Purchased For</b> (<i>Optional: who it's for</i>) is typed on the Gift Card screen.</li>
+<li>Swipe, scan or enter a card that was never sold, and a big <b>Card Not Active</b> box asks <i>Activate card?</i> A swipe on a selling screen opens the Gift Card screen for it. Touch <b>Activate Card</b>, or <b>Cancel</b>.</li>
+<li><b>Purchased By</b>: the buyer's <b>first and last name</b> (required) and <b>phone number</b>. They go on file as a customer and on the check. With a customer already on the check, that's the buyer and nothing is asked. If the phone number is already someone else's on file, ViewTouch shows the name: touch <b>Yes, Use</b> that customer, or correct the number.</li>
+<li><b>Purchased For</b>: the <b>first and last name</b> of who the card is for (required). <b>Same as Purchaser</b> copies the buyer's name.</li>
+<li>Choose the amount, then <b>Sell … Card on the Check</b>. A <b>Reload</b> of an active card asks for no names: the card keeps the ones it has.</li>
 <li>Every sale and reload records where it happened: Store Settings → The store → <i>Gift card location</i> (for example "Hat City Ale House"; empty means the store's name). The card's history says <i>Sold on check #12 at</i> that place, and the Gift Card screen shows <i>Issued at:</i>.</li>
 <li>The search box finds a card by its number, Purchased By or Purchased For.</li>
 <li>Cards imported from PatronPal keep their old <b>Purchased By</b> and <b>Issued To</b> names.</li>

@@ -586,6 +586,34 @@ TEST_CASE("UI: the on-screen keyboard finds a customer; a gift card by its numbe
     CHECK(s.pos.giftCardInfo()[u"number"_s] == u"60012"_s);
     CHECK_FALSE(s.keyboardShown());
     s.shot("7-gift-card");
+
+    // A card never sold, swiped on the reader: the box asks, then the names and the amount.
+    s.c.scanned(u";600011112221=99120000?"_s);
+    QTest::qWait(100);
+    QQuickItem *ask = Screen::findBy(s.window->contentItem(), "text", u"Card Not Active"_s);
+    REQUIRE(ask);
+    CHECK(ask->isVisible());
+    s.shot("7b-gift-not-active");
+    s.tapItem(Screen::findBy(s.window->contentItem(), "objectName", u"giftActivateYes"_s));
+    QTest::qWait(100);
+    CHECK_FALSE(ask->isVisible());
+    for (const auto &[box, name] : std::vector<std::pair<QString, QString>>{{u"giftBuyerFirst"_s, u"Ann"_s}, {u"giftBuyerLast"_s, u"Reed"_s},
+                                    {u"giftForFirst"_s, u"Bo"_s}, {u"giftForLast"_s, u"Reed"_s}, {u"giftFormOther"_s, u"40"_s}}) {
+        QQuickItem *field = Screen::findBy(s.window->contentItem(), "objectName", box);
+        REQUIRE(field);
+        field->setProperty("text", name);
+        if (box == u"giftFormOther")
+            QMetaObject::invokeMethod(field, "textEdited");
+    }
+    s.shot("7c-gift-activate");
+    QQuickItem *sell = Screen::findBy(s.window->contentItem(), "objectName", u"giftActivateSell"_s);
+    REQUIRE(sell);
+    CHECK(sell->isEnabled());
+    QMetaObject::invokeMethod(sell, "clicked");
+    QTest::qWait(100);
+    REQUIRE(s.pos.lines().size() == 1);
+    CHECK(s.pos.checkInfo()[u"customer"_s].toMap()[u"name"_s] == u"Ann Reed"_s);
+    CHECK_FALSE(sell->isVisible());                         // the form is gone
 }
 
 TEST_CASE("UI: the host stand seats the next party at the best free table", "[flow][ui][waitlist]")

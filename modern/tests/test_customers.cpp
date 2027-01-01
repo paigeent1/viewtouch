@@ -100,6 +100,96 @@ TEST_CASE("Customers: saved, found by phone or name, counted when their checks c
     CHECK(pos.customerInfo()[u"visits"_s] == 0);
 }
 
+TEST_CASE("Gift cards: one never sold asks to be activated, with its buyer (a customer) and who it's for", "[customers][giftcards]")
+{
+    PosService pos(test::seedPosData(), nullptr);
+    openDrawer(pos);
+    const auto info = [&](const QString &key) { return pos.giftCardInfo()[key]; };
+    const QString number = u"600011112221"_s;
+
+    // Typing isn't asking; a swipe or Enter is. Too few digits, or a number that fails its check digit.
+    REQUIRE(pos.lookupGiftCard(number));
+    CHECK_FALSE(info(u"ask"_s).toBool());
+    REQUIRE(pos.lookupGiftCard(number, true));
+    CHECK(info(u"ask"_s).toBool());
+    CHECK(info(u"valid"_s).toBool());
+    CHECK_FALSE(info(u"active"_s).toBool());
+    REQUIRE(pos.lookupGiftCard(u"60012"_s, true));
+    CHECK_FALSE(info(u"ask"_s).toBool());
+    REQUIRE(pos.lookupGiftCard(u"600011112222"_s, true));
+    CHECK(info(u"ask"_s).toBool());
+    CHECK_FALSE(info(u"valid"_s).toBool());
+
+    // Both names are needed; nobody goes on file and no check starts until it can be sold.
+    const auto customers = pos.shared()->customers.size();
+    QVariantMap sale{{u"number"_s, number}, {u"amountCents"_s, 5000}, {u"buyerFirst"_s, u"Ann"_s},
+                     {u"buyerPhone"_s, u"203-555-0142"_s}, {u"forFirst"_s, u"Bo"_s}, {u"forLast"_s, u"Reed"_s}};
+    CHECK_FALSE(pos.activateGiftCard(sale));                   // no last name
+    sale[u"buyerLast"_s] = u"Reed"_s;
+    sale[u"forLast"_s] = QString();
+    CHECK_FALSE(pos.activateGiftCard(sale));
+    sale[u"forLast"_s] = u"Reed"_s;
+    sale[u"amountCents"_s] = 0;
+    CHECK_FALSE(pos.activateGiftCard(sale));
+    CHECK(pos.shared()->customers.size() == customers);
+    CHECK_FALSE(pos.hasCheck());
+    sale[u"amountCents"_s] = 5000;
+    REQUIRE(pos.activateGiftCard(sale));
+    REQUIRE(pos.shared()->customers.size() == customers + 1);
+    CHECK(pos.shared()->customers.back().name == "Ann Reed");
+    CHECK(pos.checkInfo()[u"customer"_s].toMap()[u"name"_s] == u"Ann Reed"_s);
+    CHECK(info(u"sold"_s).toInt() == 1);
+    REQUIRE(pos.lookupGiftCard(number, true));                 // on the check already: not asked again
+    CHECK_FALSE(info(u"ask"_s).toBool());
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+    REQUIRE(pos.lookupGiftCard(number, true));
+    CHECK_FALSE(info(u"ask"_s).toBool());
+    CHECK(info(u"active"_s).toBool());
+    CHECK(info(u"purchasedBy"_s) == u"Ann Reed"_s);
+    CHECK(info(u"issuedTo"_s) == u"Bo Reed"_s);
+
+    // The same phone under another name: asked, never merged by itself. The same name: the same customer.
+    pos.releaseCheck();
+    sale[u"number"_s] = QString();
+    sale[u"buyerFirst"_s] = u"Carl"_s;
+    sale[u"buyerPhone"_s] = u"(203) 555-0142"_s;
+    CHECK_FALSE(pos.activateGiftCard(sale));
+    const QVariantMap match = info(u"buyerMatch"_s).toMap();
+    CHECK(match[u"name"_s] == u"Ann Reed"_s);
+    CHECK_FALSE(pos.hasCheck());
+    sale[u"buyerId"_s] = match[u"id"_s];
+    REQUIRE(pos.activateGiftCard(sale));
+    CHECK(info(u"buyerMatch"_s).toMap().isEmpty());
+    CHECK(pos.shared()->customers.size() == customers + 1);
+    CHECK(pos.checkInfo()[u"customer"_s].toMap()[u"name"_s] == u"Ann Reed"_s);
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+
+    // A blank card from the store's stock (on file with its PIN, never sold) asks too, and keeps its PIN.
+    core::GiftCard blank;
+    blank.number = "600011113336";
+    blank.pin = "4821";
+    pos.shared()->giftCards.push_back(blank);
+    pos.releaseCheck();
+    REQUIRE(pos.lookupGiftCard(u"600011113336"_s, true));
+    CHECK(info(u"found"_s).toBool());
+    CHECK(info(u"ask"_s).toBool());
+    sale[u"number"_s] = u"600011113336"_s;
+    REQUIRE(pos.activateGiftCard(sale));
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+    const core::GiftCard *sold = pos.shared()->giftCard("600011113336");
+    REQUIRE(sold);
+    CHECK(sold->activated());
+    CHECK(sold->issuedAt > 0);
+    CHECK(sold->pin == "4821");
+    CHECK(sold->issuedTo == "Bo Reed");
+    CHECK(sold->purchasedBy == "Ann Reed");
+    REQUIRE(sold->history.size() == 1);
+    CHECK(sold->history.front().what.starts_with("Sold on"));
+}
+
 TEST_CASE("Gift cards: sold on a check, live once it's paid, spent, and given back", "[customers][giftcards]")
 {
     PosService pos(test::seedPosData(), nullptr);

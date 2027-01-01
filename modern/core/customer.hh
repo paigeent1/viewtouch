@@ -121,6 +121,8 @@ struct GiftCard {
         balance += amount;
         history.push_back({at, amount, std::move(what), checkId, std::move(kind)});
     }
+    // Sold at some time. A blank card from the store's stock is on file (number, PIN) but never was.
+    bool activated() const { return issuedAt > 0 || !history.empty() || balance.cents() != 0 || !issuedTo.empty() || closed; }
 
     bool operator==(const GiftCard &) const = default;
 };

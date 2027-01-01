@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2027-01-01 07:59 ET — Bob (Claude) — Gift cards: Card Not Active box, and first and last names when a card is activated
+- **What:** Swiping, scanning or entering a card that was never sold (not on file, or a blank from the stock) now puts up a big 'Card Not Active: Activate card?' box; before, the Gift Card screen said 'isn't a valid gift card' in the status line. A swipe of one on a selling screen opens the Gift Card screen. Activating asks for the purchaser's first and last name (required) and phone, adds them as a customer and puts them on the check, and the first and last name of who it's for (required). A phone that's another customer's is asked about, never merged by itself. Reloads ask for no names. A scanned card's Sell/Reload button now uses that card (it made up a number when the box was empty). Manual chapter 7. Server: changed. Tablet app: changed.
+- **Why:** Owner 2027-01-01, go-live morning: both names, the purchaser kept as a customer, and a swiped card that isn't active wasn't obvious.
+- **Files:** (none)
+
 ### 2026-12-31 14:57 ET — Bob (Claude) — The wipe finds ILSA's last receipt in a second
 - **What:** vt-wipe-transactions --next-check ilsa: its look for the last ILSA receipt and Z uses the day index (0.4 s on a made-up history of 1.2 million receipts; before, it was stopped unfinished after a minute, and at BHDAN after 15). What it prints shows line by line through tee. Server: changed (script only). Tablet app: no change.
 - **Why:** BHDAN 2026-12-31: the practice run sat with nothing on the screen.
