@@ -289,16 +289,91 @@ void PosService::countCouponUses(const Check &c, int by)
 
 // --- loyalty -----------------------------------------------------------------------------
 
+// A carton, or an item of a cigarette department (when it was rung, else the item's now).
+bool PosService::cigaretteLine(const OrderLine &l) const
+{
+    if (l.isComment() || l.isGiftCard())
+        return false;
+    if (l.carton || qs(l.deptName).contains(u"cigarette"_s, Qt::CaseInsensitive))
+        return true;
+    if (!l.deptName.empty())
+        return false;
+    const MenuItem *item = findItem(qs(l.itemId));
+    return item && std::ranges::any_of(s_->categories(), [&](const MenuCategory &cat) {
+        return cat.id == item->family && qs(cat.name).contains(u"cigarette"_s, Qt::CaseInsensitive);
+    });
+}
+
+// Should the cashier ask for the customer's phone number? With something sold on the check, nobody on it, and the
+// customer hasn't said no; after the ID check (its item isn't on the check until then).
+bool PosService::wantsPhone(const Check &c) const
+{
+    return s_->settings.loyaltyEnabled && s_->settings.loyaltyAskPhone && guestHere_ && !c.training
+        && c.status == CheckStatus::Open && ageAsk_.isEmpty() && c.customerId.empty() && c.customer.phone.empty()
+        && !phoneDeclined_.contains(c.id)
+        && std::ranges::any_of(c.lines, [](const OrderLine &l) {
+               return !l.voided && !l.isComment() && !l.isGiftCard() && !l.isReturn();
+           });
+}
+
+bool PosService::guestScreen(bool here)
+{
+    if (here == guestHere_)
+        return true;
+    guestHere_ = here;
+    if (!here)
+        guestStep_.clear();
+    emit checkChanged();
+    return true;
+}
+
+bool PosService::guestStep(const QString &step)
+{
+    static const QStringList steps{QString(), u"privacy"_s, u"phone"_s, u"email"_s, u"name"_s};
+    const Check *c = currentCheck();
+    const QString now = steps.contains(step) && c ? step : QString();
+    if (now == guestStep_ && (now.isEmpty() || guestStepCheck_ == c->id))
+        return true;
+    guestStep_ = now;
+    guestStepCheck_ = c ? c->id : 0;
+    emit checkChanged();
+    return true;
+}
+
+bool PosService::declinePhone()
+{
+    const Check *c = currentCheck();
+    if (!c)
+        return false;
+    phoneDeclined_.insert(c->id);
+    guestStep_.clear();
+    ++guestStops_;   // whatever the guest had up closes
+    emit checkChanged();
+    return true;
+}
+
 int PosService::pointsFor(const Check &c) const
 {
     if (!s_->settings.loyaltyEnabled)
         return 0;
-    // On what they paid for, after discounts, not gift cards.
-    Money giftCards;
-    for (const OrderLine &l : c.lines)
-        if (l.isGiftCard() && !l.voided)
-            giftCards += l.total();
-    const Money spent = c.totals(s_->settings.tax).subtotal - giftCards;
+    // On what they paid for, after discounts, not gift cards, nor cigarettes (owner 2027-01-01; they're never
+    // discounted, so what's theirs is their price less the buydown and a price change on the line).
+    const Totals t = c.totals(s_->settings.tax);
+    Money none;
+    for (const OrderLine &l : c.lines) {
+        if (l.voided)
+            continue;
+        if (l.isGiftCard())
+            none += l.total();
+        else if (cigaretteLine(l))
+            none += l.total() - l.buydownTotal();
+        else
+            continue;
+        for (const Payment &p : c.payments)
+            if (p.lineId == l.id && t.discountBy.contains(p.id))
+                none -= t.discountBy.at(p.id);
+    }
+    const Money spent = t.subtotal - none;
     return spent.cents() > 0 ? int(spent.cents() / 100 * s_->settings.pointsPerDollar) : 0;
 }
 
@@ -342,7 +417,7 @@ bool PosService::redeemReward(int index)
     if (r->points < reward.points)
         return fail(tr("%1 has %2 points; this takes %3.").arg(qs(r->name)).arg(r->points).arg(reward.points));
     const Totals t = c->totals(s_->settings.tax);
-    const Money off = std::min(reward.value, t.subtotal);
+    const Money off = std::min({reward.value, t.subtotal, t.discountable});   // never cigarettes: no points spent for nothing
     if (off.cents() <= 0)
         return fail(tr("Nothing to take it off."));
     Payment pay;

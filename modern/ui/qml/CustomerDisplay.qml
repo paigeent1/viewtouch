@@ -22,8 +22,24 @@ Rectangle {
     // A new customer, asked in turn (owner 2027-01-01): phone, email (when the page asks for it), first name, last
     // name. Each but the phone can be skipped; someone already on file with a name is asked nothing more.
     property bool joining: false
+    // The register shows its cashier where the guest is (RegisterPhoneAsk.qml) until they're done.
+    property bool rewarding: false
+    readonly property string step: !rewarding || !hasCheck ? "" : privacyPad.visible ? "privacy" : keypad.visible ? "phone"
+                                   : emailPad.visible ? (emailPad.name ? "name" : "email") : joining ? "phone" : ""
+    onStepChanged: Qt.callLater(sendStep)   // once things settle: one question to the next isn't "done"
+    function sendStep() {
+        if (step === "") rewarding = false
+        if (d.pos) d.pos.guestStep(step)
+    }
+    Component.onCompleted: if (d.pos) d.pos.guestScreen(true)
+    Component.onDestruction: if (d.pos) d.pos.guestScreen(false)
+    onPosChanged: if (d.pos) d.pos.guestScreen(true)
+    // Customer Declined on the register: whatever is up closes.
+    readonly property int stops: loyalty.stops ?? 0
+    onStopsChanged: if (rewarding) { rewarding = false; joining = false; keypad.close(); emailPad.close(); privacyPad.close() }
     property bool joinEmail: true
     function joinRewards(withEmail) {
+        d.rewarding = true
         d.askPhone(qsTr("Your phone number"), phone => {
             d.joinEmail = withEmail
             d.joining = true
@@ -33,11 +49,13 @@ Rectangle {
     }
     Timer { id: joinWait; interval: 5000; onTriggered: d.joining = false }   // it didn't go through
     function joined() {
+        d.joining = false
         if (!d.hasCheck || (d.loyalty.named ?? false) || (d.loyalty.member ?? "") === "") return
         if (d.joinEmail && !(d.loyalty.hasEmail ?? true)) d.addEmail()
         else d.addName()
     }
     function addEmail() {
+        d.rewarding = true
         privacyPad.first(() => emailPad.ask(qsTr("Your email (for offers)"), email => {
             d.pos.customerEmail(email, d.privacyAccepted)
             d.addName()
@@ -79,7 +97,7 @@ Rectangle {
     onTotalsChanged: if (totals.total !== undefined) lastTotals = totals
     onLoyaltyChanged: {
         if (loyalty.earning !== undefined) lastLoyalty = loyalty
-        if (joining && (loyalty.member ?? "") !== "") { joining = false; Qt.callLater(joined) }
+        if (joining && (loyalty.member ?? "") !== "") Qt.callLater(joined)
     }
     property bool thanking: false
     property bool receiptDone: false
@@ -89,7 +107,7 @@ Rectangle {
         function onCheckClosed() { d.thanking = true; d.receiptDone = false; thanks.restart() }
     }
     // A new check, or none: what the last guest was typing goes away (not onto the next guest).
-    onHasCheckChanged: { joining = false; emailPad.close(); privacyPad.close(); privacyAccepted = false; if (hasCheck) { thanking = false; keypad.close() } }
+    onHasCheckChanged: { joining = false; rewarding = false; emailPad.close(); privacyPad.close(); privacyAccepted = false; if (hasCheck) { thanking = false; keypad.close() } }
     // The cashier asks for a tip: the tip choices come first.
     readonly property bool askingTip: prompt.askingTip ?? false
     onAskingTipChanged: if (askingTip) { emailPad.close(); privacyPad.close() }

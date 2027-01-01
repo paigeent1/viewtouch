@@ -1308,6 +1308,9 @@ public:
     bool printPrivacyNotice();
     // The guest's email (typed on the customer display), kept with their rewards.
     bool customerEmail(const QString &email, bool privacyAccepted = false);
+    bool guestScreen(bool here);              // this terminal's guest screen came up or went
+    bool guestStep(const QString &step);      // what the guest is typing to join: "", privacy, phone, email, name
+    bool declinePhone();                      // Customer Declined (or: go on without the rest)
     bool customerName(const QString &first, const QString &last);   // the guest's own, when there's none on file
     // After paying: "print", "text" (to a phone) or "none".
     bool sendReceipt(const QString &how, const QString &to = {});
@@ -2545,6 +2548,13 @@ private:
     PendingScan pendingScan_;   // for the next addItem
     int nextQty_ = 0;           // × typed: the next item's quantity (0: one)
     void setNextQty(int n);
+    bool guestHere_ = false;
+    QString guestStep_;
+    qint64 guestStepCheck_ = 0;
+    int guestStops_ = 0;              // goes up with each Customer Declined: the guest screen's keypads close
+    std::set<std::int64_t> phoneDeclined_;   // the checks (here, since the start) where the customer said no
+    bool wantsPhone(const core::Check &c) const;
+    bool cigaretteLine(const core::OrderLine &l) const;
     QVariantMap ageAsk_;              // an item waiting for the buyer's ID (pos_age.cpp)
     // Responsible service (pos_over_service.cpp): the drinks waiting, and how to ring them in again.
     struct PendingDrink {

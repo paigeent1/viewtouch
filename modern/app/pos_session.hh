@@ -1076,6 +1076,9 @@ public:
                                          const QString &target, int roundCents, bool retail,
                                          const QString &cashPercent = {}) const;
     Q_INVOKABLE void customerEmail(const QString &email, bool privacyAccepted = false) { invoke(QStringLiteral("customerEmail"), {email, privacyAccepted}); }
+    Q_INVOKABLE void guestScreen(bool here) { invoke(QStringLiteral("guestScreen"), {here}); }
+    Q_INVOKABLE void guestStep(const QString &step) { invoke(QStringLiteral("guestStep"), {step}); }
+    Q_INVOKABLE void declinePhone() { invoke(QStringLiteral("declinePhone")); }
     Q_INVOKABLE void customerName(const QString &first, const QString &last) { invoke(QStringLiteral("customerName"), {first, last}); }
     Q_INVOKABLE void sendReceipt(const QString &how, const QString &to = {})
     {

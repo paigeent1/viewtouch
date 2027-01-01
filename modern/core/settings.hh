@@ -589,6 +589,9 @@ struct PosSettings {
     // After a sale, the guest screen asks Print receipt / No receipt (owner 2026-12-18: a setting).
     bool displayAskReceipt = true;
     bool loyaltyEnabled = false;
+    // The register asks the cashier to ask each customer for their phone number, on a terminal with a guest screen
+    // (owner 2027-01-01: app/pos_loyalty.cpp wantsPhone).
+    bool loyaltyAskPhone = false;
     int pointsPerDollar = 1;
     std::vector<Reward> rewards;
     // Promotions, applied by themselves while they run: percent off the

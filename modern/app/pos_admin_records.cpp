@@ -215,7 +215,7 @@ QVariantList PosService::adminRecords(const QString &panel)
              {u"topRibbonShowWifi"_s, s_->settings.topRibbonShowWifi},
              {u"topRibbonShowCustomerCount"_s, s_->settings.topRibbonShowCustomerCount},
              {u"tableLongMinutes"_s, s_->settings.tableLongMinutes},
-             {u"loyaltyEnabled"_s, s_->settings.loyaltyEnabled}, {u"pointsPerDollar"_s, s_->settings.pointsPerDollar},
+             {u"loyaltyEnabled"_s, s_->settings.loyaltyEnabled}, {u"loyaltyAskPhone"_s, s_->settings.loyaltyAskPhone}, {u"pointsPerDollar"_s, s_->settings.pointsPerDollar},
              {u"rewards"_s, [&] {
                   QStringList l;
                   for (const PosSettings::Reward &w : s_->settings.rewards)

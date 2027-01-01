@@ -1576,7 +1576,7 @@ QJsonObject toJson(const PosSettings &s)
              QJsonArray rewards;
              for (const PosSettings::Reward &r : s.rewards)
                  rewards.append(QJsonObject{{u"points"_s, r.points}, {u"value"_s, decimalFromCents(r.value.cents())}});
-             return QJsonObject{{u"enabled"_s, s.loyaltyEnabled}, {u"pointsPerDollar"_s, s.pointsPerDollar},
+             return QJsonObject{{u"enabled"_s, s.loyaltyEnabled}, {u"askPhone"_s, s.loyaltyAskPhone}, {u"pointsPerDollar"_s, s.pointsPerDollar},
                                 {u"rewards"_s, rewards}};
          }()},
         {u"openingChecklist"_s, [&] { QJsonArray a; for (const std::string &t : s.openingChecklist) a.append(qs(t)); return a; }()},
@@ -2043,6 +2043,7 @@ PosSettings settingsFromJson(const QJsonObject &o)
     s.billboardDefaultPowerOff = display.value(u"billboardPowerOff").toBool(true);
     const QJsonObject loyalty = o.value(u"loyalty").toObject();
     s.loyaltyEnabled = loyalty.value(u"enabled").toBool(false);
+    s.loyaltyAskPhone = loyalty.value(u"askPhone").toBool(false);
     s.pointsPerDollar = std::clamp(loyalty.value(u"pointsPerDollar").toInt(1), 1, 100);
     for (const QJsonValue &v : loyalty.value(u"rewards").toArray()) {
         const QJsonObject r = v.toObject();

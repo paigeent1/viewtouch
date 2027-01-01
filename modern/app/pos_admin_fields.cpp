@@ -562,6 +562,10 @@ QVariantList PosService::adminFields(const QString &panel)
                       u"min"_s, 10), u"max"_s, 600),
             field(u"loyaltyEnabled"_s, tr("Loyalty points"), u"bool"_s,
                   tr("Customers on a check earn points on what they spend (after discounts).")),
+            field(u"loyaltyAskPhone"_s, tr("…ask every customer for their phone number"), u"bool"_s,
+                  tr("On: with the first item, a box on the register tells the cashier to ask, until the customer has typed it on the "
+                     "guest screen (a new one their email and name too) or Customer Declined is touched. After the ID check, when "
+                     "there is one. Only on a terminal with a guest screen.")),
             with(with(field(u"pointsPerDollar"_s, tr("…points per dollar"), u"int"_s), u"min"_s, 1), u"max"_s, 100),
             asRows(field(u"rewards"_s, tr("Rewards"), u"text"_s,
                          tr("With that many points, a customer can take that much off a check.")),

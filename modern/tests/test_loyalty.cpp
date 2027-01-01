@@ -106,6 +106,73 @@ TEST_CASE("Loyalty: points for what's spent, rewards off the check, taken back o
     CHECK(app::customerFromJson(app::toJson(c)) == c);
 }
 
+TEST_CASE("Loyalty: cigarettes earn no points, and a reward never comes off them", "[loyalty][retail]")
+{
+    // Owner 2027-01-01.
+    PosService pos(test::seedPosData(), nullptr);
+    core::MenuItem carton = *std::ranges::find(pos.shared()->menu, std::string("cobb"), &core::MenuItem::id);
+    carton.id = "shield-ctn";
+    carton.name = "SHIELD BLUE BX CTN";
+    carton.price = Money::fromCents(9000);
+    pos.shared()->menu.push_back(carton);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+    const auto earning = [&] { return pos.customerPrompt()[u"loyalty"_s].toMap()[u"earning"_s].toInt(); };
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    pos.addItem(u"shield-ctn"_s);
+    REQUIRE(pos.lines().size() == 1);
+    REQUIRE(pos.customerJoin(u"(555) 404-1234"_s));
+    CHECK(earning() == 0);
+    pos.shared()->customers.back().points = 500;
+    CHECK_FALSE(pos.redeemReward(0));
+    CHECK(pos.shared()->customers.back().points == 500);
+    pos.addItem(u"cobb"_s);                                    // $12.50
+    CHECK(earning() == 12);
+}
+
+TEST_CASE("Loyalty: the register asks for the phone number until it's typed or declined", "[loyalty][display]")
+{
+    // Owner 2027-01-01.
+    PosService pos(test::seedPosData(), nullptr);
+    pos.shared()->settings.loyaltyAskPhone = true;
+    CHECK(app::settingsFromJson(app::toJson(pos.shared()->settings)).loyaltyAskPhone);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+    const auto loyalty = [&](const QString &key) { return pos.customerPrompt()[u"loyalty"_s].toMap()[key]; };
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    pos.addItem(u"cobb"_s);
+    CHECK_FALSE(loyalty(u"ask"_s).toBool());                   // no guest screen here
+    pos.guestScreen(true);
+    CHECK(loyalty(u"ask"_s).toBool());
+    pos.guestStep(u"phone"_s);
+    CHECK(loyalty(u"step"_s) == u"phone"_s);
+    REQUIRE(pos.customerJoin(u"(555) 404-1234"_s));
+    pos.guestStep(u"email"_s);                                 // a new one goes on to their email and name
+    CHECK(loyalty(u"ask"_s).toBool());
+    pos.guestStep({});
+    CHECK_FALSE(loyalty(u"ask"_s).toBool());
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+
+    // Declined: not asked again on that sale; the next one asks.
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    CHECK_FALSE(loyalty(u"ask"_s).toBool());                   // nothing sold yet
+    pos.addItem(u"cobb"_s);
+    pos.guestStep(u"phone"_s);
+    REQUIRE(pos.declinePhone());
+    CHECK_FALSE(loyalty(u"ask"_s).toBool());
+    CHECK(loyalty(u"stops"_s) == 1);
+    pos.addItem(u"cobb"_s);
+    CHECK_FALSE(loyalty(u"ask"_s).toBool());
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    pos.addItem(u"cobb"_s);
+    CHECK(loyalty(u"ask"_s).toBool());
+}
+
 TEST_CASE("Promotions: happy hour by the clock, buy one get one, by day", "[loyalty][promotions]")
 {
     PosService pos(withPromotions(), nullptr);

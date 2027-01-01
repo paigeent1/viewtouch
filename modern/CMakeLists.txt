@@ -247,6 +247,7 @@ if(Qt6_FOUND)
         ui/qml/FindMeOverlay.qml
         ui/qml/WidgetFindTablet.qml
         ui/qml/AgeCheckOverlay.qml
+        ui/qml/RegisterPhoneAsk.qml
         ui/qml/OverServiceOverlay.qml
         ui/qml/MixerOverlay.qml
         ui/qml/PourPicker.qml

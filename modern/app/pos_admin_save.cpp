@@ -517,6 +517,8 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             s_->settings.tableLongMinutes = std::clamp(record.value(u"tableLongMinutes"_s).toInt(), 10, 600);
         if (record.contains(u"loyaltyEnabled"_s))
             s_->settings.loyaltyEnabled = record.value(u"loyaltyEnabled"_s).toBool();
+        if (record.contains(u"loyaltyAskPhone"_s))
+            s_->settings.loyaltyAskPhone = record.value(u"loyaltyAskPhone"_s).toBool();
         if (record.contains(u"pointsPerDollar"_s))
             s_->settings.pointsPerDollar = std::clamp(record.value(u"pointsPerDollar"_s).toInt(), 1, 100);
         if (record.contains(u"rewards"_s)) {

@@ -1639,6 +1639,11 @@ QVariantMap PosService::customerPrompt() const
         loyalty.insert(u"named"_s, r && !r->name.empty());
         loyalty.insert(u"hasEmail"_s, r && !r->email.empty());
         loyalty.insert(u"points"_s, r ? r->points : 0);
+        // The register's box (RegisterPhoneAsk.qml): ask for the phone, or what the guest is typing now.
+        const QString step = guestStepCheck_ == c->id ? guestStep_ : QString();
+        loyalty.insert(u"step"_s, step);
+        loyalty.insert(u"ask"_s, !step.isEmpty() || wantsPhone(*c));
+        loyalty.insert(u"stops"_s, guestStops_);
         loyalty.insert(u"earning"_s, pointsFor(*c));
         QVariantList rewards;
         for (int i = 0; i < int(s_->settings.rewards.size()); ++i) {

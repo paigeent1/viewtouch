@@ -167,7 +167,7 @@ inline QVariantList storeSections(const QVariantList &fields)
         {"screens", PosService::tr("Screens"), {"screenSaverMinutes", "scanAddPermission", "autoLogoutMinutes", "phoneLockSeconds", "tableLongMinutes"}},
         {"ribbon", PosService::tr("Top status ribbon"), {"topRibbonEnabled", "topRibbonShowTime", "topRibbonShowBattery", "topRibbonShowWifi", "topRibbonShowCustomerCount"}},
         {"display", PosService::tr("Customer display"), {"displayAccent", "displayPanel", "displayVideo", "displaySlides", "displayAskReceipt"}},
-        {"loyalty", PosService::tr("Loyalty"), {"loyaltyEnabled", "pointsPerDollar", "rewards"}},
+        {"loyalty", PosService::tr("Loyalty"), {"loyaltyEnabled", "loyaltyAskPhone", "pointsPerDollar", "rewards"}},
         {"waitlist", PosService::tr("Waitlist and texts"), {"hostsTakePayments", "waitMinutesPerParty", "tableReadyText", "textWebhook"}},
         {"kiosk", PosService::tr("Self-order kiosk"),
          {"kioskSendNow", "kioskSlip", "kioskIdleSeconds", "kioskWelcome", "kioskAskWhere", "kioskAskName", "kioskEasyReach",
@@ -189,7 +189,7 @@ inline QVariantList storeSections(const QVariantList &fields)
     static const std::pair<const char *, const char *> when[] = {
         {"clockInEarlyMinutes", "scheduleRequired"}, {"gratuityMinGuests", "gratuityPercent"},
         {"offlineCardMax", "offlineCards"}, {"offlineCardTotal", "offlineCards"},
-        {"pointsPerDollar", "loyaltyEnabled"}, {"watchVoid", "watch"}, {"watchComp", "watch"}, {"rewards", "loyaltyEnabled"}, {"backupPassword", "encryptBackups"},
+        {"pointsPerDollar", "loyaltyEnabled"}, {"loyaltyAskPhone", "loyaltyEnabled"}, {"watchVoid", "watch"}, {"watchComp", "watch"}, {"rewards", "loyaltyEnabled"}, {"backupPassword", "encryptBackups"},
         {"serviceCaution", "serviceOn"}, {"serviceStop", "serviceOn"}, {"serviceWindowHours", "serviceOn"},
         {"serviceSubtract", "serviceOn"}, {"servicePerHour", "serviceSubtract"}, {"serviceReasons", "serviceOn"},
     };

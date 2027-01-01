@@ -718,6 +718,7 @@ TEST_CASE("UI: the customer display shows the order, asks for a tip, says thank 
         QTest::mouseClick(window, Qt::LeftButton, {}, accept->mapToScene(QPointF(accept->width() / 2, accept->height() / 2)).toPoint());
         QTest::qWait(60);
         REQUIRE(named(window->contentItem(), u"guestKeypad"_s));   // the phone keypad came up
+        CHECK(s.pos.customerPrompt()[u"loyalty"_s].toMap()[u"step"_s] == u"phone"_s);   // the register's box says so
     }
     for (const char *k : {"5", "5", "5", "0", "1", "0", "1", "2", "3", "4"})
         tap(QString::fromLatin1(k));
@@ -727,8 +728,10 @@ TEST_CASE("UI: the customer display shows the order, asks for a tip, says thank 
     // New here: their email next (skipped), then first and last name (owner 2027-01-01).
     QTest::qWait(100);
     REQUIRE(named(window->contentItem(), u"guestTyping"_s));
+    CHECK(s.pos.customerPrompt()[u"loyalty"_s].toMap()[u"step"_s] == u"email"_s);
     tap(u"Skip"_s);
     QTest::qWait(60);
+    CHECK(s.pos.customerPrompt()[u"loyalty"_s].toMap()[u"step"_s] == u"name"_s);
     for (const char *k : {"A", "n", "n"})              // a capital first, by itself
         tap(QString::fromLatin1(k));
     shot("11b-display-name");
@@ -740,6 +743,7 @@ TEST_CASE("UI: the customer display shows the order, asks for a tip, says thank 
     QTest::qWait(60);
     CHECK_FALSE(named(window->contentItem(), u"guestTyping"_s));
     CHECK(s.pos.shared()->customers.back().name == "Ann Reed");
+    CHECK(s.pos.customerPrompt()[u"loyalty"_s].toMap()[u"step"_s].toString().isEmpty());
     CHECK(s.pos.customerPrompt()[u"loyalty"_s].toMap()[u"member"_s].toString() == u"Ann"_s);   // the first name only
     shot("11-display-order");
 
@@ -808,6 +812,34 @@ TEST_CASE("UI: the customer display asks for ID while the cashier's ID check wai
     REQUIRE(s.pos.verifyAgeHand(u"01011980"_s));
     QTest::qWait(60);
     CHECK_FALSE(card->isVisible());
+}
+
+TEST_CASE("UI: the register's box asks for the customer's phone number", "[flow][ui][loyalty]")
+{
+    // Owner 2027-01-01.
+    Screen s;
+    s.pos.shared()->settings.loyaltyAskPhone = true;
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    s.pos.guestScreen(true);
+    REQUIRE(s.pos.startCheck(core::CheckType::Quick));
+    REQUIRE(s.c.jumpTo(u"settle"_s));
+    QTest::qWait(60);
+    auto *box = s.window->findChild<QQuickItem *>(u"phoneAsk"_s);
+    REQUIRE(box);
+    CHECK_FALSE(box->isVisible());
+    s.pos.addItem(u"water"_s);
+    QTest::qWait(60);
+    CHECK(box->isVisible());
+    s.pos.guestStep(u"phone"_s);
+    QTest::qWait(60);
+    s.shot("phone-ask");
+    auto *declined = s.window->findChild<QQuickItem *>(u"phoneDeclined"_s);
+    REQUIRE(declined);
+    QTest::mouseClick(s.window, Qt::LeftButton, {},
+                      declined->mapToScene(QPointF(declined->width() / 2, declined->height() / 2)).toPoint());
+    QTest::qWait(500);
+    CHECK_FALSE(box->isVisible());
+    CHECK(s.pos.lines().size() == 1);   // the sale goes on
 }
 
 TEST_CASE("UI: a guest enters the contest on the customer display while the sale is paid", "[flow][ui][display][contest]")

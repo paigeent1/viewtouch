@@ -1886,6 +1886,7 @@ ApplicationWindow {
         function onIdCardScanned() { scanAddOverlay.closeOverlay() }
     }
     AgeCheckOverlay { controller: root.controller }
+    RegisterPhoneAsk { controller: root.controller }
     // Responsible service: a drink waiting for the bartender (caution) or a manager (stop).
     OverServiceOverlay { controller: root.controller }
     // The bar: a spirit just rung, waiting for its mixer (or No mixer) and notes.
