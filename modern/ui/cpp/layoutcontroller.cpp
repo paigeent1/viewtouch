@@ -2261,6 +2261,13 @@ void LayoutController::notOnFile(const QString &c)
                 // Never a product (the store's codes are all numbers); likely a license's small barcode,
                 // which is the license number: not shown, and no "add this item?".
                 setStatus(tr("That code isn't a product barcode."));
+            } else if ((giftCards || (c == lastSwipe_ && QDateTime::currentMSecsSinceEpoch() - lastSwipeAt_ < 5000))
+                       && activeLayout().page(u"gift-card"_s)) {
+                // A card that was never sold (owner 2027-01-01): the Gift Card screen asks "Activate card?".
+                // Scanned there, or swiped on the magnetic stripe reader on any screen that takes scans.
+                pos_->invoke(u"lookupGiftCard"_s, {c, true});
+                if (!giftCards)
+                    navigate(Navigator::Mode::Push, u"gift-card"_s);
             } else if (giftCards) {
                 setStatus(tr("%1 isn't a valid gift card.").arg(c));   // a gift card screen: no "add an item"
             } else if (adds) {

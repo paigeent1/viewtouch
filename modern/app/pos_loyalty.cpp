@@ -242,7 +242,7 @@ QString PosService::scanCode(const QString &code)
     if (coupon)
         return applyCoupon(c) ? u"coupon"_s : QString();
     if (s_->giftCard(ss(c)))
-        return lookupGiftCard(c) ? u"giftCard"_s : QString();
+        return lookupGiftCard(c, true) ? u"giftCard"_s : QString();
     return u"unrecognized"_s;
 }
 

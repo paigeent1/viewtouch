@@ -539,7 +539,9 @@ bool PosService::resolveCustomerDuplicate(const QString &choice, const QString &
 
 QVariantMap PosService::giftCardInfo() const
 {
-    if (!user() || giftCardNumber_.isEmpty()) return {};
+    if (!user()) return {};
+    if (giftCardNumber_.isEmpty())
+        return {{u"found"_s, false}, {u"sold"_s, giftCardsSold_}, {u"buyerMatch"_s, giftBuyerMatch_}};
     // A card's PIN is for managers only (owner's decision, 2026-11-04): others
     // see "••••" and can't find a card by its PIN.
     const bool showPin = can(u"manager"_s);
@@ -550,7 +552,7 @@ QVariantMap PosService::giftCardInfo() const
         return {{u"number"_s, qs(c.number)}, {u"pin"_s, pinText(c)}, {u"issuedTo"_s, qs(c.issuedTo)},
                 {u"purchasedBy"_s, qs(c.purchasedBy)}, {u"balance"_s, format(c.balance)},
                 {u"balanceCents"_s, qint64(c.balance.cents())}, {u"issued"_s, whenText(c.issuedAt)},
-                {u"location"_s, qs(c.issuedLocation)}, {u"closed"_s, c.closed}};
+                {u"location"_s, qs(c.issuedLocation)}, {u"closed"_s, c.closed}, {u"active"_s, c.activated()}};
     };
     const GiftCard *g = s_->giftCard(ss(giftCardNumber_));
     QVariantList matches;
@@ -570,7 +572,9 @@ QVariantMap PosService::giftCardInfo() const
         if (hits.size() == 1) g = hits[0];
     } else { matches.append(cardMap(*g)); }
     QVariantMap m{{u"number"_s, g ? qs(g->number) : giftCardNumber_}, {u"found"_s, g != nullptr},
-                  {u"display"_s, lastFour(g ? g->number : ss(giftCardNumber_))}, {u"matches"_s, matches}};
+                  {u"display"_s, lastFour(g ? g->number : ss(giftCardNumber_))}, {u"matches"_s, matches},
+                  {u"active"_s, g && g->activated()}, {u"ask"_s, giftCardAsk_}, {u"valid"_s, g || !looksMistyped(giftCardNumber_)},
+                  {u"sold"_s, giftCardsSold_}, {u"buyerMatch"_s, giftBuyerMatch_}};
     if (!g) return m;
     m.insert(u"pin"_s, pinText(*g)); m.insert(u"issuedTo"_s, qs(g->issuedTo)); m.insert(u"purchasedBy"_s, qs(g->purchasedBy));
     m.insert(u"balance"_s, format(g->balance)); m.insert(u"balanceCents"_s, qint64(g->balance.cents())); m.insert(u"issued"_s, whenText(g->issuedAt));
@@ -684,14 +688,24 @@ bool PosService::transferGiftCard(const QString &fromNumber, const QString &toNu
     return true;
 }
 
-bool PosService::lookupGiftCard(const QString &number)
+bool PosService::lookupGiftCard(const QString &number, bool ask)
 {
     if (!require(perm::Order, tr("Gift cards"))) return false;
     const std::string swiped = core::cardFromSwipe(number.toStdString());   // a swipe typed in the box
     const QString q = swiped.empty() ? number.trimmed() : QString::fromStdString(swiped);
+    giftCardAsk_ = false;
+    giftBuyerMatch_.clear();
     if (q.isEmpty()) { giftCardNumber_.clear(); emit checkChanged(); return false; }
     const QString digits = cleanNumber(q);
     giftCardNumber_ = (digits.size() == q.size() && digits.size() >= 4) ? digits : q;
+    // A whole card number that was never sold: not on file, or a blank from the stock (owner 2027-01-01).
+    if (ask && giftCardNumber_ == digits) {
+        const GiftCard *g = s_->giftCard(ss(digits));
+        const Check *c = currentCheck();
+        const bool onCheck = c && std::ranges::any_of(c->lines, [&](const OrderLine &l) {
+            return l.isGiftCard() && !l.voided && l.giftCardNumber() == ss(digits); });
+        giftCardAsk_ = !onCheck && (g ? !g->activated() : digits.size() >= 8);
+    }
     // A subscription card shown during a sale: the check is its subscriber's, so subscription-only
     // promotions come off it.
     if (Check *c = current(); c && c->status == CheckStatus::Open && digits.startsWith(u'9')) {
@@ -713,6 +727,91 @@ bool PosService::lookupGiftCard(const QString &number)
     return true;
 }
 
+// Why `amount` can't go on card `n` (digits; "": a number will be made up); "" when it can.
+QString PosService::giftSaleProblem(const QString &n, Money amount) const
+{
+    const GiftCard *g = n.isEmpty() ? nullptr : s_->giftCard(ss(n));
+    if (!n.isEmpty() && n.size() < 4)
+        return tr("The card number is too short.");
+    if (g && g->closed)
+        return tr("Card %1 was replaced by %2: it can't be reloaded.").arg(lastFour(g->number), lastFour(g->replacedBy));
+    if (!g && looksMistyped(n))
+        return tr("%1 isn't a valid card number (check the digits).").arg(n);
+    if (amount.cents() <= 0)
+        return tr("Enter the amount to put on the card.");
+    if ((g ? g->balance : Money()) + amount > Money::fromCents(kMaxGiftCardCents))
+        return tr("A gift card can hold up to %1.").arg(format(Money::fromCents(kMaxGiftCardCents)));
+    if (const Check *c = currentCheck(); c && !n.isEmpty())
+        for (const OrderLine &l : c->lines)
+            if (l.isGiftCard() && !l.voided && l.giftCardNumber() == ss(n))
+                return tr("Card %1 is already on this check.").arg(lastFour(ss(n)));
+    return {};
+}
+
+bool PosService::activateGiftCard(const QVariantMap &sale)
+{
+    if (!require(perm::Order, tr("Selling gift cards")))
+        return false;
+    const auto text = [&](const QString &key) { return sale.value(key).toString().simplified(); };
+    const QString number = cleanNumber(text(u"number"_s));
+    const qint64 cents = sale.value(u"amountCents"_s).toLongLong();
+    giftBuyerMatch_.clear();
+    // Everything is checked before a customer or a check is made.
+    if (const QString why = giftSaleProblem(number, Money::fromCents(cents)); !why.isEmpty())
+        return fail(why);
+    const QString forFirst = text(u"forFirst"_s), forLast = text(u"forLast"_s);
+    if (forFirst.isEmpty() || forLast.isEmpty())
+        return fail(tr("Enter the first and last name of who the card is for."));
+
+    const Check *open = currentCheck();
+    const bool hasBuyer = open && (!open->customerId.empty() || !open->customer.name.empty());
+    if (!hasBuyer) {
+        const QString first = text(u"buyerFirst"_s), last = text(u"buyerLast"_s), phone = text(u"buyerPhone"_s);
+        if (first.isEmpty() || last.isEmpty())
+            return fail(tr("Enter the purchaser's first and last name."));
+        const std::string name = ss(first + u' ' + last), digits = CustomerRecord::digits(ss(phone));
+        if (!phone.isEmpty() && digits.size() < 7)
+            return fail(tr("The purchaser's phone number is too short."));
+        std::string buyerId;
+        if (!digits.empty()) {
+            const std::string chosen = ss(text(u"buyerId"_s));
+            const CustomerRecord *same = nullptr, *other = nullptr;
+            for (const CustomerRecord &r : s_->customers) {
+                if (CustomerRecord::digits(r.phone) != digits)
+                    continue;
+                if (r.id == chosen || qs(r.name).compare(qs(name), Qt::CaseInsensitive) == 0) {
+                    same = &r;
+                    break;
+                }
+                if (!other)
+                    other = &r;
+            }
+            if (!same && other) {   // never merged silently: the cashier asks
+                giftBuyerMatch_ = {{u"id"_s, qs(other->id)}, {u"name"_s, qs(other->name.empty() ? other->phone : other->name)}, {u"phone"_s, qs(other->phone)}};
+                emit checkChanged();
+                return false;
+            }
+            if (same)
+                buyerId = same->id;
+        }
+        if (!current() && !startCheck(CheckType::Quick))
+            return false;
+        if (buyerId.empty()) {
+            CustomerRecord fresh;
+            fresh.id = "c" + std::to_string(now()) + "-" + std::to_string(QRandomGenerator::global()->bounded(1000, 9999));
+            fresh.createdAt = now();
+            fresh.name = name;
+            fresh.phone = ss(phone);
+            buyerId = fresh.id;
+            s_->customers.push_back(fresh);
+            saveCustomerRecord(fresh);
+        }
+        if (!useCustomer(qs(buyerId)))
+            return false;
+    }
+    return sellGiftCard(number, cents, {}, forFirst + u' ' + forLast);
+}
+
 bool PosService::sellGiftCard(const QString &number, qint64 amountCents, const QString &purchasedBy, const QString &issuedTo)
 {
     if (!require(perm::Order, tr("Selling gift cards")))
@@ -730,37 +829,25 @@ bool PosService::sellGiftCard(const QString &number, qint64 amountCents, const Q
                 }
         } while (s_->giftCard(ss(n)));
     }
-    if (n.size() < 4)
-        return fail(tr("The card number is too short."));
-    if (const GiftCard *old = s_->giftCard(ss(n)); old && old->closed)
-        return fail(tr("Card %1 was replaced by %2: it can't be reloaded.").arg(lastFour(old->number), lastFour(old->replacedBy)));
-    if (!s_->giftCard(ss(n)) && looksMistyped(n))
-        return fail(tr("%1 isn't a valid card number (check the digits).").arg(n));
     const Money amount = Money::fromCents(amountCents > 0 ? amountCents : entry_.toLongLong());
-    if (amount.cents() <= 0)
-        return fail(tr("Enter the amount to put on the card."));
+    if (const QString why = giftSaleProblem(n, amount); !why.isEmpty())
+        return fail(why);
     const GiftCard *existing = s_->giftCard(ss(n));
-    if ((existing ? existing->balance : Money()) + amount > Money::fromCents(kMaxGiftCardCents))
-        return fail(tr("A gift card can hold up to %1.").arg(format(Money::fromCents(kMaxGiftCardCents))));
-    const bool newSubscription = n.startsWith(u'9') && !s_->giftCard(ss(n));
+    const bool newSubscription = n.startsWith(u'9') && !existing;
     if (newSubscription && (!current() || current()->customerId.empty()))
         return fail(tr("A subscription card needs its customer: put the customer on the check first (Customers…)."));
     if (!current() && !startCheck(CheckType::Quick))
         return false;
     Check *c = current();
-    for (const OrderLine &l : c->lines) {
-        if (l.isGiftCard() && !l.voided && l.giftCardNumber() == ss(n))
-            return fail(tr("Card %1 is already on this check.").arg(lastFour(ss(n))));
-    }
     MenuItem card;
     card.id = "giftcard:" + ss(n);
-    card.name = ss((existing ? tr("Gift Card reload %1") : tr("Gift Card %1")).arg(lastFour(ss(n))));
+    card.name = ss((existing && existing->activated() ? tr("Gift Card reload %1") : tr("Gift Card %1")).arg(lastFour(ss(n))));
     card.price = amount;
     card.taxClass = TaxClass::None;
     card.family = "giftcards";
     OrderLine &l = c->addItem(card);
     stampNewLine(l);   // who sold the card (no cost)
-    if (GiftCard *g = s_->giftCard(ss(n))) {
+    if (GiftCard *g = s_->giftCard(ss(n)); g && g->activated()) {   // a blank one: when the check is paid
         if (!purchasedBy.trimmed().isEmpty()) g->purchasedBy = ss(purchasedBy.trimmed());
         if (!issuedTo.trimmed().isEmpty()) g->issuedTo = ss(issuedTo.trimmed());
         saveGiftCardRecord(*g);
@@ -769,6 +856,9 @@ bool PosService::sellGiftCard(const QString &number, qint64 amountCents, const Q
         c->giftCardFor[ss(n)] = ss(issuedTo.trimmed());
     selectedLine_ = l.id;
     giftCardNumber_ = n;
+    giftCardAsk_ = false;
+    giftBuyerMatch_.clear();
+    ++giftCardsSold_;
     entry_.clear();
     emit entryChanged();
     emit notice(tr("%1 on %2; it works once this check is paid").arg(format(amount), lastFour(ss(n))));
@@ -925,10 +1015,12 @@ void PosService::applyCloseEffects(Check &c)
         if (!l.isGiftCard() || l.voided)
             continue;
         GiftCard *g = s_->giftCard(l.giftCardNumber());
-        const bool fresh = !g;
-        if (fresh) {
+        const bool fresh = !g || !g->activated();   // new, or a blank one from the stock
+        if (!g) {
             s_->giftCards.push_back({l.giftCardNumber(), Money(), now(), {}});
             g = &s_->giftCards.back();
+        } else if (fresh) {
+            g->issuedAt = now();
         }
         const std::string where = cardLocation(s_->settings.giftCardLocation, s_->settings.storeName);
         if (g->issuedLocation.empty())
