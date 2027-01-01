@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2027-01-01 13:30 ET — Bob (Claude) — Rewards points on the receipt
+- **What:** A sale with a customer on it prints 'Points earned today' (when it earned any) and 'Rewards points balance' above the thank-you, on paper and texted; nothing when they have no points. The balance is kept with the check as it was paid, so a reprint shows what they had then. Server: no change. Tablet app: no change.
+- **Why:** Owner 2027-01-01: rewards points should appear on the receipt if there is a balance.
+- **Files:** `modern/app/pos_json.cpp`, `modern/app/pos_loyalty.cpp`, `modern/core/check.hh`, `modern/docs/manual/manual.html`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/print/tickets.cpp`, `modern/tests/test_loyalty.cpp`
+- **Next person must know:** At BHDAN: ring a non-cigarette item with a customer on it and look at the receipt.
+
 ### 2027-01-01 12:20 ET — Bob (Claude) — Cigarette customers are offered rewards too, with 'Cigarettes don't earn points'
 - **What:** With cigarettes on the check, the register's phone box and the guest screen's rewards box say cigarettes don't earn points; everyone is still asked to join. The guest screen also tells the server again that it's there when the server doesn't know (it was said before the connection was up, or the server restarted), so the register's box can't go missing. Server: no change. Tablet app: no change.
 - **Why:** Owner 2027-01-01: cigarette customers should still be offered to register.

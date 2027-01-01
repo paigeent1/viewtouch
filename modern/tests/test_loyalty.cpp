@@ -2,6 +2,7 @@
 
 #include "app/pos_json.hh"
 #include "pos_fixture.hh"
+#include "print/tickets.hh"
 #include "qt_catch.hh"
 
 #include <QDateTime>
@@ -79,6 +80,16 @@ TEST_CASE("Loyalty: points for what's spent, rewards off the check, taken back o
     REQUIRE(pos.tender(u"cash"_s));
     REQUIRE(pos.closeCheck());
     const qint64 first = pos.shared()->closedToday.back().id;
+    // On its receipt (owner 2027-01-01): what it earned and their balance.
+    const auto paper = [&](const core::Check &c) {
+        const print::TicketContext ctx{pos.shared()->settings, [](std::int64_t) { return std::string("today"); },
+                                       [](std::int64_t) { return std::string("now"); }};
+        return QString::fromStdString(print::renderText(print::receipt(c, ctx), 42)).simplified();
+    };
+    CHECK(paper(pos.shared()->closedToday.back()).contains(u"Points earned today 50 Rewards points balance 50"_s));
+    core::Check none = pos.shared()->closedToday.back();
+    none.pointsBalance = 0;
+    CHECK_FALSE(paper(none).contains(u"oints"_s));             // nothing to show: left out
 
     // Back again: the same number finds them; 50 points buys $5 off.
     REQUIRE(pos.startCheck(core::CheckType::Takeout));
@@ -96,6 +107,8 @@ TEST_CASE("Loyalty: points for what's spent, rewards off the check, taken back o
     REQUIRE(pos.tender(u"cash"_s));
     REQUIRE(pos.closeCheck());
     CHECK(pos.shared()->customers.back().points == 7);         // $7.50 after the reward
+    CHECK(paper(pos.shared()->closedToday.back()).contains(u"Rewards points balance 7"_s));
+    CHECK(app::checkFromJson(app::toJson(pos.shared()->closedToday.back()))->pointsBalance == 7);   // a reprint later
 
     // Reopening the first check takes its 50 back (not below zero).
     REQUIRE(pos.reopenCheck(first));

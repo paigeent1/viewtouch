@@ -284,7 +284,7 @@ QJsonObject toJson(const Check &c)
                  a.append(toJson(r));
              return a;
          }()}, {u"driverId"_s, qs(c.driverId)}, {u"driverName"_s, qs(c.driverName)},
-        {u"outAt"_s, qint64(c.outAt)}, {u"deliveredAt"_s, qint64(c.deliveredAt)}, {u"pointsEarned"_s, c.pointsEarned}, {u"training"_s, c.training},
+        {u"outAt"_s, qint64(c.outAt)}, {u"deliveredAt"_s, qint64(c.deliveredAt)}, {u"pointsEarned"_s, c.pointsEarned}, {u"pointsBalance"_s, c.pointsBalance}, {u"training"_s, c.training},
         {u"cancelNumber"_s, c.cancelNumber},
         {u"seatGuests"_s, [&c] {   // responsible service: an ID scanned for a seat (a key, never the ID)
              QJsonObject o;
@@ -486,6 +486,7 @@ std::optional<Check> checkFromJson(const QJsonObject &o)
         c.hold.at = h.value(u"at").toInteger();
     }
     c.pointsEarned = o.value(u"pointsEarned").toInt();
+    c.pointsBalance = o.value(u"pointsBalance").toInt();
     c.training = o.value(u"training").toBool();
     c.cancelNumber = o.value(u"cancelNumber").toInt();
     const QJsonObject seatGuests = o.value(u"seatGuests").toObject();

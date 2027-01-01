@@ -346,6 +346,13 @@ Document receipt(const Check &check, const TicketContext &ctx)
             }))
             d.center(ctx.tr("(cigarettes taxed)"));
     }
+    // Their rewards points, when there are any (owner 2027-01-01): as they stood once this sale was paid.
+    if (check.pointsBalance > 0) {
+        d.blank();
+        if (check.pointsEarned > 0)
+            d.columns(ctx.tr("Points earned today"), std::to_string(check.pointsEarned));
+        d.columns(ctx.tr("Rewards points balance"), std::to_string(check.pointsBalance), true);
+    }
     d.blank();
     const std::vector<std::string> footer = splitLines(ctx.settings.receiptFooter);
     if (footer.empty())

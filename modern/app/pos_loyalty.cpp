@@ -387,6 +387,7 @@ void PosService::earnPoints(Check &c)
         r->lifetimePoints += points;
         saveCustomerRecord(*r);
     }
+    c.pointsBalance = r && s_->settings.loyaltyEnabled ? r->points : 0;   // for its receipt, reprints too
 }
 
 void PosService::takeBackPoints(Check &c)
@@ -397,6 +398,7 @@ void PosService::takeBackPoints(Check &c)
         saveCustomerRecord(*r);
     }
     c.pointsEarned = 0;
+    c.pointsBalance = 0;
 }
 
 bool PosService::redeemReward(int index)

@@ -379,6 +379,7 @@ struct Check {
     bool autoGratuity = false;        // added for a large party (not by hand)
     std::vector<CheckEvent> events;   // oldest first
     int firedCourse = 1;              // courses up to this one go out on Send
+    int pointsBalance = 0;            // what the customer had once it was paid (the receipt's; 0: not printed)
     int pointsEarned = 0;             // loyalty points it gave its customer (taken back on reopen)
     bool training = false;            // a practice check: not a sale, never to the kitchen
     // Cancelled before it was paid (Cancel Sale): Cancel #n for the day (status Discarded),
