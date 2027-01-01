@@ -404,12 +404,13 @@ Item {
                                         // Cost and price: touch to type a new one for this item (owner 2026-11-28).
                                         TapHandler {
                                             enabled: parent.key === "cost" || parent.key === "price"
-                                            onTapped: cellPop.edit(row.modelData, parent.key)
+                                            onTapped: { if (TouchGuard.covered(point.scenePressPosition, parent)) return; cellPop.edit(row.modelData, parent.key) }
                                         }
                                         // The description: touch for the item's card in the Menu Builder (owner 2026-11-30).
                                         TapHandler {
                                             enabled: parent.key === "name" && !!w.zone && !!w.zone.controller
                                             onTapped: {
+                                                if (TouchGuard.covered(point.scenePressPosition, parent)) return
                                                 const c = w.zone.controller
                                                 c.keep("menuBuilderOpen", row.modelData.id)
                                                 c.keep("menuBuilderFromCoach", true)   // straight to it, in its mode

@@ -178,7 +178,7 @@ Item {
             // --- the customer ---
             Flickable {
                 id: form
-                TapHandler { onTapped: { form.forceActiveFocus(); Qt.inputMethod.hide() } }
+                TapHandler { onTapped: { if (TouchGuard.covered(point.scenePressPosition, parent)) return; form.forceActiveFocus(); Qt.inputMethod.hide() } }
                 visible: !w.narrow || w.showing
                 Layout.fillWidth: true
                 Layout.fillHeight: true

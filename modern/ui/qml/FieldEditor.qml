@@ -894,15 +894,16 @@ ColumnLayout {
                         implicitHeight: 44
                         enabled: !fe.readOnly
                         onClicked: {
-                            const r = rowsBox.rows.slice()
+                            const box = rowsBox   // (by name it's gone once this row's button is)
+                            const r = box.rows.slice()
                             r.splice(rowLine.index, 1)
                             // The change goes to the form first: taking the last row away takes this button
                             // away too, and nothing after that runs (owner 2026-12-16: a video removed with
                             // ✕ left Save grayed out).
-                            const t = rowsBox.write(r)
-                            if (t !== rowsBox.current)
+                            const t = box.write(r)
+                            if (t !== box.current)
                                 fe.commit(t)
-                            rowsBox.rows = r
+                            box.rows = r
                         }
                     }
                 }

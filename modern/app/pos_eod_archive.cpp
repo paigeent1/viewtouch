@@ -202,6 +202,9 @@ CoverSheet PosService::coverSheet() const
     for (const DrawerSession &d : s_->drawers)
         for (const CashMovement &m : d.movements)
             if (m.kind == CashMovement::Kind::Payout && m.at >= s_->day.openedAt) {
+                // A refund isn't a delivery, and isn't on the sheet: it's with the exception tickets (owner 2027-01-01).
+                if (m.category == tr("Refunds").toStdString())
+                    continue;
                 payouts.push_back(&m);
                 // A written-down delivery's own (or one taken off again: put back in the drawer).
                 used.push_back(loggedToday && std::ranges::any_of(st.deliveries, [&](const auto &x) { return x.movementId == m.id && x.drawerId == d.id; }));

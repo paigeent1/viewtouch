@@ -1841,7 +1841,9 @@ Item {
                                 }
                                 Label {
                                     Layout.fillWidth: true
-                                    text: w.draft.id ? qsTr("Retail POS Item Maintenance — ") + (w.draft.name || "") : qsTr("New Retail Inventory Item")
+                                    text: (w.draft.isRetail ?? w.retailMode)
+                                          ? (w.draft.id ? qsTr("Retail POS Item Maintenance — ") + (w.draft.name || "") : qsTr("New Retail Inventory Item"))
+                                          : (w.draft.id ? w.draft.name || "" : qsTr("New Item"))
                                     font.pixelSize: 22
                                     font.bold: true
                                     elide: Text.ElideRight
@@ -3561,7 +3563,7 @@ Item {
                         Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: qsTr("Hospitality (F&B)"); font.pixelSize: 18; font.bold: true; color: "#ffffff" }
                         Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; opacity: 0.85; font.pixelSize: 12; color: "#ffffff"; text: qsTr("Menu items, bar drinks, modifiers, choice groups, kitchen routing & prep times.") }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { w.builderScope = "hospitality"; w.choosingScope = false } }
+                    MouseArea { objectName: "builderModeHospitality"; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { w.builderScope = "hospitality"; w.choosingScope = false } }
                 }
 
                 Rectangle {
@@ -3578,7 +3580,7 @@ Item {
                         Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: qsTr("Retail Inventory"); font.pixelSize: 18; font.bold: true; color: "#ffffff" }
                         Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; opacity: 0.85; font.pixelSize: 12; color: "#ffffff"; text: qsTr("Cigars, goods, UPC/EAN barcodes, unit cost, margin % & Parent/Child box costing.") }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { w.builderScope = "retail"; w.choosingScope = false } }
+                    MouseArea { objectName: "builderModeRetail"; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { w.builderScope = "retail"; w.choosingScope = false } }
                 }
 
                 Rectangle {
@@ -3595,7 +3597,7 @@ Item {
                         Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: qsTr("Events & Admissions"); font.pixelSize: 18; font.bold: true; color: "#ffffff" }
                         Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; opacity: 0.85; font.pixelSize: 12; color: "#ffffff"; text: qsTr("Tastings, admissions, ticket pricing, seating reservations, and cover charges.") }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { w.builderScope = "event"; w.choosingScope = false } }
+                    MouseArea { objectName: "builderModeEvent"; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { w.builderScope = "event"; w.choosingScope = false } }
                 }
             }
         }

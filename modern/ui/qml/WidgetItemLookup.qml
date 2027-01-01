@@ -288,7 +288,7 @@ Item {
                                 color: "#cbd5e1"
                             }
                         }
-                        TapHandler { onTapped: w.touch(row.modelData) }
+                        TapHandler { onTapped: { if (TouchGuard.covered(point.scenePressPosition, parent)) return; w.touch(row.modelData) } }
                     }
                     Label {
                         anchors.centerIn: parent

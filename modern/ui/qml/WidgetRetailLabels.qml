@@ -396,6 +396,7 @@ Item {
                     TapHandler {
                         id: camTap
                         onTapped: {
+                            if (TouchGuard.covered(point.scenePressPosition, parent)) return
                             // The search box lets go first, so the tablet's keyboard doesn't cover the camera.
                             findField.focus = false
                             Qt.inputMethod.hide()

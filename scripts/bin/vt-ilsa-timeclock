@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""ILSA's time clock punches -> ViewTouch's Time Clock report (Reports > Time Clock).
+
+  vt-ilsa-timeclock [EXPORT]                    practice: shows what would come over, changes nothing
+  vt-ilsa-timeclock [EXPORT] --import           bring them in (again: the same ones are replaced, never doubled)
+  ... --from 2026-12-20 --to 2026-12-31         only punches that began on these days
+  ... --who 102=7                               ILSA's employee 102 is ViewTouch's employee 7 (several allowed)
+  vt-ilsa-timeclock --remove                    take every imported punch out again
+  vt-ilsa-timeclock --self-test                 check it on made-up data
+
+EXPORT: a folder of ILSA tables as CSV from vt-ilsa-export (default: the newest one in ~/ilsa-export with Time_Clk).
+Reads Time_Clk (ID, EMPLOYEE_ID, IN_TIME, OUT_TIME) and Employee (EMPLOYEE_NUM and NAME only: never pay, SSN or
+anything else). Someone who is on ViewTouch's staff (the same name, or --who) gets their hours under their ViewTouch
+number; anyone else is kept by name ("Jo Smith (ILSA 45)").
+
+An imported punch has a number below zero, so it can never be taken for one of ViewTouch's own (1, 2, 3...), and
+--remove knows which they are. ViewTouch may be running: the report reads the store's file each time. No pay rate
+comes over, so ViewTouch's labor cost doesn't count these hours. Left out, and listed: punches never clocked out,
+with no time in, that end before they begin, and ones over the same hours as a ViewTouch punch of that person.
+"""
+import csv, datetime, glob, io, json, os, re, sqlite3, sys, tempfile
+
+csv.field_size_limit(1 << 30)
+DB = os.path.expanduser("~/.local/share/ViewTouch/ViewTouch/viewtouch.db")
+LONG_HOURS = 16
+
+
+def say(*a):
+    print(*a, flush=True)
+
+
+def table(d, t):
+    for f in os.listdir(d):
+        if f.lower() == (t + ".csv").lower():
+            data = open(os.path.join(d, f), "rb").read()
+            try:
+                text = data.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = data.decode("cp1252", errors="replace")
+            return list(csv.DictReader(io.StringIO(text, newline="")))
+    return None
+
+
+def col(row, name):
+    for k, v in row.items():
+        if k and k.lower() == name.lower():
+            return (v or "").strip()
+    return ""
+
+
+def code(s):
+    s = (s or "").strip()
+    s = s[:-2] if s.endswith(".0") else s
+    return str(int(s)) if s.isdigit() else s
+
+
+US = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?)?$", re.I)
+ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?")
+
+
+def when(s):
+    """ILSA's date and time -> this computer's local time (None: blank, or Access's empty date)."""
+    s = (s or "").strip()
+    if m := ISO.match(s):
+        y, mo, d, h, mi, sec = (int(x or 0) for x in m.groups())
+    elif m := US.match(s):
+        mo, d, y, h, mi, sec = (int(x or 0) for x in m.groups()[:6])
+        y += (2000 if y < 70 else 1900) if y < 100 else 0
+        if m.group(7):
+            h = h % 12 + (12 if m.group(7).upper() == "PM" else 0)
+    else:
+        return None
+    try:
+        t = datetime.datetime(y, mo, d, h, mi, sec)
+    except ValueError:
+        return None
+    return t if t.year >= 1990 else None
+
+
+def ms(t):
+    return int(t.timestamp() * 1000)
+
+
+def words(name):
+    return tuple(sorted(re.findall(r"[a-z]+", name.lower())))
+
+
+def staff_match(name, staff):
+    """The one ViewTouch employee with this name: the same words in any order, else the same first name and
+    last initial ("MILL R" / "Mill Reynolds"). Two who could be it: nobody."""
+    same = [i for i, n in staff.items() if words(n) == words(name)]
+    if len(same) == 1:
+        return same[0]
+    if same:
+        return None
+
+    def short(n):
+        if "," in n:
+            last, first = n.split(",", 1)
+            n = first + " " + last
+        w = re.findall(r"[a-z]+", n.lower())
+        return (w[0], w[-1]) if len(w) > 1 else None
+
+    me = short(name)
+    if not me:
+        return None
+    close = [i for i, n in staff.items() if (s := short(n)) and s[0] == me[0]
+             and (len(me[1]) == 1 or len(s[1]) == 1) and s[1][0] == me[1][0]]
+    return close[0] if len(close) == 1 else None
+
+
+def minutes(a, b):
+    return (b - a + 30_000) // 60_000   # each shift to the nearest minute, as ILSA's and ViewTouch's reports
+
+
+def run(export, db_path, do_import=False, first="", last="", who=None):
+    who = who or {}
+    punches = table(export, "Time_Clk")
+    if punches is None:
+        sys.exit(f"No Time_Clk table in {export}: run vt-ilsa-export on the ILSA database first.")
+    names = {code(col(r, "EMPLOYEE_NUM")): " ".join(col(r, "NAME").split()) for r in table(export, "Employee") or []}
+    db = sqlite3.connect(f"file:{db_path}?mode={'rw' if do_import else 'ro'}", uri=True, timeout=20)
+    staff = {}
+    for i, j in db.execute("SELECT id, json FROM employees"):
+        staff[i] = json.loads(j).get("name", "")
+    for a, b in who.items():
+        if b not in staff:
+            sys.exit(f"--who {a}={b}: ViewTouch has no employee number {b}.")
+    own = {}
+    for e, a, b in db.execute("SELECT employee_id, clock_in, clock_out FROM time_punches WHERE id > 0"):
+        own.setdefault(e, []).append((a, b or a))
+    say(f"Reading {export}: {len(punches):,} punches, {len(names)} employees")
+
+    keep, people, left = [], {}, {"never clocked out": [], "no time in": [], "ends before it begins": [], "ViewTouch has those hours": []}
+    long = 0
+    for r in punches:
+        num = code(col(r, "EMPLOYEE_ID"))
+        number = code(col(r, "ID"))
+        a, b = when(col(r, "IN_TIME")), when(col(r, "OUT_TIME"))
+        name = names.get(num) or "Employee"
+        if a and ((first and f"{a:%Y-%m-%d}" < first) or (last and f"{a:%Y-%m-%d}" > last)):
+            continue
+        eid = who.get(num) or (staff_match(names[num], staff) if names.get(num) else None)
+        told = f"{name} ({num}) {a:%m/%d/%Y %I:%M %p}" if a else f"{name} ({num})"
+        if not a or not number.isdigit():
+            left["no time in"].append(told)
+            continue
+        if not b:
+            left["never clocked out"].append(told)
+            continue
+        if b <= a:
+            left["ends before it begins"].append(told)
+            continue
+        x, y = ms(a), ms(b)
+        if eid and any(x < q and p < y for p, q in own.get(eid, [])):
+            left["ViewTouch has those hours"].append(told)
+            continue
+        long += y - x > LONG_HOURS * 3_600_000
+        p = people.setdefault(num, {"name": name, "id": eid or f"{name} (ILSA {num})", "on": bool(eid), "n": 0, "min": 0, "a": a, "b": a})
+        p["n"] += 1
+        p["min"] += minutes(x, y)
+        p["a"], p["b"] = min(p["a"], a), max(p["b"], a)
+        keep.append((-int(number), p["id"], x, y))
+
+    say()
+    say(f"{'NO.':>5}  {'ILSA NAME':24}{'PUNCHES':>8}{'HOURS':>11}  {'FIRST':12}{'LAST':12}IN VIEWTOUCH")
+    for num, p in sorted(people.items(), key=lambda x: (not x[1]["on"], -x[1]["b"].timestamp())):
+        say(f"{num:>5}  {p['name'][:23]:24}{p['n']:>8,}{p['min'] / 60:>11,.2f}  {p['a']:%m/%d/%Y}  {p['b']:%m/%d/%Y}  "
+            + (f"{staff[p['id']]} (#{p['id']})" if p["on"] else "by name (not on the staff list)"))
+    say(f"\nTOTAL: {len(keep):,} punches, {sum(p['min'] for p in people.values()) / 60:,.2f} hours")
+    if long:
+        say(f"{long} of them over {LONG_HOURS} hours (somebody forgot to clock out?): brought over as ILSA has them.")
+    for why, rows in left.items():
+        if rows:
+            say(f"\nLeft out, {why}: {len(rows):,}" + (" (the latest 12)" if len(rows) > 12 else ""))
+            for t in rows[-12:]:
+                say("   " + t)
+    if not do_import:
+        say("\nPractice only: nothing changed. The same command with --import brings them in.")
+        return keep
+    with db:
+        db.executemany("INSERT OR REPLACE INTO time_punches (id, employee_id, clock_in, clock_out, breaks, job, rate, cash_tips) "
+                       "VALUES (?, ?, ?, ?, '[]', '', 0, -1)", keep)
+    say(f"\nDONE: {len(keep):,} punches are in ViewTouch. See Reports > Time Clock. (vt-ilsa-timeclock --remove takes them out again.)")
+    return keep
+
+
+def remove(db_path):
+    db = sqlite3.connect(f"file:{db_path}?mode=rw", uri=True, timeout=20)
+    with db:
+        n = db.execute("DELETE FROM time_punches WHERE id < 0").rowcount
+    say(f"{n:,} imported punches taken out; ViewTouch's own are untouched.")
+    return n
+
+
+def self_test():
+    bad = []
+
+    def check(what, ok):
+        say(("ok    " if ok else "FAIL  ") + what)
+        bad.extend([] if ok else [what])
+
+    with tempfile.TemporaryDirectory() as d:
+        open(d + "/Employee.csv", "w").write("EMPLOYEE_NUM,NAME,SSN\n102,DOE JANE,000\n7,BO P,000\n45,\"SMITH, JO\",000\n")
+        open(d + "/Time_Clk.csv", "w").write(
+            "ID,EMPLOYEE_ID,IN_TIME,OUT_TIME\n"
+            "1,102,2026-12-30 08:06:37,2026-12-30 11:13:22\n"      # 3:06:45 -> 3:07, as ILSA printed it
+            "2,7,12/31/26 06:00:00 PM,01/01/27 01:00:00 AM\n"
+            "3,45,2015-05-01 09:00:00,2015-05-01 17:30:00\n"
+            "4,7,2026-12-31 09:00:00,\n"
+            "5,102,2026-12-31 09:00:00,1899-12-30 00:00:00\n"
+            "6,102,2026-12-31 09:00:00,2026-12-31 08:00:00\n"
+            "7,102,2027-01-01 09:00:00,2027-01-01 15:00:00\n")
+        p = d + "/v.db"
+        db = sqlite3.connect(p)
+        db.executescript("CREATE TABLE employees (id TEXT PRIMARY KEY, json TEXT NOT NULL);"
+                         "CREATE TABLE time_punches (id INTEGER PRIMARY KEY, employee_id TEXT NOT NULL, clock_in INTEGER NOT NULL, "
+                         "clock_out INTEGER NOT NULL DEFAULT 0, breaks TEXT NOT NULL DEFAULT '[]', job TEXT NOT NULL DEFAULT '', "
+                         "rate INTEGER NOT NULL DEFAULT 0, cash_tips INTEGER NOT NULL DEFAULT -1);")
+        db.executemany("INSERT INTO employees VALUES (?, ?)", [("12", '{"name": "Jane Doe"}'), ("13", '{"name": "Bo Peep"}')])
+        at = ms(datetime.datetime(2027, 1, 1, 8, 55))
+        db.execute("INSERT INTO time_punches (id, employee_id, clock_in) VALUES (1, '12', ?)", (at,))
+        db.execute("UPDATE time_punches SET clock_out = clock_in + 3600000")
+        db.commit()
+        rows = lambda: db.execute("SELECT id, employee_id, clock_in, clock_out FROM time_punches ORDER BY id").fetchall()
+        before = rows()
+        keep = run(d, p)
+        check("a practice run changes nothing", rows() == before)
+        check("kept: whole shifts only, not one ViewTouch has", sorted(k[0] for k in keep) == [-3, -2, -1])
+        check("matched by name, whatever the order; first name and initial", {k[0]: k[1] for k in keep} == {-1: "12", -2: "13", -3: "SMITH, JO (ILSA 45)"})
+        check("3:06:45 counts as 3:07", minutes(*[k for k in keep if k[0] == -1][0][2:]) == 187)
+        check("past midnight", [k[3] - k[2] for k in keep if k[0] == -2] == [7 * 3_600_000])
+        run(d, p, do_import=True)
+        run(d, p, do_import=True)
+        check("imported twice: no doubles, ViewTouch's own still there", [r[0] for r in rows()] == [-3, -2, -1, 1])
+        check("only the days asked for", [k[0] for k in run(d, p, first="2026-12-31", last="2026-12-31")] == [-2])
+        check("--who", run(d, p, who={"45": "13"})[-1][1] == "13")
+        remove(p)
+        check("taken out again: as before", rows() == before)
+    sys.exit(f"{len(bad)} failed" if bad else 0)
+
+
+def main():
+    args, opts, who, it = [], {}, {}, iter(sys.argv[1:])
+    for a in it:
+        if a in ("--from", "--to", "--who"):
+            v = next(it, "")
+            if a == "--who":
+                if not re.fullmatch(r"\w+=\w+", v):
+                    sys.exit("--who ILSA_NUMBER=VIEWTOUCH_NUMBER, like --who 102=7")
+                who[v.split("=")[0]] = v.split("=")[1]
+            elif not re.fullmatch(r"\d{4}-\d\d-\d\d", v):
+                sys.exit(f"{a} YYYY-MM-DD, like {a} 2026-12-20")
+            else:
+                opts[a] = v
+        elif a in ("--import", "--remove", "--self-test"):
+            opts[a] = True
+        elif a.startswith("-"):
+            sys.exit(__doc__)
+        else:
+            args.append(os.path.expanduser(a))
+    if "--self-test" in opts:
+        self_test()
+    if not os.path.exists(DB):
+        sys.exit(f"No ViewTouch store here ({DB}).")
+    if "--remove" in opts:
+        remove(DB)
+        return
+    if not args:
+        found = sorted((d for d in glob.glob(os.path.expanduser("~/ilsa-export/*")) if os.path.isdir(d)
+                        and any(f.lower() == "time_clk.csv" for f in os.listdir(d))), key=os.path.getmtime)
+        if not found:
+            sys.exit("No ILSA export with Time_Clk in ~/ilsa-export.")
+        args = [found[-1]]
+    run(args[0], DB, "--import" in opts, opts.get("--from", ""), opts.get("--to", ""), who)
+
+
+if __name__ == "__main__":
+    main()

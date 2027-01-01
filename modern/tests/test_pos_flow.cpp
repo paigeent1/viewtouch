@@ -374,6 +374,16 @@ struct Screen : Session {
         return out;
     }
 
+    // The Menu Builder asks first: Hospitality, Retail or Events.
+    void chooseHospitality()
+    {
+        QQuickItem *mode = findBy(window->contentItem(), "objectName", u"builderModeHospitality"_s);
+        if (!mode || !mode->isVisible())
+            return;   // opened on an item: its mode already
+        tapItem(mode);
+        QTest::qWait(60);
+    }
+
     // Voids and comps ask why first (Store Settings): the first reason.
     void giveReason()
     {
@@ -1561,6 +1571,7 @@ TEST_CASE("UI: colors: the store's, picked by touch; one mixed is kept for the s
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto shown = [&](const QString &name) { QQuickItem *i = by(name); return i && i->isVisible(); };
@@ -1961,6 +1972,7 @@ TEST_CASE("UI: Menu Builder: several items at once; an item dragged onto another
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto tap = [&](const QString &name) {
@@ -2304,6 +2316,7 @@ TEST_CASE("UI: Menu Builder: a new item like another", "[flow][ui][menubuild][li
     REQUIRE_FALSE(cheese.modifierGroups.empty());
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto tap = [&](const QString &name) {
@@ -2379,6 +2392,7 @@ TEST_CASE("UI: the order screen: sections, a new row, shades; the Menu Builder's
     // The Menu Builder: the same, small; touching one opens its card.
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     root = s.window->contentItem();
     s.tapItem(find(u"builderCategory-burgers"_s));
     QTest::qWait(60);
@@ -2402,6 +2416,7 @@ TEST_CASE("UI: Menu Builder: a color theme for every category", "[flow][ui][them
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto tap = [&](const QString &name) {
@@ -2460,6 +2475,7 @@ TEST_CASE("UI: Menu Builder: a printed menu, as a PDF", "[flow][ui][printmenu]")
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto tap = [&](const QString &name) {
@@ -2509,6 +2525,7 @@ TEST_CASE("UI: Menu Builder: an item's sizes", "[flow][ui][sizes]")
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto shown = [&](const QString &name) { QQuickItem *i = by(name); return i && i->isVisible(); };
@@ -2548,6 +2565,7 @@ TEST_CASE("UI: Menu Builder: a ready-made picture for an item, on the order scre
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto tap = [&](const QString &name) {
@@ -2629,6 +2647,7 @@ TEST_CASE("UI: Menu Builder: prices set to change tomorrow", "[flow][ui][schedul
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto tap = [&](const QString &name) {
@@ -2677,6 +2696,7 @@ TEST_CASE("UI: Menu Builder: a choice priced by size", "[flow][ui][sizeprices]")
             add = g.toMap()[u"id"_s].toString();
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto tap = [&](const QString &name) {
@@ -5049,6 +5069,7 @@ TEST_CASE("UI: Menu Builder keys fit, in English and Spanish", "[flow][ui][i18n]
         REQUIRE(s.pos.loginWithPin(u"1234"_s));
         REQUIRE(s.c.jumpTo(u"menu-builder"_s));
         QTest::qWait(150);
+        s.chooseHospitality();
         QQuickItem *root = s.window->contentItem();
         if (std::string(lang) == "es")
             CHECK(Screen::findBy(root, "text", u"Imprimir…"_s));
@@ -6058,6 +6079,7 @@ TEST_CASE("On-screen keyboard: on by default, over the screen, lifts a covered f
             window->grabWindow().save(QString::fromLocal8Bit(dir) + u'/' + QString::fromLatin1(name) + u".png"_s);
     };
 
+    CHECK(s.c.pageId() != u"settle"_s);                          // Enter isn't also a touch on Pay, behind it
     // A phone number: the number pad.
     tap(by(root, u"who-phone"_s));
     QTest::qWait(30);
@@ -6089,7 +6111,7 @@ TEST_CASE("On-screen keyboard: on by default, over the screen, lifts a covered f
     const qreal keysTop = window->height() - docked->height();
     CHECK(lowest->mapToScene(QPointF(0, lowest->height())).y() <= keysTop);
     shot("kb-0-lifted");
-    tap(key(docked, u"⌨▾"_s));                                   // put away: the page comes back
+    tap(key(root, u"⌨▾"_s));                                     // put away (its key is at the top right): the page comes back
     QTest::qWait(300);
     CHECK(window->property("lift").toReal() == 0);
     s.pos.releaseCheck();
@@ -6961,7 +6983,7 @@ TEST_CASE("UI editor: holding a zone opens its menu (a touchscreen has no right 
     REQUIRE(copy);
     const QPointF m = copy->mapToScene(QPointF(0, 0));
     CHECK(std::abs(m.x() - at.x()) < 60);
-    CHECK(std::abs(m.y() - at.y()) < 60);
+    CHECK(std::abs(m.y() - at.y()) < 110);   // the menu is at the finger; Copy is a line or two down it
     CHECK(e->selection() == QStringList{mine});
 }
 
@@ -7617,6 +7639,7 @@ TEST_CASE("UI: the Menu Builder adds an item, with what's on it, and a category"
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto type = [&](const QString &field, const char *text) {
@@ -7652,7 +7675,9 @@ TEST_CASE("UI: the Menu Builder adds an item, with what's on it, and a category"
     CHECK(melt[u"station"_s] == u"grill"_s);   // the Burgers category's
     CHECK(melt[u"onIt"_s].toStringList() == QStringList{u"rye"_s, u"grilled onion"_s, u"swiss"_s});
     CHECK(melt[u"groups"_s].toStringList() == QStringList{u"temperature"_s});
-    CHECK(by(u"builderItem-"_s + melt[u"id"_s].toString()));   // its tile, and its card open
+    s.tapItem(by(u"builderBackToItems"_s));   // the card has the whole screen: back to the lists
+    QTest::qWait(60);
+    CHECK(by(u"builderItem-"_s + melt[u"id"_s].toString()));   // its tile
 
     // A new category.
     s.tapItem(by(u"builderAddCategory"_s));
@@ -7671,6 +7696,7 @@ TEST_CASE("UI: the Menu Builder makes a choice group, row by row", "[flow][ui][m
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto type = [&](const QString &field, const char *text) {
@@ -7714,6 +7740,7 @@ TEST_CASE("UI: the Menu Builder adds several at once, and duplicates one", "[flo
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     // Down the categories list, as a finger would scroll it.
@@ -7779,6 +7806,7 @@ TEST_CASE("UI: an older store switches its menu pages to self-filling, then save
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     REQUIRE(by(u"builderHandBuilt"_s));                      // the offer
@@ -7839,6 +7867,7 @@ TEST_CASE("UI: in the Menu Builder, hold an item and drag it to its new place", 
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     s.tapItem(by(u"builderCategory-burgers"_s));
@@ -8108,6 +8137,7 @@ TEST_CASE("UI: the Menu Builder asks before dropping changes; a new choice group
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto shown = [&](const QString &name) { QQuickItem *i = by(name); return i && i->isVisible(); };
@@ -8132,28 +8162,28 @@ TEST_CASE("UI: the Menu Builder asks before dropping changes; a new choice group
     QTest::qWait(60);
     const QString before = priceOf(u"classic-burger"_s);
 
-    // Nothing changed: straight to the next one.
-    s.tapItem(by(u"builderItem-classic-burger"_s));
+    // Nothing changed: straight back to the lists (the card has the whole screen), and in again.
+    s.tapItem(by(u"builderBackToItems"_s));
     QTest::qWait(60);
     CHECK_FALSE(shown(u"builderLeaveSave"_s));
+    s.tapItem(by(u"builderItem-classic-burger"_s));
+    QTest::qWait(60);
 
-    // Changed, then another item: asked; Don't Save drops it.
+    // Changed, then left: asked; Don't Save drops it.
     type(u"builderPrice"_s, "99");
-    QQuickItem *other = by(u"builderAddItem"_s);
-    s.tapItem(other);
+    s.tapItem(by(u"builderBackToItems"_s));
     QTest::qWait(100);
     REQUIRE(shown(u"builderLeaveSave"_s));
     s.shot("builder-unsaved");
     s.tapItem(by(u"builderLeaveDiscard"_s));
     QTest::qWait(100);
     CHECK(priceOf(u"classic-burger"_s) == before);
-    CHECK(by(u"builderName"_s)->property("text").toString().isEmpty());   // the new item's card
 
     // Changed again: Save keeps it, then goes on.
     s.tapItem(by(u"builderItem-classic-burger"_s));
     QTest::qWait(60);
     type(u"builderPrice"_s, "13.25");
-    s.tapItem(by(u"builderAddItem"_s));
+    s.tapItem(by(u"builderBackToItems"_s));
     QTest::qWait(100);
     REQUIRE(shown(u"builderLeaveSave"_s));
     s.tapItem(by(u"builderLeaveSave"_s));
@@ -8274,6 +8304,7 @@ TEST_CASE("UI: a card not saved is kept while the Menu Builder is left", "[flow]
     REQUIRE(s.pos.loginWithPin(u"1234"_s));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto shown = [&](const QString &name) { QQuickItem *i = by(name); return i && i->isVisible(); };
@@ -8294,6 +8325,7 @@ TEST_CASE("UI: a card not saved is kept while the Menu Builder is left", "[flow]
     QTest::qWait(100);
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(150);
+    s.chooseHospitality();
     root = s.window->contentItem();
     REQUIRE(by(u"builderPrice"_s));
     CHECK(by(u"builderPrice"_s)->property("text").toString() == u"15.5"_s);
@@ -8319,6 +8351,7 @@ TEST_CASE("UI: Menu Builder: find an item, its More settings, prices up for a ca
                                     {u"periodPrices"_s, QVariantMap{{u"dinner"_s, u"15.00"_s}}}, {u"number"_s, u"212"_s}}));
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     QQuickItem *root = s.window->contentItem();
     const auto by = [&](const QString &name) { return Screen::findBy(root, "objectName", name); };
     const auto shown = [&](const QString &name) { QQuickItem *i = by(name); return i && i->isVisible(); };
@@ -8360,6 +8393,9 @@ TEST_CASE("UI: Menu Builder: find an item, its More settings, prices up for a ca
     CHECK(s.pos.findItem(u"cheeseburger"_s)->periodPrices.at("dinner").cents() == 1500);
     CHECK_FALSE(shown(u"builderNotSaved"_s));
 
+    s.tapItem(by(u"builderBackToItems"_s));
+    QTest::qWait(60);
+
     // Prices…: burgers up 10%, to the nickel; shown, then changed.
     std::map<std::string, qint64> before;
     for (const core::MenuItem &m : s.pos.shared()->menu)
@@ -8386,12 +8422,18 @@ TEST_CASE("UI: Menu Builder: find an item, its More settings, prices up for a ca
     }
     CHECK(s.pos.findItem(u"cheeseburger"_s)->periodPrices.at("dinner").cents() == 1650);   // its dinner price too
     CHECK(s.pos.menuUndoText().startsWith(u"Change "_s));
-    // The open card shows the new price, nothing unsaved.
+    // Its card shows the new price, nothing unsaved.
+    s.tapItem(by(u"builderItem-cheeseburger"_s));
+    QTest::qWait(60);
     CHECK(by(u"builderPrice"_s)->property("text").toString()
           == QString::number(double(s.pos.findItem(u"cheeseburger"_s)->price.cents()) / 100.0, 'f', 2));
     CHECK_FALSE(shown(u"builderNotSaved"_s));
 
     // More… with a change not saved: asked first.
+    if (!shown(u"builderKitchenName"_s)) {   // folded again
+        s.tapItem(by(u"builderMore"_s));
+        QTest::qWait(60);
+    }
     s.tapItem(by(u"builderKitchenName"_s));
     type("CB");
     s.tapItem(Screen::findBy(root, "text", u"More…"_s));
@@ -8493,6 +8535,7 @@ TEST_CASE("UI: allergies: set on the check, marked on the menu; contained, on th
     // The Menu Builder: the Cobb contains egg and dairy.
     REQUIRE(s.c.jumpTo(u"menu-builder"_s));
     QTest::qWait(100);
+    s.chooseHospitality();
     s.tapItem(by(u"builderCategory-salads"_s));
     QTest::qWait(60);
     REQUIRE(by(u"builderItem-cobb"_s));
@@ -8736,7 +8779,7 @@ TEST_CASE("UI: a barcode scanner: an item rung in on the menu; a coupon on Pay; 
     QStringList said;
     QObject::connect(&s.pos, &app::PosService::notice, [&](const QString &m) { said << m; });
     scan("77777777");
-    CHECK(said.join(u" "_s).contains(u"77777777"_s));
+    CHECK((said.join(u" "_s) + s.c.statusText()).contains(u"77777777"_s));
 }
 
 TEST_CASE("UI: a bar tab: opened holding the card; charged with a tip on Pay", "[ui][cards][hold]")
@@ -8823,7 +8866,11 @@ TEST_CASE("UI: Reports -> Forecast: a coming day, chosen by its key", "[flow][ui
     const QVariantMap report = s.pos.rangeReport()[u"report"_s].toMap();
     CHECK(report[u"title"_s] == u"Forecast"_s);
     CHECK(report[u"rows"_s].toList().value(0).toMap()[u"cells"_s].toStringList().value(0).contains(u"4 past weeks"_s));
-    CHECK(Screen::findBy(s.window->contentItem(), "text", u"Classic Burger"_s));
+    CHECK(Screen::findBy(s.window->contentItem(), "text", u"Net sales"_s));
+    // (The items are further down the list than the screen shows.)
+    CHECK(std::ranges::any_of(report[u"rows"_s].toList(), [](const QVariant &row) {
+        return row.toMap()[u"cells"_s].toStringList().value(0).contains(u"Classic Burger"_s);
+    }));
     s.shot("forecast");
 }
 

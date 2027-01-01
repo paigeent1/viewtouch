@@ -231,6 +231,7 @@ Item {
                 }
                 TextField {
                     Layout.minimumHeight: w.narrow ? 40 : 0
+                    Layout.minimumWidth: w.narrow ? 0 : 90   // a long day name ("Wednesday, September 30") left no room for it
                     Layout.fillWidth: true
                     placeholderText: qsTr("note (patio, close…)")
                     text: w.note

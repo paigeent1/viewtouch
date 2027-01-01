@@ -228,7 +228,7 @@ Item {
                                 font.pixelSize: w.unit * 0.72
                             }
                         }
-                        TapHandler { onTapped: w.choose(row.index) }
+                        TapHandler { onTapped: { if (TouchGuard.covered(point.scenePressPosition, parent)) return; w.choose(row.index) } }
                     }
                     Label {
                         anchors.centerIn: parent

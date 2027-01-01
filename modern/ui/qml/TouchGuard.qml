@@ -9,6 +9,11 @@ import QtQuick
 QtObject {
     // The keyboard's top edge on the screen; -1: no keyboard.
     property real keyboardTop: -1
+    // The same, until the touch that put it away is over: Enter (a name saved) took the keyboard down, and the
+    // same touch then pressed the page's button behind Enter (on an order: Pay).
+    property real guardTop: -1
+    onKeyboardTopChanged: if (keyboardTop >= 0) guardTop = keyboardTop; else Qt.callLater(letGo)
+    function letGo() { guardTop = keyboardTop }
     // A panel's own sheet over the whole window (counting a drawer): the
     // page under it is off, as for Main's own sheets (Main.pageCovered).
     property bool sheetOpen: false
@@ -27,7 +32,7 @@ QtObject {
 
     // item: the handler's item (pass it, so a touch on another window counts as not covered).
     function covered(scenePoint, item) {
-        if (keyboardTop < 0 || scenePoint.y < keyboardTop)
+        if (guardTop < 0 || scenePoint.y < guardTop)
             return false
         if (item && keyboardWindowItem && topOf(item) !== topOf(keyboardWindowItem))
             return false

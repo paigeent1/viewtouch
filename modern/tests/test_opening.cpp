@@ -391,6 +391,26 @@ TEST_CASE("Cover sheet: the cards the terminal ran, not what was rung", "[openin
     CHECK(t[0].second == "$6.38");
 }
 
+TEST_CASE("Cover sheet: a cash refund is not under Deliveries", "[opening][cover]")
+{
+    // Owner 2027-01-01: the first live day's refund was listed as a delivery from "Refund, Quick 839650".
+    PosService pos(test::seedPosData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    pos.entryKey(u"10000"_s);
+    REQUIRE(pos.openDrawerSession());
+    pos.addItem(u"soda"_s);
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+    const core::Check sold = pos.shared()->closedToday.back();
+    REQUIRE(pos.refundPayment(sold.id, sold.payments.at(0).id, 100, u"Guest complaint"_s));
+    CHECK(pos.coverSheet().deliveries.empty());
+    // Money paid to a vendor still is.
+    pos.setExpenseCategory(u"Ice"_s);
+    pos.entryKey(u"500"_s);
+    REQUIRE(pos.payout(core::CashMovement::Kind::Payout));
+    CHECK(pos.coverSheet().deliveries.size() == 1);
+}
+
 TEST_CASE("A drawer that started without its change fund is counted for the store's change fund", "[opening]")
 {
     PosService pos(openingData(), nullptr);

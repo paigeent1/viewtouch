@@ -272,7 +272,7 @@ Item {
                                 }
                             }
                         }
-                        TapHandler { id: tap; onTapped: w.openCheck(row.modelData) }
+                        TapHandler { id: tap; onTapped: { if (TouchGuard.covered(point.scenePressPosition, parent)) return; w.openCheck(row.modelData) } }
                     }
                 }
             }

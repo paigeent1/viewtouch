@@ -994,9 +994,10 @@ TEST_CASE("Barcodes: on an item's card, one item's each; scanned: an item, a cou
         if (records[i].toMap()[u"id"_s] == u"cobb"_s)
             index = i;
     QVariantMap r = records[index].toMap();
-    r[u"barcodes"_s] = u"012345678905"_s;
+    r[u"upc"_s] = u"012345678905"_s;   // (the form's own fields: UPC, and the others under Alt UPC)
     CHECK_FALSE(pos.adminSave(u"menu"_s, index, r));
-    r[u"barcodes"_s] = u"BOX-77 BOX-78"_s;
+    r[u"upc"_s] = u"BOX-77"_s;
+    r[u"altupc"_s] = u"BOX-78"_s;
     REQUIRE(pos.adminSave(u"menu"_s, index, r));
     CHECK(pos.findItem(u"cobb"_s)->barcodes == std::vector<std::string>{"BOX-77", "BOX-78"});
     CHECK(pos.adminRecords(u"menu"_s)[index].toMap()[u"barcodes"_s] == u"BOX-77, BOX-78"_s);
@@ -1020,7 +1021,7 @@ TEST_CASE("Barcodes: on an item's card, one item's each; scanned: an item, a cou
     CHECK(pos.totals()[u"hasDiscount"_s] == true);
     CHECK(pos.scanCode(u"6006491234567890"_s) == u"giftCard"_s);
     CHECK(pos.giftCardInfo()[u"found"_s] == true);
-    CHECK(pos.scanCode(u"99999999"_s).isEmpty());
+    CHECK(pos.scanCode(u"99999999"_s) == u"unrecognized"_s);   // the screen says so, or offers to add it
 
     // A spreadsheet's Barcode (UPC) column.
     const auto read = app::readMenuCsv(u"Item,Price,Category,UPC\nChips,1.50,Snacks,028400090858\n"_s);

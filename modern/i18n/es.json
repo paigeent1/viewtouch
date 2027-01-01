@@ -3662,6 +3662,7 @@
  "Never discounted or comped, by an item or a subtotal discount (cigarettes at the state minimum).": "Nunca con descuento ni cortesía, ni por artículo ni por descuento al subtotal (cigarrillos al precio mínimo estatal).",
  "New": "Nuevo",
  "New Delivery": "Nueva Entrega",
+ "New Item": "Artículo nuevo",
  "New Order": "Nueva orden",
  "New PAX terminal: its address on the store's network (like 192.168.1.50:10009), or simulated for practice. Leave the Stripe fields below empty.": "Terminal PAX nueva: su dirección en la red de la tienda (como 192.168.1.50:10009), o simulated para practicar. Deje vacíos los campos de Stripe de abajo.",
  "New PIN": "PIN nuevo",

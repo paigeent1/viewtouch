@@ -339,7 +339,7 @@ TEST_CASE("Self-order: what the slip says, on any paper", "[kiosk][slip]")
             CHECK(text.find("To go") != std::string::npos);
             CHECK(text.find("2 x Cheeseburger") != std::string::npos);
             CHECK(text.find("Extra bacon") != std::string::npos);
-            CHECK(text.find("Medium rare") == std::string::npos);   // free: as on receipts
+            CHECK(text.find("Medium rare") != std::string::npos);   // every choice, free ones too, as on receipts
             CHECK(text.find("Please pay at the counter") != std::string::npos);
             CHECK(text.find(sent ? "We're making it now" : "once it's paid") != std::string::npos);
             std::istringstream in(text);

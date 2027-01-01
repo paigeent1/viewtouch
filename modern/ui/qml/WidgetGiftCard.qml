@@ -85,7 +85,7 @@ Item {
             columnSpacing: 18
 
             ColumnLayout {
-                Layout.preferredWidth: w.narrow ? parent.width : parent.width * 0.5
+                Layout.preferredWidth: w.width / w.zoom * (w.narrow ? 1 : 0.5)   // (not of the layout it is in: that rearranged it again)
                 Layout.fillWidth: w.narrow
                 Layout.fillHeight: !w.narrow
                 spacing: 10

@@ -342,7 +342,7 @@ Item {
                     }
                     TapHandler {
                         enabled: bar.modelData.available
-                        onTapped: w.zone.controller.orderItem(bar.modelData.id, true)
+                        onTapped: { if (TouchGuard.covered(point.scenePressPosition, parent)) return; w.zone.controller.orderItem(bar.modelData.id, true) }
                     }
                 }
             }
