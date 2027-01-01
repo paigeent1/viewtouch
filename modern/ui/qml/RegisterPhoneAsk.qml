@@ -65,6 +65,14 @@ Rectangle {
                     : ov.step === "privacy" ? qsTr("Reading the privacy notice") : ov.step === "phone" ? qsTr("Phone number")
                     : ov.step === "email" ? qsTr("New customer: email") : qsTr("New customer: first and last name")
             }
+            Text {
+                Layout.fillWidth: true
+                visible: ov.loyalty.cigarettes ?? false
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                color: "#f5b940"; font.pixelSize: 19
+                text: qsTr("Cigarettes don't earn points. Everything else they buy does.")
+            }
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 6

@@ -34,6 +34,9 @@ Rectangle {
     Component.onCompleted: if (d.pos) d.pos.guestScreen(true)
     Component.onDestruction: if (d.pos) d.pos.guestScreen(false)
     onPosChanged: if (d.pos) d.pos.guestScreen(true)
+    // Said before the server was there, or the server started again since: say it again.
+    readonly property bool unknown: hasCheck && loyalty.guestHere === false
+    onUnknownChanged: if (unknown) d.pos.guestScreen(true)
     // Customer Declined on the register: whatever is up closes.
     readonly property int stops: loyalty.stops ?? 0
     onStopsChanged: if (rewarding) { rewarding = false; joining = false; keypad.close(); emailPad.close(); privacyPad.close() }
@@ -419,12 +422,23 @@ Rectangle {
                             color: "#f5b940"
                             font.pixelSize: d.unit
                         }
+                        Text {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            visible: d.loyalty.cigarettes ?? false
+                            text: qsTr("Cigarettes don't earn points")
+                            color: "#cbd5e1"
+                            font.pixelSize: d.unit * 0.65
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Math.round(d.unit * 0.4)
+                        }
                     }
                     Text {
                         anchors.fill: parent
                         anchors.margins: d.unit * 0.4
                         visible: (d.loyalty.member ?? "") === ""
                         text: qsTr("Earn rewards: touch to add your phone")
+                              + (d.loyalty.cigarettes ? "\n(" + qsTr("Cigarettes don't earn points") + ")" : "")
                         color: "white"
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter

@@ -80,12 +80,24 @@ Item {
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: Math.round(w.unit * 0.5)
                 }
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: w.loyalty.cigarettes ?? false
+                    text: qsTr("Cigarettes don't earn points")
+                    color: w.ink
+                    font.family: w.face
+                    font.pixelSize: w.unit * 0.6
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: Math.round(w.unit * 0.4)
+                }
             }
             Text {
                 anchors.fill: parent
                 anchors.margins: w.unit * 0.4
                 visible: (w.loyalty.member ?? "") === ""
                 text: qsTr("Earn rewards: touch to add your phone")
+                      + (w.loyalty.cigarettes ? "\n(" + qsTr("Cigarettes don't earn points") + ")" : "")
                 color: w.ink
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter

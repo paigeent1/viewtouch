@@ -1644,6 +1644,11 @@ QVariantMap PosService::customerPrompt() const
         loyalty.insert(u"step"_s, step);
         loyalty.insert(u"ask"_s, !step.isEmpty() || wantsPhone(*c));
         loyalty.insert(u"stops"_s, guestStops_);
+        loyalty.insert(u"guestHere"_s, guestHere_);
+        // Cigarette customers are asked to join like anyone (owner 2027-01-01); the screens say these earn nothing.
+        loyalty.insert(u"cigarettes"_s, std::ranges::any_of(c->lines, [this](const OrderLine &l) {
+                           return !l.voided && cigaretteLine(l);
+                       }));
         loyalty.insert(u"earning"_s, pointsFor(*c));
         QVariantList rewards;
         for (int i = 0; i < int(s_->settings.rewards.size()); ++i) {

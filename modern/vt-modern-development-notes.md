@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2027-01-01 12:20 ET — Bob (Claude) — Cigarette customers are offered rewards too, with 'Cigarettes don't earn points'
+- **What:** With cigarettes on the check, the register's phone box and the guest screen's rewards box say cigarettes don't earn points; everyone is still asked to join. The guest screen also tells the server again that it's there when the server doesn't know (it was said before the connection was up, or the server restarted), so the register's box can't go missing. Server: no change. Tablet app: no change.
+- **Why:** Owner 2027-01-01: cigarette customers should still be offered to register.
+- **Files:** `modern/app/pos_day.cpp`, `modern/docs/manual/manual.html`, `modern/i18n/es.json`, `modern/i18n/fr.json`, `modern/i18n/pt.json`, `modern/tests/test_loyalty.cpp`, `modern/ui/qml/CustomerDisplay.qml`, `modern/ui/qml/RegisterPhoneAsk.qml`, `modern/ui/qml/WidgetGuestOrder.qml`
+- **Next person must know:** At BHDAN: a cigarette-only sale shows the box after the ID check, and the note on both screens.
+
 ### 2027-01-01 10:45 ET — Bob (Claude) — The register asks for the customer's phone number; cigarettes earn no points
 - **What:** New Store Settings > Loyalty switch, '...ask every customer for their phone number' (off to start): with the first item of a sale, after any ID check, a box on the register (RegisterPhoneAsk.qml) tells the cashier to ask, shows what the customer is typing on the guest screen (privacy notice, phone, email, name), and goes away by itself when they finish. Customer Declined goes on with the sale and closes the guest's keypad; Look Up / Type It Here opens Customers. Only on a terminal with a guest screen; scans still ring in behind it. Loyalty points leave out cigarettes (cartons and the cigarette department), and a reward can't be spent on a check of only cigarettes. Server: no change. Tablet app: no change.
 - **Why:** Owner 2027-01-01, first live day: the cashier had no cue to ask, or to wait while a new customer typed. Cigarettes don't earn points.

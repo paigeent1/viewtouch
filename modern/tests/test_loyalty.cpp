@@ -131,6 +131,33 @@ TEST_CASE("Loyalty: cigarettes earn no points, and a reward never comes off them
     CHECK(earning() == 12);
 }
 
+TEST_CASE("Loyalty: a cigarette customer is asked to join too, after the ID check", "[loyalty][display][age]")
+{
+    // Owner 2027-01-01.
+    PosService pos(test::seedPosData(), nullptr);
+    pos.shared()->settings.loyaltyAskPhone = true;
+    core::MenuItem pack = *std::ranges::find(pos.shared()->menu, std::string("water"), &core::MenuItem::id);
+    pack.id = "shield-ctn";
+    pack.name = "SHIELD BLUE BX CTN";
+    pack.price = Money::fromCents(9000);
+    pos.shared()->menu.push_back(pack);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    REQUIRE(pos.saveIdChecks({{u"tobacco"_s, true}, {u"ageTobacco"_s, 21},
+                              {u"tobaccoCategories"_s, QStringList{QString::fromStdString(pack.family)}}}));
+    pos.guestScreen(true);
+    const auto loyalty = [&](const QString &key) { return pos.customerPrompt()[u"loyalty"_s].toMap()[key]; };
+    pos.addItem(u"shield-ctn"_s);
+    REQUIRE_FALSE(pos.ageAsk().isEmpty());
+    CHECK_FALSE(loyalty(u"ask"_s).toBool());                   // the ID first
+    REQUIRE(pos.verifyAgeHand(u"01011980"_s));
+    REQUIRE(pos.lines().size() == 1);
+    CHECK(loyalty(u"ask"_s).toBool());
+    CHECK(loyalty(u"cigarettes"_s).toBool());                  // "Cigarettes don't earn points"
+    CHECK(loyalty(u"earning"_s) == 0);
+    REQUIRE(pos.customerJoin(u"(555) 404-1234"_s));
+    CHECK_FALSE(loyalty(u"ask"_s).toBool());
+}
+
 TEST_CASE("Loyalty: the register asks for the phone number until it's typed or declined", "[loyalty][display]")
 {
     // Owner 2027-01-01.
