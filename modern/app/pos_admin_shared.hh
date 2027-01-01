@@ -145,7 +145,7 @@ inline QVariantList storeSections(const QVariantList &fields)
         {"ages", PosService::tr("Age-restricted sales"), {"ageAlcohol", "ageTobacco"}},
         {"startPages", PosService::tr("Start pages"),
          {"floorPlan", "startPage.server", "startPage.bartender", "startPage.cashier", "startPage.host", "startPage.manager"}},
-        {"cash", PosService::tr("Cash"), {"cashMode", "terminalsHaveDrawer", "checkoutNeedsClosedChecks", "blindDrawerCount", "cashDenominations",
+        {"cash", PosService::tr("Cash"), {"cashMode", "terminalsHaveDrawer", "drawerOnCard", "checkoutNeedsClosedChecks", "blindDrawerCount", "cashDenominations",
           "expenseCategories", "bankBeforeSales", "openingTill", "openingChange", "askCardTerminalTotal", "payoutNeedsManager", "cardsOnStorePax"}},
         {"eod", PosService::tr("End of Day report"), {"eodReports", "reportPrinter"}},
         {"cover", PosService::tr("EOD Cover Page"), {"coverName", "coverPrinter", "coverPrint", "humidors"}},

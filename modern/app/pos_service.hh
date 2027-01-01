@@ -1308,6 +1308,7 @@ public:
     bool printPrivacyNotice();
     // The guest's email (typed on the customer display), kept with their rewards.
     bool customerEmail(const QString &email, bool privacyAccepted = false);
+    bool customerName(const QString &first, const QString &last);   // the guest's own, when there's none on file
     // After paying: "print", "text" (to a phone) or "none".
     bool sendReceipt(const QString &how, const QString &to = {});
     // A code a scanner read (it types it, then Enter), on whatever screen:

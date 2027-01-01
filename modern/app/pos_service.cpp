@@ -2768,6 +2768,9 @@ bool PosService::closeCheck()
     // from the register's drawer (owner 2026-11-22); a cash sale on a server bank stays in the bank.
     if (cash && s_->printer && terminalHasDrawer() && (!serverBank() || t.cashPaid.cents() < 0))
         openCashDrawer();
+    else if (!cash && s_->settings.drawerOnCard && s_->printer && terminalHasDrawer()
+             && std::ranges::any_of(c->payments, [](const Payment &p) { return p.kind == TenderKind::Card; }))
+        openCashDrawer();   // for the card slip (Store Settings > Cash)
     s_->kitchenAgain(c->id);   // closed again after a reopen: looked at afresh
     s_->closedToday.push_back(*c);
     lastClosedId_ = c->id;

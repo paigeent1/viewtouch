@@ -67,6 +67,14 @@ TEST_CASE("Loyalty: points for what's spent, rewards off the check, taken back o
     CHECK(pos.customerPrompt()[u"privacy"_s].toString().startsWith(u"PRIVACY:"_s));   // shown before they type
     CHECK(pos.customerPrompt()[u"loyalty"_s].toMap()[u"hasEmail"_s].toBool());
     CHECK(pos.shared()->customers.back().email == "guest@example.com");
+    // Then their name; once it's on file the guest's screen never changes it.
+    CHECK_FALSE(pos.customerPrompt()[u"loyalty"_s].toMap()[u"named"_s].toBool());
+    CHECK_FALSE(pos.customerName(u" "_s, {}));
+    REQUIRE(pos.customerName(u" Ann "_s, u"O'Reed"_s));
+    CHECK(pos.shared()->customers.back().name == "Ann O'Reed");
+    CHECK(pos.customerPrompt()[u"loyalty"_s].toMap()[u"member"_s] == u"Ann"_s);
+    CHECK(pos.checkInfo()[u"customer"_s].toMap()[u"name"_s] == u"Ann O'Reed"_s);
+    CHECK_FALSE(pos.customerName(u"Bob"_s, u"Other"_s));
     CHECK_FALSE(pos.redeemReward(0));                          // not enough points yet
     REQUIRE(pos.tender(u"cash"_s));
     REQUIRE(pos.closeCheck());

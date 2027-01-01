@@ -364,6 +364,9 @@ QVariantList PosService::adminFields(const QString &panel)
                   tr("The store whose ILSA sales history this site shows first: its check prefix, e.g. BHDAN (Danbury) or BHNM (New Milford).")),
             field(u"receiptHeader"_s, tr("Receipt header"), u"text"_s, tr("Address, phone… one per line")),
             field(u"receiptFooter"_s, tr("Receipt footer"), u"text"_s),
+            field(u"drawerOnCard"_s, tr("Open the cash drawer for card sales too"), u"bool"_s,
+                  tr("On: the drawer opens when a card sale closes, as for cash (to put the signed slip in). Only on a terminal "
+                     "with a cash drawer.")),
             field(u"dobReprintNeedsManager"_s, tr("Reprint with date of birth: manager only"), u"bool"_s,
                   tr("On: Reprint Receipt's \"With date of birth\" asks for a manager. Customers' receipts never show it.")),
             with(with(field(u"ageAlcohol"_s, tr("Minimum age for alcohol"), u"int"_s,

@@ -1449,6 +1449,7 @@ QJsonObject toJson(const PosSettings &s)
         {u"ilsaSyncOn"_s, s.ilsaSyncOn},
         {u"receiptFooter"_s, qs(s.receiptFooter)},
         {u"dobReprintNeedsManager"_s, s.dobReprintNeedsManager},
+        {u"drawerOnCard"_s, s.drawerOnCard},
         {u"minimumAge"_s, QJsonObject{{u"alcohol"_s, s.ageAlcohol}, {u"tobacco"_s, s.ageTobacco}}},
         {u"idChecks"_s, QJsonObject{{u"tobacco"_s, s.idCheckTobacco}, {u"alcohol"_s, s.idCheckAlcohol},
                                     {u"tobaccoCategories"_s, strings(s.tobaccoCategories)}, {u"handNeedsManager"_s, s.idHandNeedsManager}}},
@@ -1812,6 +1813,7 @@ PosSettings settingsFromJson(const QJsonObject &o)
     s.receiptHeader = ss(o.value(u"receiptHeader").toString());
     s.receiptFooter = ss(o.value(u"receiptFooter").toString());
     s.dobReprintNeedsManager = o.value(u"dobReprintNeedsManager").toBool(true);
+    s.drawerOnCard = o.value(u"drawerOnCard").toBool(false);
     const QJsonObject gratuity = o.value(u"gratuity").toObject();
     s.gratuityBp = std::llround(gratuity.value(u"percent").toDouble() * 100.0);
     s.gratuityMinGuests = gratuity.value(u"minGuests").toInt(6);

@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2027-01-01 09:36 ET — Bob (Claude) — Guest screen asks a new customer's email and name in turn; the drawer can open for card sales
+- **What:** Guest screen: after a new customer's phone it asks their email, then first name, then last name by itself, each but the phone with Skip (someone on file with a name isn't asked). A guest can't rename a customer on file. New Store Settings > Cash > 'Open the cash drawer for card sales too' (off to start): the terminal's drawer opens when a card sale closes; nothing else about the drawer's count changes. Manual chapters 5 and 10. Server: changed. Tablet app: changed.
+- **Why:** Owner 2027-01-01, first day live: new customers came in without a name; the card slips go in the drawer until the card terminal is connected.
+- **Files:** (none)
+
 ### 2027-01-01 09:01 ET — Bob (Claude) — The stores' program is built on GitHub; vt-update-stores --quick
 - **What:** New workflow Modern Pi: ViewTouch for the Pis (arm64, Debian 13, Qt 6.12, same folders as on a Pi), checked to start, serve and draw its screen, kept as ViewTouch-pi-arm64. vt-update-stores downloads it (by commit, SHA-256 checked) and copies it to each store; vt-server puts it in when it was made from exactly the code there, else compiles as before. --quick updates only the stores' computers, without the tablets' app. The program before is kept: put back by itself when a new one doesn't start, or with vt-server --back. Modern checks use a compiler cache. Tried on two pretend stores: new build, one that crashes, a damaged download, going back. Server: no change (scripts and GitHub builds). Tablet app: no change.
 - **Why:** Owner 2027-01-01, first day live: compiling on the Pi wastes his time; he wants to push a fix on the fly.

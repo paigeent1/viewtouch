@@ -19,7 +19,36 @@ Rectangle {
     readonly property bool guestHost: true
     // Adding their phone or email: the store's privacy notice first, accepted once per check.
     function askPhone(title, done) { privacyPad.first(() => keypad.ask(title, false, done)) }
-    function askEmail(title, done) { privacyPad.first(() => emailPad.ask(title, done)) }
+    // A new customer, asked in turn (owner 2027-01-01): phone, email (when the page asks for it), first name, last
+    // name. Each but the phone can be skipped; someone already on file with a name is asked nothing more.
+    property bool joining: false
+    property bool joinEmail: true
+    function joinRewards(withEmail) {
+        d.askPhone(qsTr("Your phone number"), phone => {
+            d.joinEmail = withEmail
+            d.joining = true
+            joinWait.restart()
+            d.pos.customerJoin(phone, d.privacyAccepted)
+        })
+    }
+    Timer { id: joinWait; interval: 5000; onTriggered: d.joining = false }   // it didn't go through
+    function joined() {
+        if (!d.hasCheck || (d.loyalty.named ?? false) || (d.loyalty.member ?? "") === "") return
+        if (d.joinEmail && !(d.loyalty.hasEmail ?? true)) d.addEmail()
+        else d.addName()
+    }
+    function addEmail() {
+        privacyPad.first(() => emailPad.ask(qsTr("Your email (for offers)"), email => {
+            d.pos.customerEmail(email, d.privacyAccepted)
+            d.addName()
+        }, false, () => d.addName()))
+    }
+    function addName() {
+        if (d.loyalty.named ?? false) return
+        emailPad.ask(qsTr("Your first name"), first =>
+            emailPad.ask(qsTr("Your last name"), last => d.pos.customerName(first, last), true,
+                         () => d.pos.customerName(first, "")), true, null)
+    }
     property bool privacyAccepted: false
     // The check, while the cashier works it: not over the tables or Manager with one still open.
     readonly property bool hasCheck: pos !== null && pos.hasCheck && (controller === null || controller.selling)
@@ -48,7 +77,10 @@ Rectangle {
     // (Only while they belong to a check: closing empties them, maybe
     // before hasCheck itself changes.)
     onTotalsChanged: if (totals.total !== undefined) lastTotals = totals
-    onLoyaltyChanged: if (loyalty.earning !== undefined) lastLoyalty = loyalty
+    onLoyaltyChanged: {
+        if (loyalty.earning !== undefined) lastLoyalty = loyalty
+        if (joining && (loyalty.member ?? "") !== "") { joining = false; Qt.callLater(joined) }
+    }
     property bool thanking: false
     property bool receiptDone: false
     Timer { id: thanks; interval: 20000; onTriggered: d.thanking = false }
@@ -57,7 +89,7 @@ Rectangle {
         function onCheckClosed() { d.thanking = true; d.receiptDone = false; thanks.restart() }
     }
     // A new check, or none: what the last guest was typing goes away (not onto the next guest).
-    onHasCheckChanged: { emailPad.close(); privacyPad.close(); privacyAccepted = false; if (hasCheck) { thanking = false; keypad.close() } }
+    onHasCheckChanged: { joining = false; emailPad.close(); privacyPad.close(); privacyAccepted = false; if (hasCheck) { thanking = false; keypad.close() } }
     // The cashier asks for a tip: the tip choices come first.
     readonly property bool askingTip: prompt.askingTip ?? false
     onAskingTipChanged: if (askingTip) { emailPad.close(); privacyPad.close() }
@@ -385,7 +417,7 @@ Rectangle {
                     }
                     TapHandler {
                         enabled: (d.loyalty.member ?? "") === ""
-                        onTapped: d.askPhone(qsTr("Your phone number"), phone => d.pos.customerJoin(phone, d.privacyAccepted))
+                        onTapped: d.joinRewards(true)
                     }
                 }
 
@@ -687,9 +719,10 @@ Rectangle {
         }
     }
 
-    // --- a keyboard for the guest: their email address ---
+    // --- a keyboard for the guest: their email address, or their name ---
     Rectangle {
         id: emailPad
+        objectName: "guestTyping"
         anchors.fill: parent
         visible: false
         MouseArea { anchors.fill: parent }   // touches stop here (see the keypad)
@@ -697,10 +730,22 @@ Rectangle {
         property string title
         property string entry: ""
         property var done: null
-        function ask(t, then) { title = t; entry = ""; done = then; visible = true }
-        function close() { visible = false; done = null }
+        property bool name: false      // a name: letters only, each part starting with a capital
+        property var skip: null        // what Skip does (the next question)
+        property bool skips: false
+        function ask(t, then, isName, skipped) {
+            title = t; entry = ""; done = then; name = isName ?? false
+            skips = skipped !== undefined; skip = skipped ?? null
+            visible = true
+        }
+        function close() { visible = false; done = null; skip = null }
         onVisibleChanged: if (visible) keypad.close()
-        readonly property var rows: [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+        readonly property bool capital: name && (entry === "" || /[ '-]$/.test(entry))
+        readonly property var rows: name ? [["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+                                            ["a", "s", "d", "f", "g", "h", "j", "k", "l", "'"],
+                                            ["z", "x", "c", "v", "b", "n", "m", "-"],
+                                            ["␣", "⌫"]]
+                                   : [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
                                      ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
                                      ["a", "s", "d", "f", "g", "h", "j", "k", "l", "@"],
                                      ["z", "x", "c", "v", "b", "n", "m", ".", "_", "-"],
@@ -743,14 +788,16 @@ Rectangle {
                             Layout.preferredHeight: d.unit * 2.6
                             radius: d.unit * 0.35
                             color: etap.pressed ? Qt.lighter(d.accent, 1.3) : "#2a313d"
-                            Text { anchors.centerIn: parent; text: ekey.modelData; color: "white"; font.pixelSize: d.unit * 1.2 }
+                            objectName: "guestType-" + modelData
+                            readonly property string typed: modelData === "␣" ? " " : emailPad.capital ? modelData.toUpperCase() : modelData
+                            Text { anchors.centerIn: parent; text: ekey.modelData === "␣" ? qsTr("Space") : ekey.typed; color: "white"; font.pixelSize: d.unit * 1.2 }
                             TapHandler {
                                 id: etap
                                 onTapped: {
                                     if (ekey.modelData === "⌫")
                                         emailPad.entry = emailPad.entry.slice(0, -1)
-                                    else if (emailPad.entry.length < 80)
-                                        emailPad.entry += ekey.modelData
+                                    else if (emailPad.entry.length < (emailPad.name ? 40 : 80))
+                                        emailPad.entry += ekey.typed
                                 }
                             }
                         }
@@ -766,14 +813,22 @@ Rectangle {
                     Layout.preferredHeight: d.unit * 2.8
                     radius: d.unit * 0.4
                     color: "#2a313d"
-                    Text { anchors.centerIn: parent; text: qsTr("Cancel"); color: "#c7cedb"; font.pixelSize: d.unit * 1.2 }
-                    TapHandler { onTapped: emailPad.close() }
+                    objectName: "guestTypingSkip"
+                    Text { anchors.centerIn: parent; text: emailPad.skips ? qsTr("Skip") : qsTr("Cancel"); color: "#c7cedb"; font.pixelSize: d.unit * 1.2 }
+                    TapHandler {
+                        onTapped: {
+                            const next = emailPad.skip
+                            emailPad.close()
+                            if (next) next()
+                        }
+                    }
                 }
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: d.unit * 2.8
                     radius: d.unit * 0.4
-                    readonly property bool ok: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailPad.entry)
+                    objectName: "guestTypingDone"
+                    readonly property bool ok: emailPad.name ? emailPad.entry.trim() !== "" : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailPad.entry)
                     color: ok ? d.accent : "#3a4150"
                     Text { anchors.centerIn: parent; text: qsTr("Done"); color: "white"; font.pixelSize: d.unit * 1.2; font.bold: true }
                     TapHandler {

@@ -279,6 +279,9 @@ struct PosSettings {
     std::string receiptFooter;
     // Reprint with the buyer's date of birth (Reprint Receipt): only with a manager's PIN when on.
     bool dobReprintNeedsManager = true;
+    // The terminal's drawer opens when a card sale closes too (owner 2027-01-01: for now, while the signed slip
+    // from the separate card terminal goes in the drawer).
+    bool drawerOnCard = false;
     // Privacy notice (Store Settings -> Privacy notice). Short: on the receipt of a
     // check with a customer's details on it, and on the customer display before a
     // guest adds their phone or email. Full: printed on request and saved on the

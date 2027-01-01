@@ -724,6 +724,23 @@ TEST_CASE("UI: the customer display shows the order, asks for a tip, says thank 
     tap(u"OK"_s);
     CHECK(s.pos.customerPrompt()[u"loyalty"_s].toMap()[u"member"_s].toString() == u"...1234"_s);   // never the whole number
     CHECK(s.pos.shared()->customers.back().privacyAcceptedAt > 0);   // when they accepted, kept with them
+    // New here: their email next (skipped), then first and last name (owner 2027-01-01).
+    QTest::qWait(100);
+    REQUIRE(named(window->contentItem(), u"guestTyping"_s));
+    tap(u"Skip"_s);
+    QTest::qWait(60);
+    for (const char *k : {"A", "n", "n"})              // a capital first, by itself
+        tap(QString::fromLatin1(k));
+    shot("11b-display-name");
+    tap(u"Done"_s);
+    QTest::qWait(60);
+    for (const char *k : {"R", "e", "e", "d"})
+        tap(QString::fromLatin1(k));
+    tap(u"Done"_s);
+    QTest::qWait(60);
+    CHECK_FALSE(named(window->contentItem(), u"guestTyping"_s));
+    CHECK(s.pos.shared()->customers.back().name == "Ann Reed");
+    CHECK(s.pos.customerPrompt()[u"loyalty"_s].toMap()[u"member"_s].toString() == u"Ann"_s);   // the first name only
     shot("11-display-order");
 
     REQUIRE(s.pos.askForTip());

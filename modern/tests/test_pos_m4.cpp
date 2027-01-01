@@ -116,6 +116,24 @@ TEST_CASE("Sending prints kitchen tickets; voiding a sent item prints a void", "
     CHECK(t.printer.receipts.size() == 1);
 }
 
+TEST_CASE("The drawer opens for card sales too, when Store Settings says so", "[m4][drawer]")
+{
+    Pos t;
+    t.login("2222");
+    t.openDrawer("10000");
+    const int kicks = t.printer.drawerKicks;
+    t.pos.addItem(u"soda"_s);
+    REQUIRE(t.pos.tender(u"credit"_s));
+    REQUIRE(t.pos.closeCheck());
+    CHECK(t.printer.drawerKicks == kicks);            // off to start
+    t.pos.shared()->settings.drawerOnCard = true;
+    t.pos.addItem(u"soda"_s);
+    REQUIRE(t.pos.tender(u"credit"_s));
+    REQUIRE(t.pos.closeCheck());
+    CHECK(t.printer.drawerKicks == kicks + 1);
+    CHECK(t.pos.closedToday().back().drawerSession == 0);   // the card isn't in the drawer's cash
+}
+
 TEST_CASE("Cash needs an open drawer; the drawer tracks net cash", "[m4][drawer]")
 {
     Pos t;

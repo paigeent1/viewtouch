@@ -331,6 +331,7 @@ const QHash<QString, PosService::Command> &PosService::commandTable()
         {u"saveCashDiscount"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.saveCashDiscount(a.value(0).toDouble())); }},
         {u"printPrivacyNotice"_s, [](PosService &p, const QVariantList &) { return QVariant(p.printPrivacyNotice()); }},
         {u"customerEmail"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.customerEmail(a.value(0).toString(), a.value(1).toBool())); }},
+        {u"customerName"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.customerName(a.value(0).toString(), a.value(1).toString())); }},
         {u"sendReceipt"_s, [](PosService &p, const QVariantList &a) {
              return QVariant(p.sendReceipt(a.value(0).toString(), a.value(1).toString())); }},
         {u"addShift"_s, [](PosService &p, const QVariantList &a) { return QVariant(p.addShift(a.value(0).toMap())); }},

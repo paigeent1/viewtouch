@@ -422,6 +422,31 @@ bool PosService::customerEmail(const QString &email, bool privacyAccepted)
     return true;
 }
 
+// A new customer's name, typed on the guest's screen after their phone and email (owner 2027-01-01). Only for one
+// on file without a name: a guest never renames anyone.
+bool PosService::customerName(const QString &first, const QString &last)
+{
+    if (!require(perm::Order, tr("Rewards sign-up")))
+        return false;
+    Check *c = current();
+    if (!c)
+        return fail(tr("No check is open."));
+    if (c->training)
+        return fail(tr("Practice check: nothing is saved."));
+    CustomerRecord *r = s_->customer(c->customerId);
+    if (!r)
+        return fail(tr("Add your phone number first."));
+    const QString name = (first.simplified().left(40) + u' ' + last.simplified().left(40)).trimmed();
+    if (name.isEmpty() || !r->name.empty())
+        return false;
+    r->name = ss(name);
+    c->customer.name = r->name;
+    saveCustomerRecord(*r);
+    emit notice(tr("%1 is on this check").arg(name));
+    changed(*c);
+    return true;
+}
+
 bool PosService::sendReceipt(const QString &how, const QString &to)
 {
     const Check *last = nullptr;
