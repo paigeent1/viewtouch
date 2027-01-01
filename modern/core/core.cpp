@@ -748,6 +748,54 @@ Totals Check::totals(const TaxRates &now) const
     return t;
 }
 
+void Check::splitRefund(Refund &r, Money already, const TaxRates &now) const
+{
+    const Totals t = totals(now);
+    const std::int64_t bill = t.total.cents();
+    if (bill <= 0 || r.amount.cents() <= 0)
+        return;   // (an item return's check: nothing to take back)
+    const std::int64_t from = std::clamp<std::int64_t>(already.cents(), 0, bill);
+    const std::int64_t to = std::clamp<std::int64_t>(from + r.amount.cents(), 0, bill);
+    // The step from what had gone back to what has now: the steps of a whole bill add up to it.
+    const auto step = [&](Money whole) { return whole.scaled(to, bill) - whole.scaled(from, bill); };
+    r.taxes.clear();
+    Money rest = r.amount;
+    for (const auto &[cls, tax] : t.taxByClass)
+        if (const Money back = step(tax); back.cents() != 0) {
+            r.taxes[cls] = back;
+            rest -= back;
+        }
+    r.gratuity = step(t.gratuity);
+    r.sales = rest - r.gratuity;
+    // Over its lines, by what each sold for: each takes its step of the running total.
+    Money all;
+    for (const OrderLine &l : lines)
+        if (!l.voided && !l.isComment())
+            all += lineSales(l, now);
+    r.parts.clear();
+    r.exempt = Money();
+    Money run;
+    for (const OrderLine &l : lines) {
+        if (l.voided || l.isComment())
+            continue;
+        const Money own = lineSales(l, now);
+        if (own.cents() == 0)
+            continue;
+        const Money back = all.cents() != 0 ? r.sales.scaled((run + own).cents(), all.cents()) - r.sales.scaled(run.cents(), all.cents())
+                                            : Money();
+        run += own;
+        r.parts.push_back({l.itemId, back, l.isGiftCard(), !l.costAtSale().has_value()});
+        if (l.exemptFrom)
+            r.exempt += back;
+    }
+    if (r.parts.empty() || all.cents() == 0)
+        r.parts = {{std::string(), r.sales, false, true}};
+    r.exemptKind = taxExempt;
+    r.soldBy = serverName;
+    r.soldOn = closedOn;
+    r.split = true;
+}
+
 Money Check::lineSales(const OrderLine &line, const TaxRates &now) const
 {
     const Money own = line.total();

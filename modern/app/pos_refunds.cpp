@@ -51,6 +51,16 @@ void PosShared::recordRefund(Refund r, const Check &found, const QString &what)
         if (c.id == r.checkId)
             today = &c;
     Check updated = today ? *today : found;
+    // What it takes off sales, tax and gratuity, kept with it (what went back before: another terminal's too).
+    Money before;
+    std::set<std::int64_t> seen;
+    for (const Refund &x : updated.refunds)
+        if (seen.insert(x.id).second)
+            before += x.amount;
+    for (const Refund &x : refundsToday)
+        if (x.checkId == updated.id && seen.insert(x.id).second)
+            before += x.amount;
+    updated.splitRefund(r, before, settings.tax);
     updated.refunds.push_back(r);
     updated.note(r.at, r.by, ss(what), "refund", r.amount);
     if (today)
@@ -122,6 +132,7 @@ bool PosService::refundPayment(qint64 checkId, qint64 paymentId, qint64 cents, c
     r.reason = ss(why);
     r.by = approver;
     r.tenderName = paid.tenderName;
+    r.tenderId = paid.tenderId;
     r.method = paid.processor == "stripe" && !paid.reference.empty() ? "stripe"
              : paid.processor == "pax" && !paid.reference.empty()    ? "pax"
              : paid.kind == TenderKind::Cash                         ? "cash"

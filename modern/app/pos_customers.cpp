@@ -1054,6 +1054,11 @@ void PosService::applyCloseEffects(Check &c)
 
 QString PosService::reopenBlocked(const Check &c) const
 {
+    // A refund already took its share off the day's sales: voiding here as well would take it off twice.
+    if (std::ranges::any_of(c.refunds, &Refund::split) || std::ranges::any_of(s_->refundsToday, [&](const Refund &r) {
+            return r.split && r.checkId == c.id;
+        }))
+        return tr("Money was already refunded on this check, and it came off sales. Refund the rest instead of reopening it.");
     for (const OrderLine &l : c.lines) {
         if (!l.isGiftCard() || l.voided)
             continue;

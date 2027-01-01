@@ -409,6 +409,13 @@ TEST_CASE("Rung on one terminal, paid on another, refunded on a third: all three
     CHECK(seen[u"refunds"_s].toList().value(0).toMap()[u"on"_s] == u"Office"_s);
 
     // Reopened: where it was closed is forgotten until it closes again; the rest stays.
+    // (Not once a refund came off sales; one from before that, 2027-01-01, as here, is in no one's way.)
+    CHECK_FALSE(bar.reopenCheck(id));
+    for (core::Refund &r : shared.refundsToday)
+        r.split = false;
+    for (core::Check &k : shared.closedToday)
+        for (core::Refund &r : k.refunds)
+            r.split = false;
     REQUIRE(bar.reopenCheck(id));
     const core::Check &again = shared.open.at(id);
     CHECK(again.closedOn.empty());

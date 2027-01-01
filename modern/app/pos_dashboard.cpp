@@ -49,6 +49,7 @@ QVariantMap PosService::dashboardNow() const
         ++checks;
         guests += c.guests;
     }
+    net -= refundedSalesToday();
     // The same weekday last week, up to this time of day.
     const QDateTime nowDt = QDateTime::fromMSecsSinceEpoch(t);
     const QDateTime weekAgo = nowDt.addDays(-7);

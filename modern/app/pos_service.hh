@@ -2775,6 +2775,7 @@ private:
     void repriceForSize(core::OrderLine &l) const;
     QVariantList sizesOf(const core::MenuItem &m) const;
     core::ReportContext reportContext(const QString &period) const;
+    Money refundedSalesToday() const;   // what today's refunds take off sales
     QString dayLabel(const core::BusinessDay &day) const;
     std::int64_t dayBegan() const;   // when the store opened today (epoch ms), for the day's date
     bool saveMenuRecord(int index, const QVariantMap &record);

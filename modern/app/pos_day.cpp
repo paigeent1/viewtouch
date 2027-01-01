@@ -102,6 +102,14 @@ std::int64_t PosService::dayBegan() const
     return first;
 }
 
+Money PosService::refundedSalesToday() const
+{
+    Money back;
+    for (const Refund &r : s_->refundsToday)
+        back += r.sales;
+    return back;
+}
+
 ReportContext PosService::reportContext(const QString &period) const
 {
     // The pay week started on the last weekStartsOn day (0 Sunday) at midnight.
@@ -1710,6 +1718,7 @@ QVariantMap PosService::dayInfoNow() const
     Money net;
     for (const Check &c : s_->closedToday)
         net += c.totals(s_->settings.tax).subtotal;
+    net -= refundedSalesToday();
     const bool anyOpen = std::ranges::any_of(s_->drawers, &DrawerSession::open);
     // Who's still on the clock: closing up, or they forgot (over 12 hours).
     QVariantList clockedIn;
@@ -2105,11 +2114,31 @@ Report PosService::gpReport(const std::vector<Check> &closed, const ReportContex
             g.buydowns -= l.buydownTotal();
             g.discounts -= sold.off;
         });
+    // Refunds: off what the department sold (the goods' cost stays: an Item Return brings that back).
+    Money back;
+    if (ctx.refunds)
+        for (const Refund &x : *ctx.refunds)
+            for (const Refund::Part &p : x.parts) {
+                if (!x.split || p.giftCard)
+                    continue;
+                const MenuItem *m = findItem(qs(p.itemId));
+                const std::string dept = m ? m->family : std::string();
+                core::legacy::GroupRow &g = rows[dept];
+                if (g.label.empty())
+                    g.label = names.contains(dept) ? names[dept] : (dept.empty() ? std::string("(no department)") : dept);
+                g.sales -= p.amount;
+                if (p.noCost)
+                    g.noCostSales -= p.amount;
+                back += p.amount;
+            }
     std::vector<core::legacy::GroupRow> list;
     for (auto &[key, g] : rows)
         list.push_back(std::move(g));
     std::ranges::sort(list, [](const auto &a, const auto &b) { return a.sales > b.sales; });
-    return core::legacy::gpByDepartment(list, ctx);
+    Report r = core::legacy::gpByDepartment(list, ctx);
+    if (back.cents() != 0)
+        r.note("Refunds are taken off Retail: " + ctx.money(-back) + " (the day the money went back).");
+    return r;
 }
 
 // The End of Day summary on one screen (owner 2026-12-18): the reports in the End of Day PDF, in Store
@@ -2139,7 +2168,8 @@ Report PosService::buildReport(const QString &id) const
 {
     if (id == u"eod")
         return endOfDaySummary([this](const QString &one) { return buildReport(one); });
-    const ReportContext ctx = reportContext(tr("Today, since %1").arg(clockText(s_->day.openedAt)));
+    ReportContext ctx = reportContext(tr("Today, since %1").arg(clockText(s_->day.openedAt)));
+    ctx.refunds = &s_->refundsToday;   // off today's sales
     if (id == u"coach")
         return coachReport(ctx);
     if (id == u"service")   // Responsible Service: the audit file since the day opened (pos_over_service.cpp)
@@ -2161,6 +2191,7 @@ Report PosService::buildReport(const QString &id) const
         for (const Check &c : s_->closedToday)
             if (!c.training)
                 net += c.totals(s_->settings.tax).subtotal;
+        net -= refundedSalesToday();
         return laborReport(s_->punches, s_->employees, ctx, s_->earlierPunches, net);
     }
     if (isTimeClock(id)) {   // today: today's punches and any still open
@@ -2517,13 +2548,15 @@ bool PosService::requestRangeReport(const QString &id, const QString &period, co
                                          refundsBefore = std::move(refundsBefore), byDate] {
             if (!self || request != self->rangeRequest_)
                 return;   // a newer request replaced it
-            const ReportContext ctx = self->reportContext(label);
+            ReportContext ctx = self->reportContext(label);
+            ctx.refunds = byDate ? &refundsNow : nullptr;
             Report r = self->rangeCapableReport(rangeCapable(id) ? id : u"sales"_s, now, ctx,
                                                 byDate ? &refundsNow : nullptr, &drawers);
             if (!rangeCapable(id))
                 r.note(tr("That report is one day at a time (pick Day). Showing sales.").toStdString());
             if (compare) {
-                const ReportContext was = self->reportContext(beforeLabel);
+                ReportContext was = self->reportContext(beforeLabel);
+                was.refunds = byDate ? &refundsBefore : nullptr;
                 r = compareReports(r, self->rangeCapableReport(rangeCapable(id) ? id : u"sales"_s, before, was,
                                                                byDate ? &refundsBefore : nullptr),
                                    beforeLabel.toStdString());

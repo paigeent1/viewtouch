@@ -71,6 +71,110 @@ void waitForSearch(PosService &pos)
 
 } // namespace
 
+TEST_CASE("Refunds: off sales, tax and the departments, to the cent, the day the money goes back", "[refunds][reports]")
+{
+    // Owner 2027-01-01: a refund on a closed sale only moved money; net sales, tax and departments kept it.
+    PosService pos(test::seedPosData(), nullptr);
+    openDrawer(pos);
+    // $12.50 and $2.99 with a discount, then a sale that stays.
+    REQUIRE(pos.startCheck(core::CheckType::Takeout));
+    pos.addItem(u"cobb"_s);
+    pos.addItem(u"soda"_s);
+    REQUIRE(pos.tender(u"discount"_s));
+    REQUIRE(pos.tender(u"cash"_s));
+    REQUIRE(pos.closeCheck());
+    const core::Check sold = pos.shared()->closedToday.back();
+    const auto same = [&](const char *report, const QString &row, const QVariantMap &was) {
+        INFO(report << ": " << row.toStdString());
+        CHECK_FALSE(rowAmount(was, row).isEmpty());
+        CHECK(rowAmount(pos.report(QString::fromLatin1(report)), row) == rowAmount(was, row));
+    };
+    const qint64 stays = paidCheck(pos, u"cash"_s);
+    const QVariantMap alone = [&] {   // the day as if the first sale had never been
+        PosService other(test::seedPosData(), nullptr);
+        openDrawer(other);
+        paidCheck(other, u"cash"_s);
+        return QVariantMap{{u"sales"_s, other.report(u"sales"_s)}, {u"categories"_s, other.report(u"categories"_s)}};
+    }();
+    REQUIRE(stays > 0);
+
+    // Given back in three parts: it takes off exactly what it put on.
+    const qint64 paid = sold.payments.back().id;
+    REQUIRE(pos.refundPayment(sold.id, paid, 333, u"Part"_s));
+    const core::Refund first = pos.shared()->refundsToday.back();
+    CHECK(first.split);
+    Money sum = first.sales + first.gratuity;
+    for (const auto &[cls, tax] : first.taxes)
+        sum += tax;
+    CHECK(sum.cents() == 333);
+    CHECK(app::refundFromJson(app::toJson(first)) == first);
+    REQUIRE(pos.refundPayment(sold.id, paid, 501, u"Part"_s));
+    REQUIRE(pos.refundPayment(sold.id, paid, 0, u"The rest"_s));
+    same("sales", u"Net sales"_s, alone[u"sales"_s].toMap());
+    same("sales", u"Total with tax"_s, alone[u"sales"_s].toMap());
+    for (const QVariant &r : alone[u"sales"_s].toMap()[u"rows"_s].toList())
+        if (const QString label = r.toMap()[u"cells"_s].toStringList().value(0); label.endsWith(u" tax"_s))
+            same("sales", label, alone[u"sales"_s].toMap());
+    // The money ties to the sales.
+    const QVariantMap sales = pos.report(u"sales"_s);
+    CHECK(rowAmount(sales, u"Total with tax"_s) == rowAmount(sales, u"Collected after refunds"_s));
+    CHECK_FALSE(rowAmount(sales, u"Total with tax"_s).isEmpty());
+    CHECK(rowAmount(sales, u"Refunded sales"_s).startsWith(u"-$"_s));
+    // Reopening it and voiding would take it off twice: not once it's refunded.
+    CHECK_FALSE(pos.reopenCheck(sold.id));
+    // The journal balances.
+    for (const QVariant &r : pos.report(u"accounting"_s)[u"rows"_s].toList())
+        CHECK_FALSE(r.toMap()[u"cells"_s].toStringList().value(0).startsWith(u"Off by"_s));
+    for (const char *other : {"categories", "servers", "gp"})
+        CHECK_FALSE(pos.report(QString::fromLatin1(other))[u"rows"_s].toList().isEmpty());
+}
+
+TEST_CASE("Refunds: any bill given back in any parts adds up to the cent", "[refunds][reports]")
+{
+    std::uint32_t seed = 20270101;
+    const auto next = [&](int below) { seed = seed * 1664525u + 1013904223u; return int((seed >> 8) % std::uint32_t(below)); };
+    core::TaxRates rates = test::seedPosData().settings.tax;
+    for (int round = 0; round < 400; ++round) {
+        rates.pricesIncludeTax = round % 4 == 3;
+        core::Check c;
+        c.id = 1;
+        const int n = 1 + next(5);
+        for (int i = 0; i < n; ++i) {
+            core::OrderLine l;
+            l.id = i + 1;
+            l.itemId = "i" + std::to_string(i);
+            l.unitPrice = Money::fromCents(1 + next(20000));
+            l.quantity = 1 + next(3);
+            l.taxClass = core::TaxClass(next(4));
+            c.lines.push_back(l);
+        }
+        const core::Totals t = c.totals(rates);
+        Money given, sales, gratuity, parts;
+        std::map<core::TaxClass, Money> taxes;
+        while (given < t.total) {
+            core::Refund r;
+            const std::int64_t left = (t.total - given).cents();
+            r.amount = Money::fromCents(next(3) == 0 ? left : 1 + next(int(left)));
+            c.splitRefund(r, given, rates);
+            REQUIRE(r.split);
+            given += r.amount;
+            sales += r.sales;
+            gratuity += r.gratuity;
+            for (const auto &[cls, tax] : r.taxes)
+                taxes[cls] += tax;
+            Money lines;
+            for (const core::Refund::Part &p : r.parts)
+                lines += p.amount;
+            CHECK(lines == r.sales);
+        }
+        CHECK(given == t.total);
+        CHECK(sales == t.subtotal);
+        CHECK(gratuity == t.gratuity);
+        for (const auto &[cls, tax] : t.taxByClass)
+            CHECK(taxes[cls] == tax);
+    }
+}
+
 TEST_CASE("Refunds: a manager's, through Stripe or the drawer, partial, on today's reports", "[refunds]")
 {
     PosService pos(test::seedPosData(), nullptr);

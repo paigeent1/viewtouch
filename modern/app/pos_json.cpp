@@ -60,6 +60,24 @@ QJsonObject toJson(const Refund &r)
                   {u"checkId"_s, qint64(r.checkId)}, {u"checkLabel"_s, qs(r.checkLabel)}, {u"method"_s, qs(r.method)}};
     if (!r.givenOn.empty())   // the terminal it was given back on; absent on old refunds
         o.insert(u"givenOn"_s, qs(r.givenOn));
+    if (r.split) {   // what it takes off sales; absent on refunds from before 2027-01-01
+        QJsonObject taxes;
+        for (const auto &[cls, amount] : r.taxes)
+            taxes.insert(qs(toString(cls)), qint64(amount.cents()));
+        QJsonArray parts;
+        for (const Refund::Part &p : r.parts) {
+            QJsonObject x{{u"itemId"_s, qs(p.itemId)}, {u"amount"_s, qint64(p.amount.cents())}};
+            if (p.giftCard)
+                x.insert(u"giftCard"_s, true);
+            if (p.noCost)
+                x.insert(u"noCost"_s, true);
+            parts.append(x);
+        }
+        o.insert(u"split"_s, QJsonObject{{u"sales"_s, qint64(r.sales.cents())}, {u"gratuity"_s, qint64(r.gratuity.cents())},
+                                         {u"taxes"_s, taxes}, {u"parts"_s, parts}, {u"exempt"_s, qint64(r.exempt.cents())},
+                                         {u"exemptKind"_s, qs(r.exemptKind)}, {u"soldBy"_s, qs(r.soldBy)},
+                                         {u"soldOn"_s, qs(r.soldOn)}, {u"tenderId"_s, qs(r.tenderId)}});
+    }
     return o;
 }
 
@@ -79,6 +97,22 @@ Refund refundFromJson(const QJsonObject &o)
     r.checkLabel = ss(o.value(u"checkLabel").toString());
     r.method = ss(o.value(u"method").toString());
     r.givenOn = ss(o.value(u"givenOn").toString());
+    if (const QJsonObject s = o.value(u"split").toObject(); !s.isEmpty()) {
+        r.split = true;
+        r.sales = money(s.value(u"sales"));
+        r.gratuity = money(s.value(u"gratuity"));
+        const QJsonObject taxes = s.value(u"taxes").toObject();
+        for (auto it = taxes.begin(); it != taxes.end(); ++it)
+            r.taxes[taxClassFromString(ss(it.key()))] = money(it.value());
+        for (const QJsonValue &v : s.value(u"parts").toArray())
+            r.parts.push_back({ss(v.toObject().value(u"itemId").toString()), money(v.toObject().value(u"amount")),
+                               v.toObject().value(u"giftCard").toBool(), v.toObject().value(u"noCost").toBool()});
+        r.exempt = money(s.value(u"exempt"));
+        r.exemptKind = ss(s.value(u"exemptKind").toString());
+        r.soldBy = ss(s.value(u"soldBy").toString());
+        r.soldOn = ss(s.value(u"soldOn").toString());
+        r.tenderId = ss(s.value(u"tenderId").toString());
+    }
     return r;
 }
 

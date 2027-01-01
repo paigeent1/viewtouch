@@ -251,6 +251,24 @@ struct Refund {
     std::string checkLabel;
     std::string givenOn;          // the terminal it was given back on (old refunds: empty)
 
+    // What it takes off the day's sales (owner 2027-01-01), kept when it's made: sales + tax + gratuity = amount.
+    // A refund from before that (split false) only moves money, as the reports of its day said.
+    struct Part {
+        std::string itemId;
+        Money amount;             // of the sales, this line's share
+        bool giftCard = false;
+        bool noCost = false;      // the line had no cost at the time of sale (Gross Profit leaves those out)
+        bool operator==(const Part &) const = default;
+    };
+    bool split = false;
+    Money sales, gratuity;
+    std::map<TaxClass, Money> taxes;
+    std::vector<Part> parts;      // add up to sales
+    Money exempt;                 // of the sales, on tax exempt lines; and the kind (resale, nonprofit...)
+    std::string exemptKind;
+    std::string soldBy, soldOn;   // the check's server, and the terminal it was paid out on
+    std::string tenderId;
+
     bool operator==(const Refund &) const = default;
 };
 
@@ -510,6 +528,9 @@ struct Check {
     // prices include tax. A class's lines together come to exactly that class's part of
     // Totals::itemsExTax (each line takes the rounding of the running total up to it).
     Money lineSales(const OrderLine &line, const TaxRates &rates) const;
+    // Fills in what `r` takes off sales, tax and gratuity: its share of this check's bill, counted on from what
+    // `already` went back, so refunds that give back the whole bill take off exactly what it put on.
+    void splitRefund(Refund &r, Money already, const TaxRates &rates) const;
     // The tax rates this check is worked out with: those it closed with, else `now`.
     const TaxRates &ratesFor(const TaxRates &now) const { return closedRates ? *closedRates : now; }
     // What a payment actually left with the store, tip included: cash less

@@ -83,6 +83,23 @@ Money tipsOwed(const std::string &employeeId, const std::vector<Check> &closed,
     return owed;
 }
 
+// Each refund in the period that takes something off sales.
+static void eachRefund(const ReportContext &ctx, const std::function<void(const Refund &)> &each)
+{
+    if (ctx.refunds)
+        for (const Refund &x : *ctx.refunds)
+            if (x.split)
+                each(x);
+}
+
+static void refundNote(Report &r, const ReportContext &ctx)
+{
+    Money back;
+    eachRefund(ctx, [&](const Refund &x) { back += x.sales; });
+    if (back.cents() != 0)
+        r.note("Refunds are taken off: " + ctx.money(-back) + " (the day the money went back).");
+}
+
 Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, const std::vector<Refund> *given)
 {
     const TaxRates &rates = ctx.settings.tax;
@@ -170,6 +187,30 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
         }
     }
 
+    // Money given back: on the day it went back (or, over a range, on these checks).
+    std::vector<Refund> onChecks;
+    if (!given)
+        given = ctx.refunds;
+    if (!given)
+        for (const Check &c : closed)
+            onChecks.insert(onChecks.end(), c.refunds.begin(), c.refunds.end());
+    const std::vector<Refund> &refunds = given ? *given : onChecks;
+    Money refundedSales;
+    std::int64_t refundedCount = 0;
+    for (const Refund &x : refunds) {
+        if (!x.split)
+            continue;   // from before refunds came off sales
+        ++refundedCount;
+        refundedSales += x.sales;
+        net -= x.sales;
+        gratuity -= x.gratuity;
+        total -= x.amount;
+        for (const auto &[cls, amount] : x.taxes)
+            taxByClass[cls] -= amount;
+        if (!x.exemptKind.empty())
+            exemptSales[x.exemptKind] -= x.exempt;
+    }
+
     r.section("Sales");
     r.line({"Checks", count(std::int64_t(closed.size()))});
     r.line({"Guests", count(guests)});
@@ -184,6 +225,8 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
         r.line({"  of which staff meals (" + count(staffMealChecks) + ")", ctx.money(-staffMeals)});
     if (buydowns.cents() != 0)   // manufacturer buydowns and promotions on the lines (core/buydown.hh)
         r.line({"Buydowns", ctx.money(-buydowns)});
+    if (refundedCount > 0)
+        r.line({"Refunded sales", count(refundedCount), ctx.money(-refundedSales)});
     r.total({"Net sales", ctx.money(net)});
     for (const auto &[cls, amount] : taxByClass)
         r.line({capitalized(toString(cls)) + " tax", ctx.money(amount)});
@@ -219,12 +262,6 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
     if (tips.cents() != 0)
         r.line({"Card tips (owed to staff)", ctx.money(tips)});
 
-    // Money given back: on the day it went back (or, over a range, on these checks).
-    std::vector<Refund> onChecks;
-    if (!given)
-        for (const Check &c : closed)
-            onChecks.insert(onChecks.end(), c.refunds.begin(), c.refunds.end());
-    const std::vector<Refund> &refunds = given ? *given : onChecks;
     if (!refunds.empty()) {
         r.section("Refunds");
         Money back;
@@ -372,12 +409,23 @@ Report hourlySales(const std::vector<Check> &closed, const ReportContext &ctx,
             all.gp += gp;
         }
     }
+    eachRefund(ctx, [&](const Refund &x) {
+        Tally &t = hours[ctx.hourOf ? ctx.hourOf(x.at) : int((x.at / 3'600'000) % 24)];
+        t.net -= x.sales;
+        all.net -= x.sales;
+        for (const Refund::Part &p : x.parts)
+            if (!p.giftCard && !p.noCost) {
+                t.gp -= p.amount;
+                all.gp -= p.amount;
+            }
+    });
     for (const auto &[h, t] : hours)
         r.line(line(hourLabel(h) + " - " + hourLabel((h + 1) % 24), t, percent(t.net, all.net)));
     if (hours.empty())
         r.note("No sales yet.");
     else
         r.total(line("Total", all, all.net.cents() ? "100.0%" : "0%"));
+    refundNote(r, ctx);
     return r;
 }
 
@@ -408,6 +456,13 @@ Report categorySales(const std::vector<Check> &closed, const std::vector<MenuIte
             qty += l.counted();
         }
     }
+    eachRefund(ctx, [&](const Refund &x) {
+        for (const Refund::Part &p : x.parts) {
+            const auto it = familyOf.find(p.itemId);
+            families[it == familyOf.end() ? "other" : it->second].sales -= p.amount;
+            total -= p.amount;
+        }
+    });
     std::vector<std::pair<std::string, Tally>> sorted(families.begin(), families.end());
     std::ranges::sort(sorted, [](const auto &a, const auto &b) { return a.second.sales > b.second.sales; });
     for (const auto &[family, t] : sorted)
@@ -416,6 +471,7 @@ Report categorySales(const std::vector<Check> &closed, const std::vector<MenuIte
         r.note("No sales yet.");
     else
         r.total({"All categories", count(qty), ctx.money(total), "100.0%"});
+    refundNote(r, ctx);
     return r;
 }
 
@@ -471,6 +527,7 @@ Report serverSales(const std::vector<Check> &closed, const ReportContext &ctx)
         t.guests += c.guests;
         t.net += c.totals(ctx.settings.tax).subtotal;
     }
+    eachRefund(ctx, [&](const Refund &x) { servers[x.soldBy.empty() ? "(unknown)" : x.soldBy].net -= x.sales; });
     Tally all;
     for (const auto &[name, t] : servers) {
         r.line({name, count(t.checks), count(t.guests), ctx.money(t.net)});
@@ -492,12 +549,14 @@ Report serverSales(const std::vector<Check> &closed, const ReportContext &ctx)
         t.guests += c.guests;
         t.net += c.totals(ctx.settings.tax).subtotal;
     }
+    eachRefund(ctx, [&](const Refund &x) { terminals[x.soldOn.empty() ? "(unknown)" : x.soldOn].net -= x.sales; });
     if (!terminals.empty()) {
         r.section("By terminal (where it was paid)");
         for (const auto &[name, t] : terminals)
             r.line({name, count(t.checks), count(t.guests), ctx.money(t.net)});
         r.total({"All terminals", count(all.checks), count(all.guests), ctx.money(all.net)});
     }
+    refundNote(r, ctx);
     return r;
 }
 
@@ -2399,6 +2458,13 @@ Report royaltyReport(const std::vector<Check> &closed, const ReportContext &ctx)
             if (l.isGiftCard() && !l.voided)
                 net -= l.total();
     }
+    Money refunded;
+    eachRefund(ctx, [&](const Refund &x) {
+        for (const Refund::Part &p : x.parts)
+            if (!p.giftCard)
+                refunded += p.amount;
+    });
+    net -= refunded;
     const auto pct = [](std::int64_t bp) {
         return std::to_string(bp / 100) + (bp % 100 ? "." + std::to_string(100 + bp % 100).substr(1) : "") + "%";
     };
@@ -2408,6 +2474,8 @@ Report royaltyReport(const std::vector<Check> &closed, const ReportContext &ctx)
     r.line({"Discounts & comps", ctx.money(-discounts)});
     if (buydowns.cents() != 0)
         r.line({"Buydowns", ctx.money(-buydowns)});
+    if (refunded.cents() != 0)
+        r.line({"Refunded sales", ctx.money(-refunded)});
     r.total({"Net sales (no tax, no gift cards sold)", ctx.money(net)});
     r.section("Owed to the franchise");
     const Money royalty = net.percent(ctx.settings.royaltyBp), adFund = net.percent(ctx.settings.adFundBp);
@@ -2474,6 +2542,19 @@ Report accountingReport(const std::vector<Check> &closed, const std::map<std::st
             }
         }
     }
+    // Refunds: off the same accounts, and out of what it was paid with.
+    eachRefund(ctx, [&](const Refund &x) {
+        for (const Refund::Part &p : x.parts) {
+            const auto f = familyOf.find(p.itemId);
+            credit[p.giftCard ? std::string("giftCardsSold")
+                              : "sales:" + (f == familyOf.end() || f->second.empty() ? std::string("other") : f->second)] -= p.amount;
+        }
+        for (const auto &[cls, amount] : x.taxes)
+            credit["tax:" + toString(cls)] -= amount;
+        credit["gratuity"] -= x.gratuity;
+        tenderNames.try_emplace(x.tenderId, x.tenderName);
+        debit["tender:" + x.tenderId] -= x.amount;
+    });
     // The store's account for a key, else the general one ("sales" for
     // "sales:burgers"), else the key itself.
     const auto account = [&](const std::string &key) {

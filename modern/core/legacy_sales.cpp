@@ -335,7 +335,9 @@ ZTotals fromChecks(const std::vector<Check> &closed, const TaxRates &rates)
         }
         for (const Refund &r : c.refunds) {
             ++z.returnLines;
-            z.returned -= r.amount;
+            z.returned -= r.split ? r.sales : r.amount;   // (one from before refunds came off sales: as it was)
+            for (const auto &[cls, tax] : r.taxes)
+                z.tax -= tax;
         }
     }
     if (change.cents() != 0) {
