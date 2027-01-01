@@ -6,7 +6,7 @@ The fork no longer shares history with upstream, so anything worth having is cop
 
 Last reviewed upstream commit: 9ed9cf4a (2026-12-03)
 
-Last review run: 2026-12-15
+Last review run: 2027-01-01 (nothing new upstream)
 
 ## Already ported or being ported
 - Loss alerts / Loss Watch (upstream 0fcfc34), Find My Printers (30e6949), the profit coach (780f5b2) and their

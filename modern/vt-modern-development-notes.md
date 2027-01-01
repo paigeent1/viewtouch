@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2027-01-01 18:39 ET — Bob (Claude) — Upstream review 2027-01-01: nothing new upstream
+- **What:** Checked official ViewTouch main: no commits since 9ed9cf4a (2026-12-03). Wrote a two-line review and updated the last-run date in UPSTREAM_REVIEW.md.
+- **Why:** Twice-monthly upstream review (review only, nothing ported).
+- **Files:** `modern/docs/UPSTREAM_REVIEW.md`, `modern/docs/upstream-reviews/2027-01-01.md`
+- **Next person must know:** Tablet app: no change. Server: no change (docs only). Still waiting for the owner on 13c6bb32 (PIN in use counted as a wrong PIN; pos_admin_save.cpp still doesn't) and af412388 (faster floor and seating pages).
+
 ### 2027-01-01 18:01 ET — Bob (Claude) — A refund comes off net sales, sales tax and the departments
 - **What:** Refund... on a closed sale now takes its share off net sales, each tax, gratuity and the departments on the day the money goes back, not only off the cash or cards. Check::splitRefund works it out when the refund is made and keeps it on the refund (Refund::split): a partial one is spread over the items by what each sold for, and parts that give back the whole bill take off exactly what it put on, to the cent (tested on 400 random bills, tax added and tax included). Sales has a 'Refunded sales' line, and Total with tax now equals Collected after refunds. Also in Sales by Category, Gross Profit (off Retail; the goods' cost stays), By Hour, Servers and terminals, Royalty, Accounting (balanced), labor percent, the Dashboard and the End of Day screen. Items still counts what was sold; stock is not touched (that's an Item Return). A check refunded this way can't be reopened (voiding it there too would count twice). Refunds made before this keep moving only the money, so no closed day changes. Server: changed. Tablet app: no change.
 - **Why:** Owner 2027-01-01: refunds 'net off of sales correct?', then chose 'Yes, net it off' (on the day the money goes back; part refunds spread across the items).
