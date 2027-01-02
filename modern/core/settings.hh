@@ -346,6 +346,9 @@ struct PosSettings {
     // this many hours in a day / in the pay week (0: no such rule); the pay
     // week starts on this weekday (0 Sunday ... 6 Saturday).
     bool paidBreaks = false;
+    // Who signs in must be clocked in before they can sell, and End of Day asks whoever is still on the clock to
+    // clock out (owner 2027-01-02). Not those marked Employee::noTimeClock.
+    bool timeClockAsks = false;
     int overtimeDailyHours = 0;
     // About how many checks a server takes care of in an hour: the forecast's
     // Staff section says how many servers each hour needs.

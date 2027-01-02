@@ -55,6 +55,7 @@ struct Employee {
     bool sample = false;   // one of the demo's staff (their PINs are public): the setup guide turns them off
     // Practice only: their checks never reach the kitchen, sales or stock.
     bool training = false;
+    bool noTimeClock = false;   // the owner, a salary: never asked to clock in
     // Cash handling for this person: "serverBank" (own bank), "drawer" (the
     // terminal's drawer), or empty for the store's setting.
     std::string language;          // "en", "es"...; empty: the store's

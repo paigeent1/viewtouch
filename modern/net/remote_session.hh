@@ -208,6 +208,7 @@ public:
     QVariantMap priceCheck() const override { return v(u"priceCheck").toMap(); }
     QVariantMap itemReturn() const override { return v(u"itemReturn").toMap(); }
     QVariantMap timeClock() const override { return v(u"timeClock").toMap(); }
+    QVariantMap clockAsk() const override { return v(u"clockAsk").toMap(); }
     QVariantMap receiving() const override { return v(u"receiving").toMap(); }
     QVariantMap stockCounting() const override { return v(u"stockCounting").toMap(); }
     QVariantMap wasteLog() const override { return v(u"wasteLog").toMap(); }

@@ -173,6 +173,7 @@ class PosSession : public QObject {
     // The Time Clock screen: who typed their PIN (not logged in), their status,
     // today's hours and their shifts; empty until someone does.
     Q_PROPERTY(QVariantMap timeClock READ timeClock NOTIFY sessionChanged)
+    Q_PROPERTY(QVariantMap clockAsk READ clockAsk NOTIFY sessionChanged)
     // Receiving deliveries (managers): {vendors: [{id, name}], ingredients:
     // [{id, name, unit, onHand, cost, vendor}], recent: [{when, vendor,
     // invoice, items, total, by}]}.
@@ -486,6 +487,7 @@ public:
     virtual QVariantMap itemReturn() const = 0;
     virtual QVariantMap reasonAsk() const = 0;
     virtual QVariantMap timeClock() const = 0;
+    virtual QVariantMap clockAsk() const = 0;   // clock in before selling / out after End of Day (ClockAskOverlay.qml)
     virtual QVariantMap receiving() const = 0;
     virtual QVariantMap stockCounting() const = 0;
     virtual QVariantMap wasteLog() const = 0;
@@ -1076,6 +1078,9 @@ public:
                                          const QString &target, int roundCents, bool retail,
                                          const QString &cashPercent = {}) const;
     Q_INVOKABLE void customerEmail(const QString &email, bool privacyAccepted = false) { invoke(QStringLiteral("customerEmail"), {email, privacyAccepted}); }
+    Q_INVOKABLE void clockInHere(const QString &role) { invoke(QStringLiteral("clockInHere"), {role}); }
+    Q_INVOKABLE void clockOutAfterClose(qint64 punchId) { invoke(QStringLiteral("clockOutAfterClose"), {punchId}); }
+    Q_INVOKABLE void stillWorking() { invoke(QStringLiteral("stillWorking")); }
     Q_INVOKABLE void guestScreen(bool here) { invoke(QStringLiteral("guestScreen"), {here}); }
     Q_INVOKABLE void guestStep(const QString &step) { invoke(QStringLiteral("guestStep"), {step}); }
     Q_INVOKABLE void declinePhone() { invoke(QStringLiteral("declinePhone")); }

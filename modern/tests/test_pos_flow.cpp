@@ -824,6 +824,49 @@ TEST_CASE("UI: the customer display asks for ID while the cashier's ID check wai
     CHECK_FALSE(card->isVisible());
 }
 
+TEST_CASE("UI: signing in without clocking in: one big Clock In; after End of Day, Clock Out", "[flow][ui][timeclock]")
+{
+    // Owner 2027-01-02.
+    Screen s;
+    s.pos.shared()->settings.timeClockAsks = true;
+    QQuickItem *box = s.window->findChild<QQuickItem *>(u"clockAsk"_s);
+    REQUIRE(box);
+    CHECK_FALSE(box->isVisible());
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    QTest::qWait(80);
+    CHECK(box->isVisible());
+    s.shot("clock-ask-in");
+    const auto keyWith = [&](const QString &start) {
+        std::function<QQuickItem *(QQuickItem *)> find = [&](QQuickItem *in) -> QQuickItem * {
+            for (QQuickItem *c : in->childItems()) {
+                if (c->objectName().startsWith(start) && c->isVisible())
+                    return c;
+                if (QQuickItem *deeper = find(c))
+                    return deeper;
+            }
+            return nullptr;
+        };
+        return find(box);
+    };
+    const auto touch = [&](const QString &start) {
+        QQuickItem *key = keyWith(start);
+        REQUIRE(key);
+        QTest::mouseClick(s.window, Qt::LeftButton, {}, key->mapToScene(QPointF(key->width() / 2, key->height() / 2)).toPoint());
+        QTest::qWait(80);
+    };
+    touch(u"clockAskIn-"_s);
+    CHECK_FALSE(box->isVisible());
+    CHECK_FALSE(s.pos.mustClockIn());
+    REQUIRE(s.pos.endOfDay());
+    s.pos.logout();
+    QTest::qWait(80);
+    CHECK(box->isVisible());
+    s.shot("clock-ask-out");
+    touch(u"clockAskOut-"_s);
+    CHECK_FALSE(box->isVisible());
+    CHECK(s.pos.clockAsk()[u"left"_s].toList().isEmpty());
+}
+
 TEST_CASE("UI: the register's box asks for the customer's phone number", "[flow][ui][loyalty]")
 {
     // Owner 2027-01-01.

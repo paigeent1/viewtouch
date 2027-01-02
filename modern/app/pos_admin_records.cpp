@@ -50,7 +50,7 @@ QVariantList PosService::adminRecords(const QString &panel)
             const QString firstName = sp > 0 ? fullName.left(sp).trimmed() : fullName;
             const QString lastName  = sp > 0 ? fullName.mid(sp + 1).trimmed() : QString();
             QVariantMap r{{u"id"_s, qs(e.id)}, {u"firstName"_s, firstName}, {u"lastName"_s, lastName}, {u"name"_s, fullName}, {u"role"_s, qs(e.role)},
-                          {u"active"_s, e.active}, {u"training"_s, e.training}, {u"pin"_s, QString()}, {u"cashMode"_s, qs(e.cashMode)}, {u"requireName"_s, qs(e.requireName)}, {u"language"_s, qs(e.language)},
+                          {u"active"_s, e.active}, {u"noTimeClock"_s, e.noTimeClock}, {u"training"_s, e.training}, {u"pin"_s, QString()}, {u"cashMode"_s, qs(e.cashMode)}, {u"requireName"_s, qs(e.requireName)}, {u"language"_s, qs(e.language)},
                           {u"textSize"_s, QString::number(e.textSize)}, {u"leftHanded"_s, e.leftHanded}, {u"startPage"_s, qs(e.startPage)},
                           {u"payRate"_s, e.payRate.cents() / 100.0}, {u"otherJobs"_s, [&] {
                                QStringList lines;
@@ -272,7 +272,7 @@ QVariantList PosService::adminRecords(const QString &panel)
              {u"cardTipOn"_s, qs(s_->settings.cardTipOn)},
              {u"tipPercents"_s, [&] { QStringList l; for (int p : s_->settings.tipPercents) l << QString::number(p); return l.join(u", "_s); }()},
              {u"tableReadyText"_s, qs(s_->settings.tableReadyText)}, {u"textWebhook"_s, qs(s_->settings.textWebhook)},
-             {u"paidBreaks"_s, s_->settings.paidBreaks}, {u"overtimeDailyHours"_s, s_->settings.overtimeDailyHours},
+             {u"paidBreaks"_s, s_->settings.paidBreaks}, {u"timeClockAsks"_s, s_->settings.timeClockAsks}, {u"overtimeDailyHours"_s, s_->settings.overtimeDailyHours},
              {u"laborState"_s, qs(s_->settings.laborState)}, {u"doubleTimeDailyHours"_s, s_->settings.doubleTimeDailyHours},
              {u"seventhDayRule"_s, s_->settings.seventhDayRule}, {u"mealBreakAfterHours"_s, s_->settings.mealBreakAfterHours},
              {u"giftCardCashBelow"_s, double(s_->settings.giftCardCashBelowCents) / 100.0},
@@ -400,7 +400,7 @@ QVariantMap PosService::adminNewRecord(const QString &panel)
                 {u"takeoutPrice"_s, 0.0}, {u"deliveryPrice"_s, 0.0}, {u"noDiscount"_s, false}, {u"noStaffDiscount"_s, false}};
     if (panel == u"employees")
         return {{u"id"_s, QString()}, {u"firstName"_s, QString()}, {u"lastName"_s, QString()}, {u"name"_s, QString()}, {u"role"_s, u"server"_s}, {u"pin"_s, QString()},
-                {u"active"_s, true}, {u"training"_s, false}, {u"cashMode"_s, QString()}, {u"requireName"_s, QString()}, {u"checkout"_s, QString()}, {u"blindCount"_s, QString()}, {u"reasons"_s, QString()}, {u"look"_s, QString()}, {u"tipPool"_s, QString()},
+                {u"active"_s, true}, {u"noTimeClock"_s, false}, {u"training"_s, false}, {u"cashMode"_s, QString()}, {u"requireName"_s, QString()}, {u"checkout"_s, QString()}, {u"blindCount"_s, QString()}, {u"reasons"_s, QString()}, {u"look"_s, QString()}, {u"tipPool"_s, QString()},
                 {u"payRate"_s, 0.0}, {u"otherJobs"_s, QString()}, {u"language"_s, QString()},
                 {u"textSize"_s, u"100"_s}, {u"leftHanded"_s, false}, {u"startPage"_s, QString()},
                 {u"perm:order"_s, QString()}, {u"perm:check.settle"_s, QString()}, {u"perm:check.others"_s, QString()}, {u"perm:check.discount"_s, QString()},

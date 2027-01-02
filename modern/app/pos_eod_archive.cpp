@@ -316,7 +316,8 @@ void PosService::archiveEndOfDay()
     std::optional<CoverSheet> cover;
     if (!s_->settings.coverName.empty())
         cover = coverSheet();
-    const QByteArray pdf = s_->printer ? s_->printer->endOfDayPdf(s_->settings, summary, exceptionTickets(), s_->day.id,
+    const auto tickets = exceptionTickets();
+    const QByteArray pdf = s_->printer ? s_->printer->endOfDayPdf(s_->settings, summary, tickets, s_->day.id,
                                                                   dayBegan(), cover ? &*cover : nullptr)
                                        : QByteArray();
     if (cover && s_->printer && s_->settings.coverPrint) {
@@ -342,6 +343,21 @@ void PosService::archiveEndOfDay()
         emit notice(tr("The day was closed, but its PDF was not archived: %1").arg(news.value(u"error"_s).toString()));
     }
     s_->archiveNews = news;
+    // Someone still on the clock (the closer): a final copy once they've clocked out, beside this one
+    // (refreshSavedPunches). Only the punches differ.
+    s_->finishPdf = {};
+    if (kept && std::ranges::any_of(s_->punches, [this](const TimePunch &p) { return p.open() && p.clockIn >= s_->day.openedAt; }))
+        s_->finishPdf = [s = s_, summary, tickets, cover, date, dayId = s_->day.id, began = dayBegan()](std::int64_t day, const Report &sales,
+                                                                                                        std::int64_t at) mutable {
+            if (day != dayId || !s->printer)
+                return false;
+            for (Report &r : summary)
+                if (r.id == sales.id)
+                    r = sales;
+            const QByteArray last = s->printer->endOfDayPdf(s->settings, summary, tickets, dayId, began, cover ? &*cover : nullptr);
+            QString why;
+            return !last.isEmpty() && eod::archiveDay(s->archiveDb, s->archiveDir, dayId, date, last, at, &why).has_value();
+        };
 
     // Away from the screen: older days to the long-term folder, then every day checked.
     const QString db = s_->archiveDb, dir = s_->archiveDir;

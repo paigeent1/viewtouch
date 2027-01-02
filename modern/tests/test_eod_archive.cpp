@@ -98,6 +98,83 @@ struct ArchivedPos {
 
 } // namespace
 
+TEST_CASE("The closer clocks out after End of Day: the closed day gets the hours, and a final PDF", "[eodarchive][timeclock]")
+{
+    // Owner 2027-01-02: who closes is on duty until everything reconciles.
+    ArchivedPos t;
+    t.pos.shared()->settings.timeClockAsks = true;
+    REQUIRE(t.pos.loginWithPin(u"1234"_s));
+    // Not clocked in: asked, and nothing sells until then.
+    CHECK_FALSE(t.pos.clockAsk()[u"in"_s].toMap().isEmpty());
+    CHECK_FALSE(t.pos.startCheck(core::CheckType::Quick));
+    REQUIRE(t.pos.clockInHere(QString()));
+    CHECK(t.pos.clockAsk().isEmpty());
+    const std::int64_t dayId = t.pos.currentDay().id;
+    const qint64 punchId = t.pos.shared()->punches.back().id;
+    t.closeDay();
+
+    const auto rows = [&](const QVariantMap &report) {
+        QStringList out;
+        bool in = false;
+        for (const QVariant &v : report[u"rows"_s].toList()) {
+            const QStringList cells = v.toMap()[u"cells"_s].toStringList();
+            in = in || cells.value(0) == u"Time punches"_s;
+            if (in)
+                out << cells.join(u'|');
+        }
+        return out;
+    };
+    REQUIRE(rows(t.pos.report(u"sales"_s, dayId)).size() == 3);   // the heading, the shift, the total
+    CHECK(rows(t.pos.report(u"sales"_s, dayId)).value(1).contains(u"on clock"_s));
+    CHECK(rows(t.pos.report(u"sales"_s)).isEmpty());              // not again on the new day's
+    REQUIRE(eod::entries(t.db()).size() == 1);
+
+    // Asked here; still working: a reminder; then out.
+    CHECK(t.pos.clockAsk()[u"closing"_s].toBool());
+    REQUIRE(t.pos.clockAsk()[u"left"_s].toList().size() == 1);
+    REQUIRE(t.pos.stillWorking());
+    CHECK_FALSE(t.pos.clockAsk()[u"closing"_s].toBool());
+    CHECK(t.pos.clockAsk()[u"left"_s].toList().size() == 1);
+    CHECK_FALSE(t.pos.clockOutAfterClose(punchId));               // (from here on it's the Time Clock, with their PIN)
+    REQUIRE(t.pos.timeClockStart(u"1234"_s));
+    REQUIRE(t.pos.timeClockAct(u"out"_s));
+    CHECK(t.pos.clockAsk()[u"left"_s].toList().isEmpty());
+
+    REQUIRE(rows(t.pos.report(u"sales"_s, dayId)).size() == 3);
+    CHECK_FALSE(rows(t.pos.report(u"sales"_s, dayId)).value(1).contains(u"on clock"_s));
+    const std::vector<eod::Entry> all = eod::entries(t.db());
+    REQUIRE(all.size() == 2);                                     // the first stays; the final beside it
+    CHECK(all[1].kind == u"re-archived"_s);
+    CHECK(all[1].dayId == dayId);
+    CHECK(eod::verify(t.db(), t.archive()).ok);
+}
+
+TEST_CASE("Clock in before selling: set for each login, managers and admins too", "[timeclock]")
+{
+    // Owner 2027-01-02: he doesn't punch in; some admins do.
+    PosService pos(test::seedPosData(), nullptr);
+    REQUIRE(pos.loginWithPin(u"1234"_s));
+    CHECK(pos.clockAsk().isEmpty());                              // off to start
+    pos.shared()->settings.timeClockAsks = true;
+    CHECK(pos.mustClockIn());
+    CHECK_FALSE(pos.addItem(u"soda"_s));
+    const std::string me = [&] {
+        for (const core::Employee &e : pos.shared()->employees)
+            if (e.can(core::perm::Manager))
+                return e.id;
+        return std::string();
+    }();
+    for (core::Employee &e : pos.shared()->employees)
+        if (e.can(core::perm::Manager))
+            e.noTimeClock = true;
+    CHECK_FALSE(pos.mustClockIn());
+    CHECK(pos.addItem(u"soda"_s));
+    const core::Employee *e = pos.shared()->employee(me);
+    REQUIRE(e);
+    CHECK(app::employeeFromJson(app::toJson(*e)).noTimeClock);
+    CHECK(app::settingsFromJson(app::toJson(pos.shared()->settings)).timeClockAsks);
+}
+
 TEST_CASE("End of Day keeps the day's PDF in the archive beside the database, read-only, not on the desktop",
           "[eodarchive]")
 {

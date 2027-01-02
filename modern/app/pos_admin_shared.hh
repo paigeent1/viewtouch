@@ -154,7 +154,7 @@ inline QVariantList storeSections(const QVariantList &fields)
         {"bar", PosService::tr("Bar menu"), {"barMixerGroup", "barNotesGroup", "barMixerMinAbv", "barMixerCategories"}},
         {"reasons", PosService::tr("Voids, comps, No Sale and Cancel Sale"), {"askReasons", "voidReasons", "compReasons", "noSaleReasons", "cancelReasons", "watch", "watchVoid", "watchComp"}},
         {"hours", PosService::tr("Staff hours"),
-         {"laborState", "paidBreaks", "overtimeDailyHours", "doubleTimeDailyHours", "seventhDayRule", "overtimeWeeklyHours", "mealBreakAfterHours", "giftCardCashBelow", "weekStartsOn", "scheduleRequired", "clockInEarlyMinutes", "checksPerServerHour"}},
+         {"timeClockAsks", "laborState", "paidBreaks", "overtimeDailyHours", "doubleTimeDailyHours", "seventhDayRule", "overtimeWeeklyHours", "mealBreakAfterHours", "giftCardCashBelow", "weekStartsOn", "scheduleRequired", "clockInEarlyMinutes", "checksPerServerHour"}},
         {"tips", PosService::tr("Tips"),
          {"tipPercents", "gratuityPercent", "gratuityMinGuests", "declareCashTips", "tipOuts", "tipPool"}},
         {"menu", PosService::tr("Menu and prices"), {"extraPercent", "extraCharge", "soldOutBackNextDay"}},

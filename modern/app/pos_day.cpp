@@ -1775,6 +1775,7 @@ bool PosService::clockOutPunch(qint64 punchId)
             s_->sink->savePunch(p);
         const Employee *e = s_->employee(p.employeeId);
         logPunchChange(p, tr("clocked out at %1").arg(clockText(p.clockOut)), tr("End of Day: still clocked in"));
+        refreshSavedPunches(p.clockIn);
         emit notice(tr("%1 clocked out").arg(e ? qs(e->name) : qs(p.employeeId)));
         emit sessionChanged();
         emit s_->dayChanged();
@@ -1897,6 +1898,9 @@ bool PosService::endOfDay()
     lastClosedId_ = 0;
     const std::int64_t closedId = s_->day.id;
     s_->startDay();
+    // Whoever is still on the clock: asked now (ClockAskOverlay.qml), the closer last of all.
+    closedBy_ = userId_;
+    closedByManager_ = can(QString::fromLatin1(perm::Manager));
     emit notice(tr("Z #%1: the day is closed. A new day has started.").arg(qs(zNumber(closedId))));
     emit s_->drawerChanged();
     emit s_->dayChanged();
@@ -2287,7 +2291,10 @@ Report PosService::buildReport(const QString &id) const
         return depositReport(s_->drawers, s_->closedToday, open, ctx, s_->refundsToday);
     }
     Report r = salesSummary(s_->closedToday, ctx, &s_->refundsToday);
-    core::addTimePunches(r, s_->punches, s_->employees, ctx, true);   // who worked (owner 2027-01-02)
+    // Who worked (owner 2027-01-02): not a shift of the day before, still on after its End of Day.
+    std::vector<TimePunch> mine;
+    std::ranges::copy_if(s_->punches, std::back_inserter(mine), [this](const TimePunch &p) { return p.clockIn >= s_->day.openedAt; });
+    core::addTimePunches(r, mine, s_->employees, ctx, true);
     return r;
 }
 
