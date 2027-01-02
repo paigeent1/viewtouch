@@ -690,6 +690,7 @@ page("customers", "Customers", "custom", [
     label("title", 16, 16, 1888, 80, "Customers"),
     zone("customers", 16, 112, 1888, 816, kind="customerLookup"),
     zone("back", 16, 944, 432, 120, "‹ Back", actions=[jump(mode="back")]),
+    zone("privacy-notice", 744, 944, 432, 120, "Print Privacy Notice", actions=[command("printPrivacyNotice")]),
     zone("gift-card", 1472, 944, 432, 120, "Gift Cards…", actions=[jump(page="gift-card")]),
 ], permission="order")
 page("gift-card", "Gift Card", "custom", [

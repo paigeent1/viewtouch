@@ -99,6 +99,7 @@ Item {
                 }
                 ListView {
                     id: list
+                    objectName: "customerList"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
@@ -139,19 +140,14 @@ Item {
                         opacity: 0.6
                     }
                 }
-                // A customer asks what we do with their details: the full notice on the receipt printer.
-                Button {
-                    objectName: "printPrivacyNotice"
+                // Only the names and + New Customer here: the sharing panel and the privacy notice under the list
+                // left it no room on a small screen (owner 2027-01-02: "Steve" found, nothing shown). The notice is
+                // a button on the page's bottom row. Upright there's no right side, so the panel stays here.
+                Loader {
                     Layout.fillWidth: true
-                    implicitHeight: 40
-                    flat: true
-                    text: qsTr("Print Privacy Notice")
-                    onClicked: w.pos.printPrivacyNotice()
-                }
-                // TEMPORARY (until the corporate customer list): sharing with the other stores, managers only.
-                CustomerSyncPanel {
-                    Layout.fillWidth: true
-                    pos: w.pos
+                    active: w.narrow
+                    visible: active
+                    sourceComponent: CustomerSyncPanel { pos: w.pos }
                 }
                 Button {
                     Layout.fillWidth: true
@@ -424,11 +420,25 @@ Item {
 
                 }
 
-                Label {
-                    anchors.centerIn: parent
+                ColumnLayout {
+                    width: form.width - 24
+                    x: 12
+                    y: Math.max(0, (form.height - height) / 2)
                     visible: !details.visible
-                    text: qsTr("Find a customer on the left, or add a new one.")
-                    opacity: 0.6
+                    spacing: 20
+                    Label {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: qsTr("Find a customer on the left, or add a new one.")
+                        opacity: 0.6
+                    }
+                    // TEMPORARY (until the corporate customer list): sharing with the other stores, managers only.
+                    Loader {
+                        Layout.fillWidth: true
+                        active: !w.narrow
+                        sourceComponent: CustomerSyncPanel { pos: w.pos }
+                    }
                 }
             }
         }

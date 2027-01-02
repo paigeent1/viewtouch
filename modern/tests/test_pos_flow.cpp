@@ -867,6 +867,36 @@ TEST_CASE("UI: signing in without clocking in: one big Clock In; after End of Da
     CHECK(s.pos.clockAsk()[u"left"_s].toList().isEmpty());
 }
 
+TEST_CASE("UI: Customers: the names found have room, with sharing on and the keyboard up", "[flow][ui][customers]")
+{
+    // Owner 2027-01-02: "I have a customer named Steve in the system and nothing is populating."
+    Screen s(true, 1366, 768);
+    core::OtherStore o{"HCA", "pi@hca.example", true, false};
+    o.shareCustomers = true;
+    s.pos.shared()->settings.storeCode = "BH";
+    s.pos.shared()->settings.otherStores = {o};
+    REQUIRE(s.pos.loginWithPin(u"1234"_s));
+    REQUIRE(s.pos.saveCustomer({{u"name"_s, u"Steve Smith"_s}, {u"phone"_s, u"2035550147"_s}}));
+    s.pos.selectCustomer({});
+    REQUIRE(s.c.jumpTo(u"customers"_s));
+    QTest::qWait(80);
+    s.pos.findCustomers(u"steve"_s);
+    QTest::qWait(80);
+    auto *list = s.window->findChild<QQuickItem *>(u"customerList"_s);
+    REQUIRE(list);
+    CHECK(list->property("count").toInt() == 1);
+    const qreal top = list->mapToScene(QPointF(0, 0)).y();
+    const qreal bottom = list->mapToScene(QPointF(0, list->height())).y();
+    CHECK(bottom - top > 768 * 0.35);   // was none at all
+    s.shot("customers-found");
+    // The privacy notice is a button on the page's bottom row, between Back and Gift Cards.
+    bool notice = false;
+    ZoneModel *m = s.c.zones();
+    for (int r = 0; r < m->rowCount(); ++r)
+        notice = notice || m->data(m->index(r), ZoneModel::ZoneIdRole).toString() == u"privacy-notice";
+    CHECK(notice);
+}
+
 TEST_CASE("UI: an ID typed by hand asks why first: barcode, passport, other photo ID", "[flow][ui][age]")
 {
     // Owner 2027-01-02.

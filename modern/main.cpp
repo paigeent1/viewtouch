@@ -1129,6 +1129,7 @@ int runStore(const Args &cli, const Options &o)
                 {u"cashier-duty", u"cd-delivery"},       // LOG DELIVERY, owner 2026-12-22
                 {u"cashier-duty", u"cd-deposit"},        // SEPARATE DEPOSITS, owner 2026-12-22
                 {u"cashier-duty", u"cd-contest"},        // CONTEST ENTRY (no sale needed), owner 2026-12-24
+                {u"customers", u"privacy-notice"},       // Print Privacy Notice, bottom middle, owner 2027-01-02
                 {u"retail-entry", u"rtl-times"},         // × (times: how many of the next item), owner 2026-11-30
                 // CH # (number pad) on the DIRECTV Tune pages, under BOX off (owner at HCA 2026-11-21).
                 {u"directv-tune-all", u"rk-chpad"},
