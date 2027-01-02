@@ -144,6 +144,11 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2027-01-02 10:24 ET — Bob (Claude) — Customers: the names found have room again; Print Privacy Notice on the bottom row
+- **What:** The list of names had no height on the register's small screen: the privacy button and the sharing panel sat under it. Sharing moved to the empty right side; Print Privacy Notice is now a button on the page's bottom row, middle (given once to both stores' Customers page). Server: changed. Tablet app: changed.
+- **Why:** Kevin: searched Steve, a customer on file, and nothing showed; and the privacy notice printed when he touched there to put the keyboard away.
+- **Files:** (none)
+
 ### 2027-01-02 10:15 ET — Bob (Claude) — An ID typed by hand asks why: barcode, passport, other photo ID
 - **What:** Won't scan: type date first asks for the reason (License barcode won't read, Passport, Other photo ID); it goes in the check's history and on the exception. Also fixes the clock boxes: the screen didn't load (a property named like one of Qt's own), and the time shown since clocking in. Server: changed. Tablet app: changed.
 - **Why:** Kevin: some licenses (Florida), passports, foreign and military IDs can't be scanned, and the exception should say which.

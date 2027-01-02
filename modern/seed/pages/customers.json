@@ -55,6 +55,25 @@
       ]
     },
     {
+      "id": "privacy-notice",
+      "kind": "button",
+      "rect": {
+        "x": 744,
+        "y": 944,
+        "w": 432,
+        "h": 120
+      },
+      "shape": "rect",
+      "behavior": "blink",
+      "label": "Print Privacy Notice",
+      "actions": [
+        {
+          "type": "command",
+          "name": "printPrivacyNotice"
+        }
+      ]
+    },
+    {
       "id": "gift-card",
       "kind": "button",
       "rect": {

@@ -2883,6 +2883,7 @@ void LayoutController::runCommand(const QString &name, const QVariantMap &args, 
         // The bar: the retail lines back to the price source's price (Store Settings > Take retail prices from).
         {u"storePrice"_s, {u"storePriceDiscount"_s, {}}},
         {u"printReceipt"_s, {u"printReceipt"_s, {}}}, {u"noSale"_s, {u"noSale"_s, {}}},
+        {u"printPrivacyNotice"_s, {u"printPrivacyNotice"_s, {}}},
         {u"times"_s, {u"timesQty"_s, {}}},
         // CLEAR on the retail register page (it said "'clear' is not available yet" until 2026-12-22).
         {u"clear"_s, {u"clearEntry"_s, {}}},
@@ -3198,6 +3199,7 @@ QString LayoutController::describeAction(const Action &a) const
             {u"voidItem"_s, QT_TR_NOOP("Takes the touched item off the check (after it was sent: a void, which may need a manager).")},
             {u"printReceipt"_s, QT_TR_NOOP("Prints the check for the guest.")},
             {u"closeCheck"_s, QT_TR_NOOP("Closes the paid check.")},
+            {u"printPrivacyNotice"_s, QT_TR_NOOP("Prints the store's privacy notice for a customer who asks.")},
             {u"itemReturn"_s, QT_TR_NOOP("Item return: find the old sale, or scan the item and give back its price (a manager approves).")},
             {u"storePrice"_s, QT_TR_NOOP("The other store's price: the retail items on the sale at the price of the store this one takes its prices from (a discount).")},
             {u"removePayment"_s, QT_TR_NOOP("Takes off the touched payment.")},
