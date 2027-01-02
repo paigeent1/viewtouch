@@ -286,6 +286,42 @@ Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx, 
     return r;
 }
 
+void addTimePunches(Report &r, const std::vector<TimePunch> &punches, const std::vector<Employee> &employees,
+                    const ReportContext &ctx, bool each)
+{
+    if (punches.empty())
+        return;
+    std::map<std::string, std::string> names;
+    for (const Employee &e : employees)
+        names[e.id] = e.name;
+    std::vector<TimePunch> sorted = punches;
+    std::ranges::sort(sorted, {}, &TimePunch::clockIn);
+    // To the nearest minute a shift, as the Time Clock report: the two agree.
+    const std::int64_t minute = 60'000;
+    std::int64_t total = 0;
+    struct Person { std::int64_t shifts = 0, ms = 0; };
+    std::map<std::string, Person> people;
+    r.section("Time punches");
+    for (const TimePunch &p : sorted) {
+        const auto it = names.find(p.employeeId);
+        const std::string name = it == names.end() ? p.employeeId : it->second;
+        // Still on: the hours so far; on for 16 hours, it's a clock out somebody forgot, not hours.
+        const bool forgot = p.open() && p.spanMs(ctx.now) > 16 * 3'600'000;
+        const std::int64_t ms = forgot ? 0 : (p.workedMs(ctx.now, ctx.settings.paidBreaks) + minute / 2) / minute * minute;
+        total += ms;
+        ++people[name].shifts;
+        people[name].ms += ms;
+        if (each)
+            r.line({name + "  " + ctx.clock(p.clockIn) + " - "
+                        + (!p.open() ? ctx.clock(p.clockOut) : p.onBreak() ? std::string("on break") : std::string("on clock")),
+                    forgot ? std::string("--") : hours(ms)});
+    }
+    if (!each)
+        for (const auto &[name, p] : people)
+            r.line({name + " (" + count(p.shifts) + (p.shifts == 1 ? " shift)" : " shifts)"), hours(p.ms)});
+    r.total({"Total hours", hours(total)});
+}
+
 Report itemSales(const std::vector<Check> &closed, const std::vector<MenuItem> &menu, const ReportContext &ctx)
 {
     Report r;

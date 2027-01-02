@@ -90,6 +90,10 @@ std::map<std::string, TipShare> tipShares(const std::vector<Check> &closed, cons
 // Refunds: the day's (given), else those on these checks (a range).
 Report salesSummary(const std::vector<Check> &closed, const ReportContext &ctx,
                     const std::vector<Refund> *refunds = nullptr);
+// Who worked, at the end of Sales Summary (owner 2027-01-02): each shift's in, out and hours, or (a longer period)
+// each person's shifts and hours. Nothing when nobody clocked in.
+void addTimePunches(Report &r, const std::vector<TimePunch> &punches, const std::vector<Employee> &employees,
+                    const ReportContext &ctx, bool each);
 Report itemSales(const std::vector<Check> &closed, const std::vector<MenuItem> &menu, const ReportContext &ctx);
 // Checks, guests and net sales per server, then the same per terminal it was paid on (Check::closedOn;
 // older checks: "(unknown)").

@@ -334,6 +334,32 @@ TEST_CASE("Time Clock over days: punches from the store and memory, one person, 
     CHECK(hasRow(range, u"Employee #: sam    Name: Sam"_s));
     CHECK_FALSE(hasRow(range, u"Employee #: riley    Name: Riley"_s));
 
+    // Sales Summary over the same days (owner 2027-01-02): each person's shifts and hours, the same as above.
+    const auto hoursOf = [](const QVariantMap &report, const QString &start) {
+        for (const QVariant &v : report[u"rows"_s].toList()) {
+            const QStringList cells = v.toMap()[u"cells"_s].toStringList();
+            if (cells.value(0).startsWith(start))
+                return cells.value(1);
+        }
+        return QString();
+    };
+    REQUIRE(pos.requestRangeReport(u"sales"_s, u"custom"_s, from, to));
+    REQUIRE(waitForRange(pos));
+    const QVariantMap week = pos.rangeReport()[u"report"_s].toMap();
+    CHECK(week[u"title"_s] == u"Sales Summary"_s);
+    CHECK(hoursOf(week, u"Sam (1 shift)"_s) == u"7.00"_s);
+    CHECK(hoursOf(week, u"Riley (1 shift)"_s) == u"2.50"_s);
+    // One day: each shift.
+    const QString three = today.addDays(-3).toString(u"yyyy-MM-dd"_s);
+    REQUIRE(pos.requestRangeReport(u"sales"_s, u"custom"_s, three, three));
+    REQUIRE(waitForRange(pos));
+    CHECK(hoursOf(pos.rangeReport()[u"report"_s].toMap(), u"Sam  "_s) == u"7.00"_s);
+    CHECK(hoursOf(pos.rangeReport()[u"report"_s].toMap(), u"Total hours"_s) == u"7.00"_s);
+    // Today: on the clock; nobody clocked in, no section.
+    CHECK_FALSE(hoursOf(pos.report(u"sales"_s), u"Jo  "_s).isEmpty());
+    PosService quiet(test::seedPosData(), nullptr);
+    CHECK(hoursOf(quiet.report(u"sales"_s), u"Total hours"_s).isEmpty());
+
     // Today (Day): today's punches.
     const QVariantMap todayReport = pos.report(u"timeclock"_s);
     CHECK(todayReport[u"id"_s] == u"timeclock"_s);
