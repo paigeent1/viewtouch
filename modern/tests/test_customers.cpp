@@ -855,8 +855,12 @@ TEST_CASE("ID checks: alcohol asks for the ID; a scan of the license lets it in,
     REQUIRE(pos.startCheck(core::CheckType::Takeout));
     CHECK_FALSE(pos.addItem(u"draft-beer"_s));
     CHECK_FALSE(pos.verifyAgeHand(u"0101"_s));                           // not a whole date
-    REQUIRE(pos.verifyAgeHand(mmddyyyy(25)));
+    REQUIRE(pos.verifyAgeHand(mmddyyyy(25), u"passport"_s));
     CHECK(pos.currentCheck()->ageHow == "hand");
+    // Why it was typed is in the history (owner 2027-01-02).
+    CHECK(std::ranges::any_of(pos.currentCheck()->events, [](const auto &e) {
+        return e.kind == "ageHand" && e.what.ends_with(", passport");
+    }));
     CHECK(pos.lines().size() == 1);
     // In the End of Day exceptions: the Exceptions report and an exception ticket (owner 2026-12-21).
     {

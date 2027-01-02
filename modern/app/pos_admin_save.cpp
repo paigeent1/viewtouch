@@ -401,6 +401,8 @@ bool PosService::saveAdminRecord(const QString &panel, int index, const QVariant
             s_->settings.floorPlan = ss(record.value(u"floorPlan"_s).toString().trimmed().left(80));
         if (record.contains(u"terminalsHaveDrawer"_s))
             s_->settings.terminalsHaveDrawer = record.value(u"terminalsHaveDrawer"_s).toBool();
+        if (record.contains(u"timeClockAsks"_s))
+            s_->settings.timeClockAsks = record.value(u"timeClockAsks"_s).toBool();
         if (record.contains(u"paidBreaks"_s))
             s_->settings.paidBreaks = record.value(u"paidBreaks"_s).toBool();
         if (record.contains(u"checksPerServerHour"_s))
@@ -1116,6 +1118,7 @@ bool PosService::saveEmployeeRecord(int index, const QVariantMap &record)
     e.role = ss(role);
     e.active = active;
     e.training = record.value(u"training"_s, e.training).toBool();
+    e.noTimeClock = record.value(u"noTimeClock"_s, e.noTimeClock).toBool();
     if (index < 0)
         e.id = ss(uniqueId(record.value(u"id"_s).toString().trimmed().isEmpty() ? name : record.value(u"id"_s).toString(),
                            s_->employees, [](const Employee &x) { return x.id; }, -1));

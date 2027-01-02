@@ -231,6 +231,8 @@ QVariantList PosService::adminFields(const QString &panel)
                        tr("The floor plan they see first when they log in. Empty: their job's (Store settings).")),
                  u"emptyText"_s, tr("(their job's)")), u"pages"_s, u"floor"_s),
             field(u"active"_s, tr("Active (can log in)"), u"bool"_s),
+            field(u"noTimeClock"_s, tr("Doesn't use the time clock (owner, salary)"), u"bool"_s,
+                  tr("Never asked to clock in before selling.")),
             field(u"training"_s, tr("In training (practice only)"), u"bool"_s,
                   tr("Their checks never go to the kitchen and don't count as sales, stock or cash.")),
             with(field(u"cashMode"_s, tr("Cash handling"), u"enum"_s,
@@ -407,6 +409,10 @@ QVariantList PosService::adminFields(const QString &panel)
                                         {"drawer", "Cash drawer on each terminal"}})),
             field(u"terminalsHaveDrawer"_s, tr("Terminals have a cash drawer"), u"bool"_s,
                   tr("Unless set for a terminal in Terminals.")),
+            field(u"timeClockAsks"_s, tr("Clock in before selling, clock out after End of Day"), u"bool"_s,
+                  tr("On: someone who signs in and isn't clocked in gets one big Clock In box before anything else, and after "
+                     "End of Day the register asks whoever is still on the clock to clock out. For the owner or a salary: tick "
+                     "\"Doesn't use the time clock\" in Employees.")),
             field(u"paidBreaks"_s, tr("Breaks are paid"), u"bool"_s, tr("Otherwise break time isn't counted as worked.")),
             with(with(field(u"checksPerServerHour"_s, tr("Checks a server takes care of in an hour"), u"int"_s,
                             tr("About how many. Reports -> Forecast then says how many servers each hour needs.")),

@@ -812,7 +812,7 @@ QJsonObject toJson(const Employee &e)
 {
     return {
         {u"id"_s, qs(e.id)}, {u"firstName"_s, qs(e.name).section(u' ', 0, 0)}, {u"lastName"_s, qs(e.name).section(u' ', 1)}, {u"name"_s, qs(e.name)}, {u"role"_s, qs(e.role)},
-        {u"pinSalt"_s, qs(e.pinSalt)}, {u"pinHash"_s, qs(e.pinHash)}, {u"active"_s, e.active}, {u"training"_s, e.training}, {u"sample"_s, e.sample},
+        {u"pinSalt"_s, qs(e.pinSalt)}, {u"pinHash"_s, qs(e.pinHash)}, {u"active"_s, e.active}, {u"training"_s, e.training}, {u"noTimeClock"_s, e.noTimeClock}, {u"sample"_s, e.sample},
         {u"cashMode"_s, qs(e.cashMode)}, {u"requireName"_s, qs(e.requireName)}, {u"checkout"_s, qs(e.checkout)}, {u"blindCount"_s, qs(e.blindCount)}, {u"reasons"_s, qs(e.reasons)}, {u"look"_s, qs(e.look)}, {u"tipPool"_s, qs(e.tipPool)}, {u"language"_s, qs(e.language)},
         {u"textSize"_s, e.textSize}, {u"leftHanded"_s, e.leftHanded}, {u"startPage"_s, qs(e.startPage)},
         {u"payRate"_s, e.payRate.cents() / 100.0}, {u"otherJobs"_s, [&] {
@@ -833,6 +833,7 @@ Employee employeeFromJson(const QJsonObject &o)
     e.role = ss(o.value(u"role").toString(u"server"_s));
     e.active = o.value(u"active").toBool(true);
     e.training = o.value(u"training").toBool(false);
+    e.noTimeClock = o.value(u"noTimeClock").toBool(false);
     e.sample = o.value(u"sample").toBool(false);
     e.cashMode = ss(o.value(u"cashMode").toString());
     e.requireName = ss(o.value(u"requireName").toString());
@@ -1526,7 +1527,7 @@ QJsonObject toJson(const PosSettings &s)
              return out;
          }()},
         {u"cashMode"_s, qs(toString(s.cashMode))},
-        {u"labor"_s, QJsonObject{{u"paidBreaks"_s, s.paidBreaks}, {u"overtimeDailyHours"_s, s.overtimeDailyHours},
+        {u"labor"_s, QJsonObject{{u"paidBreaks"_s, s.paidBreaks}, {u"timeClockAsks"_s, s.timeClockAsks}, {u"overtimeDailyHours"_s, s.overtimeDailyHours},
                                  {u"checksPerServerHour"_s, s.checksPerServerHour},
                                  {u"overtimeWeeklyHours"_s, s.overtimeWeeklyHours}, {u"weekStartsOn"_s, s.weekStartsOn},
                                  {u"doubleTimeDailyHours"_s, s.doubleTimeDailyHours}, {u"seventhDayRule"_s, s.seventhDayRule},
@@ -1902,6 +1903,7 @@ PosSettings settingsFromJson(const QJsonObject &o)
     s.cashMode = cashModeFromString(ss(o.value(u"cashMode").toString()));
     const QJsonObject labor = o.value(u"labor").toObject();
     s.paidBreaks = labor.value(u"paidBreaks").toBool(false);
+    s.timeClockAsks = labor.value(u"timeClockAsks").toBool(false);
     s.overtimeDailyHours = std::clamp(labor.value(u"overtimeDailyHours").toInt(0), 0, 24);
     s.checksPerServerHour = std::clamp(labor.value(u"checksPerServerHour").toInt(4), 1, 50);
     s.overtimeWeeklyHours = std::clamp(labor.value(u"overtimeWeeklyHours").toInt(40), 0, 168);

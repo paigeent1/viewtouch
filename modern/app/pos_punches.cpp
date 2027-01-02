@@ -241,6 +241,7 @@ bool PosService::savePunchRecord(int index, const QVariantMap &r)
             what << tr("job %1 → %2").arg(roleName(qs(existing->job)), roleName(qs(job)));
         if (what.isEmpty())
             return true;
+        const std::int64_t wasIn = existing->clockIn;
         existing->clockIn = in;
         existing->clockOut = out;
         existing->breaks = breaks;
@@ -249,6 +250,8 @@ bool PosService::savePunchRecord(int index, const QVariantMap &r)
         if (s_->sink)
             s_->sink->savePunch(*existing);
         logPunchChange(*existing, what.join(u", "_s), why);
+        refreshSavedPunches(wasIn);
+        refreshSavedPunches(in);
     } else {
         TimePunch p{++s_->lastPunchId, e->id, in, out, breaks, job, rate};
         // Today's (or still open) with today's; earlier ones with the week's.
@@ -260,6 +263,7 @@ bool PosService::savePunchRecord(int index, const QVariantMap &r)
         if (s_->sink)
             s_->sink->savePunch(p);
         logPunchChange(p, tr("added %1 - %2").arg(stamp(in), out ? stamp(out) : tr("(open)")), why);
+        refreshSavedPunches(in);
     }
     emit sessionChanged();
     emit s_->dayChanged();
@@ -282,6 +286,7 @@ bool PosService::deletePunchRecord(int index, const QString &why)
     std::erase_if(s_->olderPunches, [&](const TimePunch &x) { return x.id == p.id; });
     if (s_->sink)
         s_->sink->deletePunch(p.id);
+    refreshSavedPunches(p.clockIn);
     emit sessionChanged();
     emit s_->dayChanged();
     emit s_->staffChanged();

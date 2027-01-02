@@ -410,6 +410,7 @@ public:
     std::vector<core::Check> closedToday;
     std::vector<core::DrawerSession> drawers;   // drawers and server banks; today's plus open ones
     std::int64_t lastDrawerId = 0;
+    std::function<bool(std::int64_t day, const core::Report &sales, std::int64_t at)> finishPdf;   // the closed day's final PDF
     std::vector<PastDay> pastDays;
     std::vector<core::Refund> refundsToday;
     std::vector<core::Check> cancelledToday;   // Cancel Sale: Cancel #1, #2... (not sales)
@@ -1026,6 +1027,12 @@ public:
     // The cash tips kept on the shift just clocked out ("12.50"; "" or "0": none).
     bool declareCashTips(const QString &amount);
     QVariantMap timeClock() const override;
+    // Clock in before selling, clock out after End of Day (pos_clock_ask.cpp).
+    QVariantMap clockAsk() const override;
+    bool mustClockIn() const;
+    bool clockInHere(const QString &role);
+    bool clockOutAfterClose(qint64 punchId);
+    bool stillWorking();
     bool timeClockStart(const QString &pin);
     bool timeClockAct(const QString &action);   // "in", "out", "break"
     // How long an item should take the kitchen (minutes): set, else learned; 0: unknown.
@@ -1062,7 +1069,8 @@ public:
     // The barcode on the back of a license (AAMVA): old enough and not expired -> the item goes in.
     bool verifyAgeScan(const QString &raw);
     // An ID that won't scan: its date of birth typed (MMDDYYYY); logged as the exception.
-    bool verifyAgeHand(const QString &mmddyyyy);
+    // `why`: barcode, passport or photoId (an older tablet app sends none).
+    bool verifyAgeHand(const QString &mmddyyyy, const QString &why = {});
     void cancelAgeCheck();
     // Site Setup > ID checks: {tobacco, alcohol, ageTobacco, ageAlcohol, tobaccoCategories, handNeedsManager}.
     QVariantMap idChecks() const override;
@@ -2555,6 +2563,7 @@ private:
     std::set<std::int64_t> phoneDeclined_;   // the checks (here, since the start) where the customer said no
     bool wantsPhone(const core::Check &c) const;
     bool cigaretteLine(const core::OrderLine &l) const;
+    QString ageWhy_;                  // why this one was typed, for the check's history
     QVariantMap ageAsk_;              // an item waiting for the buyer's ID (pos_age.cpp)
     // Responsible service (pos_over_service.cpp): the drinks waiting, and how to ring them in again.
     struct PendingDrink {
@@ -2749,6 +2758,11 @@ private:
     // invoke()'s operations by name (a member: they reach the private ones).
     using Command = std::function<QVariant(PosService &, const QVariantList &)>;
     static const QHash<QString, Command> &commandTable();
+    std::int64_t lastClose() const;
+    std::vector<const core::TimePunch *> leftOnClock() const;   // from a day already closed
+    void refreshSavedPunches(std::int64_t clockedIn);           // a closed day's Sales Summary: its punches as they are now
+    std::string closedBy_;            // who just ran End of Day here (until they answer)
+    bool closedByManager_ = false;
     void logPunchChange(const core::TimePunch &p, const QString &what, const QString &why);
     bool toggleBreakFor(const core::Employee &e);
     QString expenseCategory_;

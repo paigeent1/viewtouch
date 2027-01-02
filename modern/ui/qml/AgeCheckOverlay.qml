@@ -15,9 +15,10 @@ Rectangle {
     readonly property bool asking: (ask.age ?? 0) > 0
     visible: asking
     property bool typing: false
+    property string why: ""            // the reason it is typed: asked first (owner 2027-01-02)
     readonly property bool android: Qt.platform.os === "android"
     property string dob: ""            // MMDDYYYY as typed
-    onAskingChanged: { typing = false; dob = "" }
+    onAskingChanged: { typing = false; dob = ""; why = "" }
     readonly property string shown: {
         const d = dob + "________".slice(dob.length)
         return d.slice(0, 2) + " / " + d.slice(2, 4) + " / " + d.slice(4)
@@ -60,10 +61,43 @@ Rectangle {
                                  : qsTr("Scan the barcode on the back of the ID.\nLook at the photo: is it them?")
                 color: "#d9dee7"; font.pixelSize: 22
             }
-            // --- an ID that won't scan: the date of birth by hand ---
+            // --- an ID that won't scan: why, then the date of birth by hand ---
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: ov.typing
+                visible: ov.typing && ov.why === ""
+                spacing: 12
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: qsTr("Why isn't it scanned?")
+                    color: "white"; font.pixelSize: 24; font.bold: true
+                }
+                Repeater {
+                    model: [["barcode", qsTr("License barcode won't read"), ""],
+                            ["passport", qsTr("Passport"), ""],
+                            ["photoId", qsTr("Other photo ID"), qsTr("Military, foreign, other government ID")]]
+                    delegate: Rectangle {
+                        id: reason
+                        required property var modelData
+                        objectName: "ageWhy-" + modelData[0]
+                        Layout.fillWidth: true
+                        implicitHeight: 76; radius: 12
+                        color: whyTap.pressed ? "#4c8dff" : "#343c49"
+                        Column {
+                            anchors.centerIn: parent
+                            width: parent.width - 20
+                            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: reason.modelData[1]
+                                color: "white"; font.pixelSize: 23; font.bold: true; elide: Text.ElideRight }
+                            Text { visible: text !== ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: reason.modelData[2]
+                                color: "#b8c0cc"; font.pixelSize: 15; elide: Text.ElideRight }
+                        }
+                        TapHandler { id: whyTap; onTapped: ov.why = reason.modelData[0] }
+                    }
+                }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: ov.typing && ov.why !== ""
                 spacing: 10
                 Text {
                     Layout.fillWidth: true
@@ -95,7 +129,7 @@ Rectangle {
                                 id: k
                                 onTapped: {
                                     if (key.modelData === "⌫") ov.dob = ov.dob.slice(0, -1)
-                                    else if (key.modelData === "OK") { if (ov.dob.length === 8) ov.pos.verifyAgeHand(ov.dob) }
+                                    else if (key.modelData === "OK") { if (ov.dob.length === 8) ov.pos.verifyAgeHand(ov.dob, ov.why) }
                                     else if (ov.dob.length < 8) ov.dob += key.modelData
                                 }
                             }

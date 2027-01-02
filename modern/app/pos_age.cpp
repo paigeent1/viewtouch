@@ -99,6 +99,7 @@ bool PosService::agePassed(int age, const char *how, const std::string &idNumber
         if (seat_ > 0 && birth.valid() && !c->ageId4.empty())
             c->seatGuests[seat_] = {idGuestKey(c->ageDob, c->ageId4), c->ageId4};
         noteEvent(*c, (std::string_view(how) == "hand" ? tr("ID checked by hand (date of birth typed): %1+").arg(age)
+                                                             + (ageWhy_.isEmpty() ? QString() : u", "_s + ageWhy_)
                                                        : tr("ID scanned: %1+").arg(age))
                           + (expired ? tr(", expired ID accepted") : QString()),
                   std::string_view(how) == "hand" ? "ageHand" : "ageScan");
@@ -148,7 +149,7 @@ bool PosService::verifyAgeScan(const QString &raw)
     return checkAge(card->birth, card->expires, "scan", card->number);
 }
 
-bool PosService::verifyAgeHand(const QString &mmddyyyy)
+bool PosService::verifyAgeHand(const QString &mmddyyyy, const QString &why)
 {
     if (!require(perm::Order, tr("ID checks")))
         return false;
@@ -159,7 +160,11 @@ bool PosService::verifyAgeHand(const QString &mmddyyyy)
     if (s_->settings.idHandNeedsManager && !require(perm::Manager, tr("Typing a date of birth")))
         return false;
     const IdDate birth{d.mid(4, 4).toInt(), d.left(2).toInt(), d.mid(2, 2).toInt()};
-    return checkAge(birth, {}, "hand", {});
+    ageWhy_ = why == u"barcode" ? tr("license barcode won't read") : why == u"passport" ? tr("passport")
+            : why == u"photoId" ? tr("other photo ID") : QString();
+    const bool ok = checkAge(birth, {}, "hand", {});
+    ageWhy_.clear();
+    return ok;
 }
 
 void PosService::cancelAgeCheck()

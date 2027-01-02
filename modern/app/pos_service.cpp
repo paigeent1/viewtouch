@@ -1204,6 +1204,7 @@ bool PosService::clockOutFor(const Employee &employee)
     // Tipped jobs: the cash tips they kept (asked on this screen next).
     if (s_->settings.declareCashTips && p->job != "manager" && p->job != "admin")
         cashTipsPunch_ = p->id;
+    refreshSavedPunches(p->clockIn);
     const double hours = double(p->workedMs(p->clockOut, s_->settings.paidBreaks)) / 3'600'000.0;
     emit sessionChanged();
     emit s_->dayChanged();
@@ -1301,6 +1302,8 @@ bool PosService::startCheck(CheckType type)
 {
     if (!require(perm::Order, tr("Starting a check")))
         return false;
+    if (mustClockIn())
+        return fail(tr("Clock in first."));
     if (type == CheckType::DineIn && pendingTable_.isEmpty())
         return fail(tr("Choose a table first."));
 
@@ -1594,6 +1597,8 @@ bool PosService::addItem(const QString &idOrName)
 {
     if (!require(perm::Order, tr("Ordering")))
         return false;
+    if (mustClockIn())
+        return fail(tr("Clock in first."));
     const MenuItem *item = findItem(idOrName);
     if (!item)
         return fail(tr("'%1' is not on the menu.").arg(idOrName));
