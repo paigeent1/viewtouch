@@ -144,6 +144,12 @@ Not started unless a Log entry says otherwise; files named here (`CustomerReceip
 
 ## Log
 
+### 2027-01-02 08:11 ET — Bob (Claude) — Time punches on the Sales Summary
+- **What:** The Sales Summary ends with Time punches: each person's in, out and hours, and Total hours, on screen, on receipt paper and in the End of Day PDF. Over several days it is each person's shifts and hours; each shift is in the Time Clock report, and the two round the same way. Still on the clock: 'on clock' with the hours so far ('--' after 16 hours: a forgotten clock out). Nothing when nobody clocked in; not when comparing with last year. Server: changed. Tablet app: no change.
+- **Why:** Owner 2027-01-02: 'i want time punches to appear on sales summary'.
+- **Files:** `modern/app/pos_day.cpp`, `modern/core/report.cpp`, `modern/core/report.hh`, `modern/docs/manual/manual.html`, `modern/tests/test_timeclock.cpp`
+- **Next person must know:** At BHDAN: Reports > Sales today, and for December after the ILSA hours are imported.
+
 ### 2027-01-01 18:39 ET — Bob (Claude) — Upstream review 2027-01-01: nothing new upstream
 - **What:** Checked official ViewTouch main: no commits since 9ed9cf4a (2026-12-03). Wrote a two-line review and updated the last-run date in UPSTREAM_REVIEW.md.
 - **Why:** Twice-monthly upstream review (review only, nothing ported).

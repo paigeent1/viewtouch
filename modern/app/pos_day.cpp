@@ -2286,7 +2286,9 @@ Report PosService::buildReport(const QString &id) const
                 open.push_back(&c);
         return depositReport(s_->drawers, s_->closedToday, open, ctx, s_->refundsToday);
     }
-    return salesSummary(s_->closedToday, ctx, &s_->refundsToday);
+    Report r = salesSummary(s_->closedToday, ctx, &s_->refundsToday);
+    core::addTimePunches(r, s_->punches, s_->employees, ctx, true);   // who worked (owner 2027-01-02)
+    return r;
 }
 
 QStringList PosService::endOfDayReportIds()
@@ -2450,14 +2452,16 @@ bool PosService::requestRangeReport(const QString &id, const QString &period, co
     }
     // Time Clock: the punches clocked in on these days - those in memory (today's, the last week's,
     // Time Punches' month, as a manager may just have fixed them), then the rest from the store.
-    if (isTimeClock(id)) {
-        std::vector<TimePunch> known;
-        std::set<std::int64_t> ids;
+    // Sales Summary lists who worked as well.
+    std::vector<TimePunch> known;
+    std::set<std::int64_t> ids;
+    if (isTimeClock(id) || id == u"sales")
         for (const std::vector<TimePunch> *list : {&s_->punches, &s_->earlierPunches, &s_->olderPunches})
             for (const TimePunch &p : *list)
                 if (p.clockIn >= a && p.clockIn < b && ids.insert(p.id).second)
                     known.push_back(p);
-        auto punchHistory = s_->punchHistory;
+    auto punchHistory = isTimeClock(id) || id == u"sales" ? s_->punchHistory : nullptr;
+    if (isTimeClock(id)) {
         QPointer<PosService> self(this);
         QThreadPool::globalInstance()->start([=, known = std::move(known), ids = std::move(ids)]() mutable {
             if (punchHistory)
@@ -2510,7 +2514,12 @@ bool PosService::requestRangeReport(const QString &id, const QString &period, co
     std::vector<Refund> refundsToday = s_->refundsToday;
     QPointer<PosService> self(this);
     QThreadPool::globalInstance()->start([=, today_ = std::move(today_), refundsToday = std::move(refundsToday),
-                                          drawersNow = std::move(drawersNow), cancelledNow = std::move(cancelledNow)]() mutable {
+                                          drawersNow = std::move(drawersNow), cancelledNow = std::move(cancelledNow),
+                                          known = std::move(known), ids = std::move(ids)]() mutable {
+        if (punchHistory)
+            for (TimePunch &p : punchHistory(a, b))
+                if (ids.insert(p.id).second)
+                    known.push_back(std::move(p));
         std::vector<Check> now = history ? history(a, b) : std::vector<Check>{};
         {
             std::vector<Check> cancels = cancelledHistory ? cancelledHistory(a, b) : std::vector<Check>{};
@@ -2543,7 +2552,7 @@ bool PosService::requestRangeReport(const QString &id, const QString &period, co
         }
         const bool byDate = bool(refundHistory) || !refundsNow.empty();
         QMetaObject::invokeMethod(self, [self, request, id, label, beforeLabel, compare, now = std::move(now),
-                                         drawers = std::move(drawers),
+                                         drawers = std::move(drawers), known = std::move(known), oneDay = from == to,
                                          before = std::move(before), refundsNow = std::move(refundsNow),
                                          refundsBefore = std::move(refundsBefore), byDate] {
             if (!self || request != self->rangeRequest_)
@@ -2561,6 +2570,8 @@ bool PosService::requestRangeReport(const QString &id, const QString &period, co
                                                                byDate ? &refundsBefore : nullptr),
                                    beforeLabel.toStdString());
             }
+            if (id == u"sales" && !compare)   // one day: each shift; longer: each person's hours (Time Clock has them all)
+                core::addTimePunches(r, known, self->s_->employees, self->reportContext(label), oneDay);
             QVariantMap out = self->rangeReport_;
             out.insert(u"loading"_s, false);
             out.insert(u"report"_s, toVariant(r));
